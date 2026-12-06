@@ -1,6 +1,6 @@
 // Entry point: game states (menu → playing ⇄ paused → won | lost), loop, input, HUD and save.
 import { generateLevel } from './level.js';
-import { createGame, stepGame, addSoldiers } from './sim.js';
+import { createGame, stepGame, addSoldiers, buffLeft } from './sim.js';
 import { autopilot } from './autopilot.js';
 import { createView } from './render/view.js';
 import { createUi } from './ui.js';
@@ -8,7 +8,8 @@ import { createInput } from './input.js';
 import { loadSave, saveSave, MAX_LEVEL } from './storage.js';
 import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
-import { WEAPONS } from './config.js';
+import { WEAPONS, CARDS } from './config.js';
+import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom } from './progress.js';
 import { createAudio, shotSound } from './audio.js';
 import { createHaptics, createWakeLock } from './device.js';
 import { registerServiceWorker, setupInstall } from './pwa.js';
@@ -58,6 +59,8 @@ const FEEDBACK = {
   tankDestroyed: ['explode', 'heavy'],
   shieldBroken: ['hit'],
   bossSummon: ['bossRoar'],
+  card: ['weapon', 'medium'],
+  airStrike: ['explode', 'heavy'],
   won: ['win', 'win'],
   lost: ['lose', 'lose'],
 };
@@ -103,10 +106,11 @@ let lastShots = 0, lastHits = 0, peak = 1;
 const clock = { acc: 0 };
 let countdown = 0; // seconds left before the run starts (3, 2, 1, VAI!)
 let shownCount = null;
+let earned = 0, stars = 1; // coins and stars of the run that just ended
 
 function newGame() {
   // Every try draws new weapons (the demo keeps the default draw).
-  game = createGame(generateLevel(levelNumber, DEMO ? 0 : 1 + Math.floor(Math.random() * 1e6)));
+  game = createGame(generateLevel(levelNumber, DEMO ? 0 : 1 + Math.floor(Math.random() * 1e6)), { perks: DEMO ? undefined : perksFrom(save.upgrades) });
   const extra = flags.soldiers - 1;
   if (extra > 0) addSoldiers(game, extra);
   input.reset(0);
@@ -118,27 +122,30 @@ function newGame() {
   peak = 1;
   endTimer = 0;
   view.load(game);
+  ui.modifiers(game.level.modifiers ?? []);
+  ui.showModCard(false);
+  ui.buffs([]);
   if (DEBUG) window.__game = game;
 }
 
 function setState(next) {
   state = next;
-  if (next === 'menu') ui.show('menu', { level: levelNumber });
+  if (next === 'menu') ui.show('menu', { level: levelNumber, coins: save.coins });
+  else if (next === 'shop') ui.show('shop', save);
   else if (next === 'playing') ui.show(null);
   else if (next === 'paused') ui.show('pause');
-  else if (next === 'won') {
-    const ratio = game.soldiers.length / peak;
-    ui.show('won', { level: game.level.number, soldiers: game.soldiers.length, stars: ratio >= 0.7 ? 3 : ratio >= 0.35 ? 2 : 1 });
-  }
-  else if (next === 'lost') ui.show('lost', { level: game.level.number });
+  else if (next === 'won') ui.show('won', { level: game.level.number, soldiers: game.soldiers.length, stars, coins: earned });
+  else if (next === 'lost') ui.show('lost', { level: game.level.number, coins: earned });
+  if (next === 'won' || next === 'lost' || next === 'menu') ui.showModCard(false);
   if (next === 'playing') hooks.onStart();
   else hooks.onPause();
 }
 
 function play() {
   newGame();
-  countdown = DEMO ? 0 : 3.6;
+  countdown = DEMO ? 0 : (game.level.modifiers?.length ? 5 : 3.6);
   shownCount = null;
+  ui.showModCard(!DEMO && countdown > 0 && game.level.modifiers?.length > 0);
   setState('playing');
 }
 
@@ -152,9 +159,14 @@ ui.onAction((action) => {
     case 'restart': play(); break;
     case 'next': levelNumber = save.level; play(); break;
     case 'menu': levelNumber = save.level; newGame(); setState('menu'); break;
+    case 'shop': setState('shop'); break;
     case 'toggle-sound': save.sound = !save.sound; saveSave(save); ui.setToggles(save); hooks.onSettings?.(save); break;
     case 'toggle-vibe': save.vibe = !save.vibe; saveSave(save); ui.setToggles(save); hooks.onSettings?.(save); break;
-    default: hooks.onAction?.(action);
+    default:
+      if (action.startsWith('buy:')) {
+        if (buyUpgrade(save, action.slice(4))) { saveSave(save); audio.play('recruit'); haptics.buzz('medium'); }
+        ui.show('shop', save);
+      } else hooks.onAction?.(action);
   }
 });
 
@@ -189,16 +201,23 @@ function afterSteps(events) {
     if (e.type === 'bossSpawn') { input.resetForward(); ui.toast('CHEFÃO! ARRASTE ↑↓ PARA DESVIAR', 'bad'); }
     if (e.type === 'tankJoined') ui.toast('TANQUE! ZUMBIS MAIS RÁPIDOS!', 'info');
     if (e.type === 'tankDestroyed') ui.toast('TANQUE DESTRUÍDO!', 'bad');
+    if (e.type === 'card') ui.toast(`${CARDS[e.card].label.toUpperCase()}!`, 'good');
   }
   const fresh = DEMO ? null : newPickupAhead(game, save.seen);
   if (fresh) { save.seen.push(fresh); saveSave(save); ui.announce(fresh); announce = 0.7; hooks.onEvents([{ type: 'newPickup' }], game); }
   hooks.onEvents(events, game);
   if ((game.phase === 'won' || game.phase === 'lost') && !endTimer) {
+    const n = game.level.number;
     if (game.phase === 'won') {
-      save.level = Math.max(save.level, game.level.number + 1);
+      stars = starsFor(game.soldiers.length, peak);
+      earned = winCoins(n, stars, game.level.modifiers?.length ?? 0);
+      save.level = Math.max(save.level, n + 1);
       levelNumber = save.level;
-      saveSave(save);
-    }
+    } else earned = lossCoins(n, game.squad.z / game.level.length);
+    // Test runs (?level, ?soldiers, demo) do not pay.
+    if (DEMO || flags.level !== null || flags.soldiers > 1) earned = 0;
+    save.coins += earned;
+    saveSave(save);
     endTimer = game.phase === 'won' ? 1.2 : 1;
   }
 }
@@ -212,6 +231,7 @@ function updateHud() {
     weapon: game.squad.weapon,
     bossHp: game.phase === 'boss' || (game.phase === 'won' && game.boss.maxHp) ? Math.max(0, game.boss.hp / game.boss.maxHp) : null,
   });
+  ui.buffs(Object.keys(game.buffs).map((id) => ({ id, left: buffLeft(game, id) })).filter((b) => b.left > 0));
 }
 
 let last = performance.now();
@@ -221,13 +241,14 @@ function frame(now) {
   let events = [];
   if (state === 'playing' && game && countdown > 0) {
     countdown -= frameDt;
-    const label = countdown > 0.6 ? String(Math.ceil(countdown - 0.6)) : 'VAI!';
+    // Operations with modifiers hold a little longer on the rules card before 3-2-1.
+    const label = countdown > 3.6 ? '' : countdown > 0.6 ? String(Math.ceil(countdown - 0.6)) : 'VAI!';
     if (label !== shownCount) {
       shownCount = label;
-      ui.countdown(label);
-      audio.play(label === 'VAI!' ? 'weapon' : 'click');
+      ui.countdown(label || null);
+      if (label) audio.play(label === 'VAI!' ? 'weapon' : 'click');
     }
-    if (countdown <= 0) ui.countdown(null);
+    if (countdown <= 0) { ui.countdown(null); ui.showModCard(false); }
     updateHud();
   } else if (state === 'playing' && game && announce !== null) {
     announce = Math.max(0, announce - frameDt);
@@ -258,6 +279,7 @@ if (DEBUG) {
   window.__advance = (seconds, targetX = null) => {
     countdown = 0;
     ui.countdown(null);
+    ui.showModCard(false);
     let events = [];
     for (let i = 0; i < Math.round(seconds * 60); i++) {
       if (state !== 'playing') break;

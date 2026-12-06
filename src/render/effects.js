@@ -154,6 +154,21 @@ export function createEffects(scene) {
       case 'weapon':
         fx.shake = Math.max(fx.shake, 0.15);
         break;
+      case 'card':
+        burst(e.x, e.z, 30, [0xffffff, 0xffe066, 0x7cf29a], 1, 1.2);
+        if (rings.length >= CAP.rings) rings.shift();
+        rings.push({ x: e.x, z: -e.z, life: 0.5 });
+        fx.shake = Math.max(fx.shake, 0.15);
+        break;
+      case 'airStrike':
+        // Bombs fall along the road ahead.
+        for (let i = 0; i < 9; i++) {
+          const z = e.from + 6 + ((e.to - e.from - 6) * i) / 8, x = (Math.random() - 0.5) * 9;
+          burst(x, z, 16, FIRE, 1.1);
+          blast(x, z, 2.4);
+        }
+        fx.shake = Math.max(fx.shake, 0.9);
+        break;
       default:
     }
   };

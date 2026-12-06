@@ -20,6 +20,7 @@ const ASSETS = [
   './src/input.js',
   './src/level.js',
   './src/main.js',
+  './src/progress.js',
   './src/pwa.js',
   './src/render/actors.js',
   './src/render/effects.js',

@@ -1,11 +1,13 @@
 // Barrels (with riders or a weapon on top), gates and the boss.
 import { Group, Mesh, MeshLambertMaterial, MeshBasicMaterial, PlaneGeometry, BoxGeometry, SphereGeometry, DoubleSide, AdditiveBlending } from 'three';
-import { ROAD_HALF, BARREL_RADIUS } from '../config.js';
+import { ROAD_HALF, BARREL_RADIUS, CARDS, MODIFIERS } from '../config.js';
 import { barrelGeometry, soldierGeometry, weaponGeometry, gateFrameGeometry, bossGeometry, bossArmGeometry } from './geometry.js';
 import { BOSS } from '../config.js';
 import { createLabel } from './labels.js';
 
 const RED = 0xe5484d, BLUE = 0x3b82f6, GRAY = 0x9aa0a6;
+// Card panel colors.
+const CARD_COLOR = { fire: 0xff7a1a, pierce: 0x9b5de5, fury: 0xffd23f, shield: 0x22c55e, airstrike: 0x64748b, reinforce: 0x0ea5e9 };
 const visibleZ = (game, z) => z > game.squad.z - 12 && z < game.squad.z + 80;
 
 export function createProps(scene, game) {
@@ -71,6 +73,32 @@ export function createProps(scene, game) {
     return { ref: g, group, panelMat, text, last: null, pulse: 0, fade: 1 };
   });
 
+  // Card choices: one panel per option across the whole road, like gates.
+  const cardFrames = {};
+  const cards = (game.cards ?? []).map((c) => {
+    const group = new Group();
+    const k = c.options.length, w = (2 * ROAD_HALF) / k;
+    const frame = (cardFrames[k] ??= { frame: gateFrameGeometry(w - 0.1), panel: new PlaneGeometry(w - 0.26, 1.72) });
+    const panels = c.options.map((id, i) => {
+      const x = -ROAD_HALF + (i + 0.5) * w;
+      const post = new Mesh(frame.frame, material);
+      post.position.x = x;
+      group.add(post);
+      const mat = new MeshBasicMaterial({ color: CARD_COLOR[id] ?? GRAY, transparent: true, opacity: 0.55, side: DoubleSide, depthWrite: false });
+      const panel = new Mesh(frame.panel, mat);
+      panel.position.set(x, 0.95, 0);
+      group.add(panel);
+      const text = label({ width: 384, height: 128, worldHeight: Math.min(1.1, (w - 0.4) / 3) });
+      text.set(CARDS[id].label.toUpperCase(), '#ffffff');
+      text.sprite.position.set(x, 1.05, 0.05);
+      group.add(text.sprite);
+      return { id, mat, group };
+    });
+    group.position.set(0, 0, -c.z);
+    root.add(group);
+    return { ref: c, group, panels, fade: 1 };
+  });
+
   const BOSS_LOOK = { brute: [1, 1, 1, 4], summoner: [0.8, 0.65, 1.4, 4.4], charger: [1.5, 0.6, 0.5, 3.4] };
   const look = BOSS_LOOK[game.boss.kind] ?? BOSS_LOOK.brute;
   const bossMaterial = new MeshLambertMaterial({ vertexColors: true });
@@ -98,7 +126,7 @@ export function createProps(scene, game) {
     boss.add(eye, halo);
     return halo;
   });
-  boss.scale.setScalar(look[3]);
+  boss.scale.setScalar(look[3] * ((game.level.modifiers ?? []).includes('giantBoss') ? MODIFIERS.giantBoss.scale : 1));
   boss.rotation.y = Math.PI;
   root.add(boss);
 
@@ -135,6 +163,18 @@ export function createProps(scene, game) {
       gt.panelMat.opacity = 0.45 * gt.fade + gt.pulse * 2;
       gt.text.set(v > 0 ? `+${v}` : String(v), '#ffffff');
       gt.group.scale.setScalar(1 + gt.pulse * 0.6);
+    }
+    for (const cd of cards) {
+      const o = cd.ref;
+      if (o.passed) cd.fade = Math.max(0, cd.fade - dt * 2.5);
+      cd.group.visible = cd.fade > 0 && visibleZ(g, o.z);
+      if (!cd.group.visible) continue;
+      const pulse = 0.5 + 0.5 * Math.sin(time * 5);
+      for (const p of cd.panels) {
+        // After the pick, the chosen panel flashes and the others fade out.
+        const chosen = o.passed && p.id === o.picked;
+        p.mat.opacity = o.passed ? (chosen ? 0.9 * cd.fade : 0.2 * cd.fade) : 0.45 + 0.2 * pulse;
+      }
     }
     const tk = g.tank;
     tank.visible = !!tk?.alive;
@@ -179,6 +219,8 @@ export function createProps(scene, game) {
       scene.remove(root);
       for (const l of labels) l.dispose();
       for (const gt of gates) gt.panelMat.dispose();
+      for (const cd of cards) for (const p of cd.panels) p.mat.dispose();
+      for (const f of Object.values(cardFrames)) { f.frame.dispose(); f.panel.dispose(); }
       shared.barrel.dispose(); shared.rider.dispose(); shared.frame.dispose(); shared.panel.dispose();
       for (const w of Object.values(shared.weapons)) w.dispose();
       bossBody.geometry.dispose();

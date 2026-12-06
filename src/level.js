@@ -1,6 +1,7 @@
 // Procedural level ("Operação N") generator. Deterministic per level number.
 import { createRng } from './rng.js';
-import { ROAD_HALF, WEAPONS, WEAPON_ORDER, ZOMBIES, MAX_SOLDIERS, BOSS_KINDS, TANK, SQUAD_SPEED, BOSS_GAP, BOSS, SHOTGUN_FROM_LEVEL } from './config.js';
+import { ROAD_HALF, WEAPONS, WEAPON_ORDER, ZOMBIES, MAX_SOLDIERS, BOSS_KINDS, TANK, SQUAD_SPEED, BOSS_GAP, BOSS, SHOTGUN_FROM_LEVEL,
+  MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, CARDS, CARD_FROM_LEVEL } from './config.js';
 
 // Difficulty knobs, grouped for tuning.
 export const DIFFICULTY = {
@@ -11,7 +12,19 @@ export const DIFFICULTY = {
   accuracy: 0.6, barrelWindow: 2.4, rewardMin: 2, rewardMax: 4, rewardPerSoldiers: 10, expGain: 0.45, lateFrom: 50, lateExpGain: 0.3, lateHorde: 0.55, lateBossPerLevel: 100, lateWeaponHp: 0.6, baitChance: 0.15, baitHp: 2.5,
   blueGateChance: 0.3, gateBarrelGap: 17, gateHordeGap: 15, hordeGateGap: 10, hordeSeconds: 3.0, maxHorde: 45, maxZombies: 1500,
   zombieHpPerLevel: 0.2, bossSeconds: 30,
+  // Card choices: where on the road (share of its length), and from which operation a second one and three options show up.
+  cardSlots: [0.6], lateCardSlots: [0.37, 0.6], twoCardsFrom: 30, threeOptionsFrom: 50,
 };
+
+// The operation's modifiers (rules that change the whole run). Own random stream, so they never shift the layout draws.
+export function pickModifiers(n) {
+  if (n < MODIFIER_FROM_LEVEL) return [];
+  const rng = createRng(n * 6007 + 29);
+  const pool = Object.keys(MODIFIERS);
+  const first = rng.pick(pool);
+  if (n < MODIFIER_TWO_FROM) return [first];
+  return [first, rng.pick(pool.filter((m) => m !== first))];
+}
 
 const LANE = ROAD_HALF / 2;
 const LANES = [-LANE, 0, LANE];
@@ -32,7 +45,9 @@ export function generateLevel(n, attempt = 0) {
   const length = D.baseLength + D.lengthPerLevel * Math.min(n - 1, D.maxLengthSteps);
   // From operation 9 the squad starts bigger, so the opening is not a death trap.
   const startSoldiers = Math.min(8, 1 + Math.floor(Math.max(0, n - 10) / 4));
-  const level = { number: n, length, startSoldiers, barrels: [], gates: [], zombies: [], boss: { hp: 0 } };
+  const modifiers = pickModifiers(n);
+  const mod = (id) => modifiers.includes(id);
+  const level = { number: n, length, startSoldiers, modifiers, barrels: [], gates: [], zombies: [], cards: [], boss: { hp: 0 } };
   let nextId = 1;
 
   const slots = [];
@@ -46,6 +61,20 @@ export function generateLevel(n, attempt = 0) {
     return best;
   });
 
+  // Card choices take the free slot closest to their share of the road (never a weapon slot or the opening).
+  const cardFractions = n < CARD_FROM_LEVEL ? [] : n >= D.twoCardsFrom ? D.lateCardSlots : D.cardSlots;
+  const cardSlotIdx = [];
+  for (const f of cardFractions) {
+    let best = -1;
+    for (let i = 6; i < slots.length; i++) {
+      if (weaponSlotIdx.includes(i) || cardSlotIdx.includes(i) || weaponSlotIdx.includes(i - 1) || weaponSlotIdx.includes(i + 1)) continue;
+      if (best < 0 || Math.abs(slots[i] - f * length) < Math.abs(slots[best] - f * length)) best = i;
+    }
+    if (best >= 0) cardSlotIdx.push(best);
+  }
+  const cardRng = createRng(n * 4513 + 61);
+  const cardOptions = n >= D.threeOptionsFrom ? 3 : 2;
+
   // Low operations get a longer barrel warm-up; from 20 on the opening is short (as before).
   const warmup = n >= 20 ? 2 : D.warmupSlots;
   let expN = startSoldiers, expWeapon = 'rifle', prevTier = 1, drawTier = 1, drawWeapon = 'rifle';
@@ -54,7 +83,7 @@ export function generateLevel(n, attempt = 0) {
   const maxBarrelHp = Math.min(700, 310 + 15 * n);
   const addBarrel = (x, z, hp, reward) => level.barrels.push({ id: nextId++, x, z, hp: Math.min(hp, maxBarrelHp), reward });
 
-  const addGate = (z, blue = rng.chance(D.blueGateChance)) => {
+  const addGate = (z, blue = rng.chance(D.blueGateChance) && !mod('noBlue')) => {
     const side = rng.pick([-1, 1]);
     let value;
     if (blue) {
@@ -69,10 +98,11 @@ export function generateLevel(n, attempt = 0) {
   let lastWasGate = false;
   // Barrels and gates keep at least gateBarrelGap apart: the later one is pushed forward and the road catches up after.
   // last.horde is where the last zombie of the latest horde meets the squad.
-  const last = { any: -Infinity, barrel: -Infinity, gate: -Infinity, horde: -Infinity };
+  const last = { any: -Infinity, barrel: -Infinity, gate: -Infinity, horde: -Infinity, card: -Infinity };
   const spaced = (kind, z) => {
     let at = Math.max(z, last.any + D.slotGap[0] * 0.75);
     if (kind === 'gate') at = Math.max(at, last.barrel + D.gateBarrelGap, last.horde + D.hordeGateGap);
+    if (kind === 'card') at = Math.max(at, last.barrel + D.gateBarrelGap, last.gate + D.gateBarrelGap, last.horde + D.hordeGateGap);
     if (kind === 'barrel') at = Math.max(at, last.gate + D.gateBarrelGap);
     if (kind === 'horde') at = Math.max(at, last.gate + D.gateHordeGap);
     last.any = at;
@@ -91,6 +121,18 @@ export function generateLevel(n, attempt = 0) {
       const side = level.barrels[0].x < 0 ? 1 : -1;
       z = spaced('gate', slotZ);
       level.gates.push({ id: nextId++, side, z, value: -Math.min(60, 4 + n) });
+      lastWasGate = true;
+      return;
+    }
+    if (cardSlotIdx.includes(i)) {
+      z = spaced('card', slotZ);
+      if (z > length - 30) return;
+      const pool = Object.keys(CARDS), options = [];
+      while (options.length < cardOptions) options.push(cardRng.pick(pool.filter((c) => !options.includes(c))));
+      level.cards.push({ id: nextId++, z, options });
+      // Keep the next barrel or gate clear of the card panels.
+      last.barrel = Math.max(last.barrel, z);
+      last.gate = Math.max(last.gate, z);
       lastWasGate = true;
       return;
     }
@@ -138,7 +180,7 @@ export function generateLevel(n, attempt = 0) {
       const xs = rng.chance(0.6) ? [rng.pick(LANES)] : [-LANE, LANE];
       for (const x of xs) {
         const bait = rng.chance(D.baitChance);
-        const count = Math.min(12, rng.int(D.rewardMin, D.rewardMax) + Math.floor(expN / D.rewardPerSoldiers)) * (bait ? 2 : 1);
+        const count = Math.min(12, rng.int(D.rewardMin, D.rewardMax) + Math.floor(expN / D.rewardPerSoldiers)) * (bait ? 2 : 1) * (mod('doubleHorde') ? MODIFIERS.doubleHorde.soldiers : 1);
         const hp = Math.max(2, Math.round(expDps() * D.barrelWindow * rng.range(0.45, 0.9) * (bait ? D.baitHp : 1)));
         addBarrel(x, z, hp, { kind: 'soldiers', count });
         expN += (count * (bait ? 0.3 : late ? D.lateExpGain : D.expGain)) / xs.length;
@@ -146,7 +188,7 @@ export function generateLevel(n, attempt = 0) {
     } else if (type === 'gate') {
       addGate(z);
     } else {
-      let budget = expDps() * D.hordeSeconds * (n >= D.lateFrom ? D.lateHorde : 1) * (i === warmup ? 0.45 : 0.8 + 0.1 * Math.min(n, 12)) * (i <= warmup + 3 ? 0.8 : 1);
+      let budget = expDps() * D.hordeSeconds * (n >= D.lateFrom ? D.lateHorde : 1) * (i === warmup ? 0.45 : 0.8 + 0.1 * Math.min(n, 12)) * (i <= warmup + 3 ? 0.8 : 1) * (mod('doubleHorde') ? MODIFIERS.doubleHorde.horde : 1) * (mod('runners') ? MODIFIERS.runners.horde : 1);
       const early = i <= warmup + 3; // opening hordes keep base hp
       // Zombie HP grows fast until operation 16, then slowly (late levels get harder through numbers, not bullet sponges).
       const hpScale = early ? 1 : 1 + D.zombieHpPerLevel * Math.min(n - 1, 15) + 0.05 * Math.max(0, n - 16);
@@ -160,10 +202,14 @@ export function generateLevel(n, attempt = 0) {
       if (late && n >= 5) specials.push('bomber');
       if (late && n >= 6) specials.push('fatty');
       if (specials.length && rng.chance(0.5)) add(rng.pick(specials));
-      while (budget > 0 && group.length < D.maxHorde) {
-        add(late && n >= 4 && rng.chance(0.15) ? 'shield' : n >= 2 && rng.chance(0.25) ? 'runner' : 'walker');
+      if (mod('bombers')) add('bomber');
+      const maxHorde = D.maxHorde * (mod('doubleHorde') ? MODIFIERS.doubleHorde.horde : 1);
+      const common = mod('runners') ? 'runner' : 'walker';
+      while (budget > 0 && group.length < maxHorde) {
+        if (mod('bombers') && rng.chance(MODIFIERS.bombers.share)) { add('bomber'); continue; }
+        add(late && n >= 4 && rng.chance(0.15) ? 'shield' : n >= 2 && rng.chance(0.25) ? 'runner' : common);
       }
-      if (group.length === 0) group.push({ kind: 'walker', hp: ZOMBIES.walker.hp * hpScale });
+      if (group.length === 0) group.push({ kind: common, hp: ZOMBIES[common].hp * hpScale });
       for (const zb of group) {
         if (level.zombies.length >= D.maxZombies) break;
         const x = clamp(cx + rng.range(-HORDE_SPREAD, HORDE_SPREAD), -ZOMBIE_X, ZOMBIE_X);

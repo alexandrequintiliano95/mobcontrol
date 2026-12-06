@@ -29,7 +29,8 @@
         </div>
         <button class="icon-btn" data-action="pause" aria-label="Pausar">II</button>
       </div>
-      <div id="hud-weapon">Fuzil</div>
+      <div class="hud-chips"><div id="hud-weapon">Fuzil</div><div id="hud-mods" hidden></div></div>
+      <div id="hud-buffs"></div>
       <div id="hud-boss" hidden>
         <div class="boss-name">CHEFÃO</div>
         <div class="boss-bar"><div id="hud-boss-fill"></div></div>
@@ -42,12 +43,18 @@
         <div class="new-go">TOQUE PARA CONTINUAR</div>
       </div>
       <div id="hud-countdown" hidden></div>
+      <div id="hud-modcard" hidden>
+        <div class="new-tag">REGRAS DESTA OPERAÇÃO</div>
+        <div id="hud-modcard-list"></div>
+      </div>
     </div>
 
     <section id="screen-menu" class="screen">
       <h1>ESQUADRÃO <span>Z</span></h1>
       <p id="menu-level" class="sub">Operação 1</p>
+      <div class="coins"><span class="coin-icon" aria-hidden="true"></span><span id="menu-coins">0</span></div>
       <button class="big" data-action="play">JOGAR</button>
+      <button class="ghost" data-action="shop">QUARTEL</button>
       <p class="tip">Arraste para mover. Destrua barris para resgatar soldados. Fuja dos portões vermelhos.</p>
       <button class="ghost" data-action="install" id="btn-install" hidden>INSTALAR</button>
       <p class="tip small" id="ios-hint" hidden>Para instalar: toque em Compartilhar e depois em <b>Adicionar à Tela de Início</b>.</p>
@@ -68,6 +75,7 @@
       <div class="stars" id="won-stars"><span>★</span><span>★</span><span>★</span></div>
       <h2 id="won-title">OPERAÇÃO 1 CONCLUÍDA!</h2>
       <p class="sub" id="won-detail"></p>
+      <div class="coins earned"><span class="coin-icon" aria-hidden="true"></span><span id="won-coins">+0</span></div>
       <button class="big" data-action="next">PRÓXIMA OPERAÇÃO</button>
       <button class="ghost" data-action="menu">MENU</button>
     </section>
@@ -75,8 +83,16 @@
     <section id="screen-lost" class="screen" hidden>
       <h2>ESQUADRÃO PERDIDO</h2>
       <p class="sub" id="lost-detail"></p>
+      <div class="coins earned"><span class="coin-icon" aria-hidden="true"></span><span id="lost-coins">+0</span></div>
       <button class="big" data-action="restart">TENTAR DE NOVO</button>
       <button class="ghost" data-action="menu">MENU</button>
+    </section>
+
+    <section id="screen-shop" class="screen" hidden>
+      <h2>QUARTEL</h2>
+      <div class="coins"><span class="coin-icon" aria-hidden="true"></span><span id="shop-coins">0</span></div>
+      <div id="shop-list"></div>
+      <button class="ghost" data-action="menu">VOLTAR</button>
     </section>
 
     <div id="fps" hidden></div>

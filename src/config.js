@@ -58,3 +58,38 @@ export const BOSS = deepFreeze({ radius: 1.6, speed: 2.4, killRate: 8, reach: 0.
 export const BOSS_LATE = deepFreeze({ fromLevel: 50, speed: 4, chargerSpeed: 6, chase: 4, killRate: 10, lossShare: 0.5, efficiency: 0.35 });
 // From operation 60 on each punch hits twice as hard (two soldiers, or double damage on the tank).
 export const BOSS_HIGH = deepFreeze({ fromLevel: 60, punch: 2 });
+
+// Permanent upgrades bought with coins in the barracks. Level L costs cost * growth^L; each level adds `step`.
+export const UPGRADES = deepFreeze({
+  damage: { label: 'Dano', tip: '+5% de dano por nível', max: 10, cost: 60, growth: 1.35, step: 0.05 },
+  rate: { label: 'Cadência', tip: '+3% de tiros por nível', max: 10, cost: 60, growth: 1.35, step: 0.03 },
+  squad: { label: 'Recrutas', tip: '+1 soldado no começo', max: 3, cost: 150, growth: 2, step: 1 },
+  tank: { label: 'Blindagem', tip: '+10% de vida do tanque', max: 5, cost: 100, growth: 1.5, step: 0.1 },
+});
+// Barrels, zombies and the boss get (damage x rate upgrades) ^ UPGRADE_TOUGHNESS tougher: upgrades still pay off, only less.
+export const UPGRADE_TOUGHNESS = 0.75;
+// Coins: a win pays (base + operation) times the star multiplier, plus `modifierBonus` per active modifier.
+export const COINS = deepFreeze({ base: 15, stars: [0, 1, 1.5, 2], modifierBonus: 0.3, lossShare: 0.25, oldSavePerLevel: 10 });
+
+// Operation modifiers: one rule per operation from MODIFIER_FROM_LEVEL, two from MODIFIER_TWO_FROM.
+export const MODIFIER_FROM_LEVEL = 30;
+export const MODIFIER_TWO_FROM = 80;
+export const MODIFIERS = deepFreeze({
+  night: { label: 'Noite', tip: 'Escuro e neblina: os zumbis aparecem só de perto' },
+  doubleHorde: { label: 'Horda dupla', tip: 'Hordas com o dobro de zumbis, barris com o dobro de soldados', horde: 2, soldiers: 2 },
+  runners: { label: 'Corredores', tip: 'Todos os zumbis comuns correm, mas as hordas são menores', horde: 0.6 },
+  bombers: { label: 'Explosivos', tip: 'Zumbis-bomba em toda horda', share: 0.2 },
+  noBlue: { label: 'Sem ajuda', tip: 'Só o último portão é azul' },
+  giantBoss: { label: 'Chefão gigante', tip: 'Chefão maior, com 30% a mais de vida, mas soca mais devagar', bossHp: 1.3, killRate: 0.6, scale: 1.3 },
+});
+
+// Card choices on the road: the squad runs through one panel and gets that bonus.
+export const CARD_FROM_LEVEL = 8;
+export const CARDS = deepFreeze({
+  fire: { label: 'Fogo', tip: '+50% de dano por 12s', seconds: 12, damage: 1.5 },
+  pierce: { label: 'Perfurante', tip: 'Balas atravessam +2 zumbis por 12s', seconds: 12, pierce: 2 },
+  fury: { label: 'Fúria', tip: '+50% de tiros por 12s', seconds: 12, rate: 1.5 },
+  shield: { label: 'Escudo', tip: 'Zumbis não matam ninguém por 8s', seconds: 8 },
+  airstrike: { label: 'Bombardeio', tip: 'Destrói os zumbis à frente', range: 40 },
+  reinforce: { label: 'Reforços', tip: '+25% de soldados', share: 0.25, min: 5 },
+});

@@ -132,3 +132,37 @@ button.big { max-width: calc(100% - 16px); font-size: clamp(17px, 5.5vw, 22px); 
 }
 @keyframes new-shine { to { background-position: -250% 0; } }
 @keyframes new-blink { 50% { background: #ff7a7e; } }
+
+/* Coins and barracks */
+.coins { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 8px; border-radius: 999px; background: rgba(20, 24, 40, 0.7);
+  border: 2px solid rgba(255, 210, 63, 0.5); font-weight: 900; font-size: 20px; color: #ffe066; }
+.coins.earned { font-size: 22px; }
+.coin-icon { width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff2a8, #f2b705 60%, #a87d00);
+  box-shadow: inset 0 0 0 2px #a87d00; }
+#shop-list { display: flex; flex-direction: column; gap: 10px; width: min(100%, 340px); }
+.shop-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: rgba(20, 24, 40, 0.75);
+  border: 2px solid rgba(255, 255, 255, 0.15); text-align: left; }
+.shop-info { flex: 1; min-width: 0; }
+.shop-name { font-weight: 900; font-size: 16px; }
+.shop-tip { font-size: 12px; opacity: 0.8; margin-top: 2px; }
+.shop-pips { display: flex; gap: 3px; margin-top: 6px; }
+.shop-pips span { width: 14px; height: 6px; border-radius: 3px; background: #3a3d52; }
+.shop-pips span.on { background: #ffd23f; }
+.shop-buy { min-width: 86px; min-height: 42px; padding: 0 10px; border-radius: 12px; background: linear-gradient(180deg, #ffd23f, #f2b705);
+  color: #1b1d2a; font-weight: 900; font-size: 15px; border: 2px solid #1b1d2a; box-shadow: 0 3px 0 #1b1d2a; }
+.shop-buy:disabled { background: #3a3d52; color: #9aa0a6; box-shadow: none; cursor: default; }
+.shop-buy:not(:disabled):active { transform: translateY(2px); box-shadow: 0 1px 0 #1b1d2a; }
+
+/* Modifiers and card bonuses */
+.hud-chips { display: flex; gap: 6px; align-items: flex-start; flex-wrap: wrap; }
+#hud-mods { margin-top: 8px; padding: 4px 10px; border-radius: 8px; background: rgba(90, 20, 40, 0.7); border: 1px solid rgba(255, 107, 107, 0.6);
+  color: #ffb3b3; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; }
+#hud-buffs { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 6px; }
+.buff { padding: 3px 10px; border-radius: 8px; font-size: 13px; font-weight: 900; color: #1b1d2a; background: #7cf29a; border: 2px solid #1b1d2a; }
+.buff.low { animation: new-blink 0.4s steps(2) infinite; }
+#hud-modcard { position: absolute; left: 50%; bottom: 16%; transform: translateX(-50%); width: min(88%, 340px); padding: 12px 14px; text-align: center;
+  border-radius: 16px; background: rgba(20, 24, 40, 0.88); border: 2px solid rgba(255, 107, 107, 0.7); }
+.modcard-item { margin-top: 8px; }
+.modcard-name { font-size: 22px; font-weight: 900; color: #ffd23f; -webkit-text-stroke: 1px #1b1d2a; }
+.modcard-tip { font-size: 13px; font-weight: 700; opacity: 0.9; }
+.modcard-bonus { margin-top: 8px; font-size: 12px; font-weight: 800; color: #ffe066; }

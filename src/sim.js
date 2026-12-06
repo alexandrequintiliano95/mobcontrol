@@ -3,12 +3,20 @@ import {
   ROAD_HALF, SQUAD_SPEED, STEER_SPEED, SOLDIER_RADIUS, SOLDIER_FOLLOW, MAX_SOLDIERS,
   BULLET_SPEED, BULLET_RANGE, KILL_REWARD, BARREL_RADIUS, RECRUIT_SPEED, WEAPONS, weaponDps, BOSS_GAP,
   GATE_PER_DAMAGE, GATE_MAX, GATE_FULL_SQUAD, TANK, ZOMBIES, ZOMBIE_ACTIVATE_DIST, ZOMBIE_HOMING, BOSS, BOSS_LATE, BOSS_HIGH,
+  CARDS, MODIFIERS, UPGRADE_TOUGHNESS,
 } from './config.js';
 import { formationOffsets, formationHalfWidth, formationRadius } from './formation.js';
 import { createRng } from './rng.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const BULLET_SPAWN_AHEAD = 0.3;
+const NO_PERKS = Object.freeze({ damage: 1, rate: 1, soldiers: 0, tankHp: 1 });
+
+// Seconds left on a timed card bonus (0 when it is not active).
+export const buffLeft = (game, id) => Math.max(0, (game.buffs[id] ?? 0) - game.time);
+const buffOn = (game, id) => buffLeft(game, id) > 0;
+const fireDamage = (game) => game.perks.damage * (buffOn(game, 'fire') ? CARDS.fire.damage : 1);
+const fireRate = (game, w) => w.rate * game.perks.rate * (buffOn(game, 'fury') ? CARDS.fury.rate : 1);
 
 function makeZombie(id, kind, x, z, hp, active) {
   const spec = ZOMBIES[kind];
@@ -30,25 +38,32 @@ export function createGame(level, options = {}) {
     soldiers: [],
     recruits: [],
     bullets: [],
-    barrels: level.barrels.map((b) => ({ id: b.id, x: b.x, z: b.z, hp: b.hp, maxHp: b.hp, reward: b.reward, choice: b.choice, alive: true })),
+    barrels: [],
     gates: level.gates.map((g) => ({ id: g.id, side: g.side, z: g.z, value: g.value, passed: false })),
-    zombies: level.zombies.map((z) => makeZombie(z.id, z.kind, z.x, z.z, z.hp, false)),
+    cards: (level.cards ?? []).map((c) => ({ id: c.id, z: c.z, options: [...c.options], passed: false, picked: null })),
+    buffs: {},
+    perks: { ...NO_PERKS, ...options.perks },
+    zombies: [],
     boss: { x: 0, z: level.length + BOSS_GAP, hp: level.boss.hp, maxHp: level.boss.hp, active: false, alive: true, biteTimer: 0, kind: level.boss.kind ?? 'brute', summonTimer: 0 },
     tank: null,
     tankShots: 0,
     kills: 0,
     events: [],
   };
-  const ids = [...level.barrels, ...level.gates, ...level.zombies].map((e) => e.id);
+  // Upgraded firepower makes barrels, zombies and the boss partly tougher, so upgrades help without making every run a walk.
+  game.toughness = (game.perks.damage * game.perks.rate) ** UPGRADE_TOUGHNESS;
+  game.barrels = level.barrels.map((b) => ({ id: b.id, x: b.x, z: b.z, hp: b.hp * game.toughness, maxHp: b.hp * game.toughness, reward: b.reward, choice: b.choice, alive: true }));
+  game.zombies = level.zombies.map((z) => makeZombie(z.id, z.kind, z.x, z.z, z.hp * game.toughness, false));
+  const ids = [...level.barrels, ...level.gates, ...level.zombies, ...(level.cards ?? [])].map((e) => e.id);
   game.nextId = (ids.length ? Math.max(...ids) : 0) + 1;
-  addSoldiers(game, level.startSoldiers ?? 1);
+  addSoldiers(game, (level.startSoldiers ?? 1) + game.perks.soldiers);
   return game;
 }
 
 export function addSoldiers(game, count, at) {
   const room = MAX_SOLDIERS - game.soldiers.length;
   const added = Math.max(0, Math.min(Math.floor(count), room));
-  const rate = WEAPONS[game.squad.weapon].rate;
+  const rate = game.perks ? fireRate(game, WEAPONS[game.squad.weapon]) : WEAPONS[game.squad.weapon].rate;
   for (let i = 0; i < added; i++) {
     game.soldiers.push({
       id: game.nextId++,
@@ -70,17 +85,23 @@ export function stepGame(game, dt, input) {
   moveBullets(game, dt);
   moveRecruits(game, dt);
   passGates(game);
+  passCards(game);
   moveZombies(game, dt);
   crashBarrels(game);
   moveBoss(game, dt);
   checkLost(game);
 }
 
-const bossSpec = (game) => {
+const baseBossSpec = (game) => {
   const n = game.level.number;
-  if (n >= BOSS_HIGH.fromLevel) return { ...BOSS, ...BOSS_LATE, ...BOSS_HIGH };
-  return n >= BOSS_LATE.fromLevel ? { ...BOSS, ...BOSS_LATE } : BOSS;
+  return n >= BOSS_HIGH.fromLevel ? { ...BOSS, ...BOSS_LATE, ...BOSS_HIGH } : n >= BOSS_LATE.fromLevel ? { ...BOSS, ...BOSS_LATE } : BOSS;
 };
+// Giant boss modifier: tougher, but slower fists.
+const bossSpec = (game) => {
+  const spec = baseBossSpec(game);
+  return isGiant(game) ? { ...spec, killRate: spec.killRate * MODIFIERS.giantBoss.killRate } : spec;
+};
+const isGiant = (game) => (game.level.modifiers ?? []).includes('giantBoss');
 
 function moveBoss(game, dt) {
   const boss = game.boss;
@@ -96,7 +117,7 @@ function moveBoss(game, dt) {
       boss.summonTimer = 0;
       for (let i = 0; i < BOSS.summonCount; i++) {
         const x = clamp(boss.x + (i - 1) * 1.2, -ROAD_HALF + 0.35, ROAD_HALF - 0.35);
-        game.zombies.push(makeZombie(game.nextId++, 'walker', x, boss.z - 1.5, ZOMBIES.walker.hp * (1 + game.level.number * 0.25), true));
+        game.zombies.push(makeZombie(game.nextId++, 'walker', x, boss.z - 1.5, ZOMBIES.walker.hp * (1 + game.level.number * 0.25) * game.toughness, true));
       }
       game.events.push({ type: 'bossSummon', x: boss.x, z: boss.z });
     }
@@ -188,6 +209,43 @@ function passGates(game) {
   }
 }
 
+// Card choices: the squad gets the option of the lane it runs through (as many lanes as options).
+function passCards(game) {
+  const { squad } = game;
+  for (const c of game.cards) {
+    if (c.passed || squad.z < c.z) continue;
+    c.passed = true;
+    const k = c.options.length;
+    const lane = clamp(Math.floor(((squad.x + ROAD_HALF) / (2 * ROAD_HALF)) * k), 0, k - 1);
+    const id = c.options[lane];
+    c.picked = id;
+    applyCard(game, id);
+    game.events.push({ type: 'card', id: c.id, card: id, x: -ROAD_HALF + (lane + 0.5) * (2 * ROAD_HALF) / k, z: c.z });
+  }
+}
+
+function applyCard(game, id) {
+  const spec = CARDS[id];
+  if (spec.seconds) {
+    game.buffs[id] = game.time + spec.seconds;
+    // Bullets in flight keep their old stats; soldiers pick up the new rate on their next shot.
+    return;
+  }
+  if (id === 'reinforce') {
+    addSoldiers(game, Math.max(spec.min, Math.round(game.soldiers.length * spec.share)), { x: game.squad.x, z: game.squad.z });
+  } else if (id === 'airstrike') {
+    const from = game.squad.z, to = game.squad.z + spec.range;
+    game.events.push({ type: 'airStrike', x: game.squad.x, from, to });
+    const count = game.zombies.length;
+    for (let i = 0; i < count; i++) {
+      const zb = game.zombies[i];
+      if (!zb.alive || zb.z <= from || zb.z > to) continue;
+      killZombie(game, zb, { blast: false });
+      countKill(game);
+    }
+  }
+}
+
 function moveZombies(game, dt) {
   const { squad } = game;
   const count = game.zombies.length;
@@ -210,7 +268,8 @@ function moveZombies(game, dt) {
     }
     const reach = spec.radius + SOLDIER_RADIUS;
     if (game.soldiers.some((s) => Math.abs(s.z - zb.z) < reach && Math.hypot(s.x - zb.x, s.z - zb.z) < reach)) {
-      killNearest(game, zb.x, zb.z, spec.kills, 'zombie');
+      // Under the shield the zombie just dies on contact.
+      if (!buffOn(game, 'shield')) killNearest(game, zb.x, zb.z, spec.kills, 'zombie');
       killZombie(game, zb);
     }
   }
@@ -244,12 +303,14 @@ function moveSquad(game, dt, input) {
       if (game.level.number >= BOSS_LATE.fromLevel) {
         // Late operations: the boss lasts its walk-in plus the time it needs to punch down `lossShare` of the squad,
         // so a huge squad still pays for the fight (it still wins more easily than a small one).
-        const B = bossSpec(game), n = game.soldiers.length;
+        const B = baseBossSpec(game), n = game.soldiers.length;
         const walkIn = BOSS_GAP / (game.boss.kind === 'charger' ? B.chargerSpeed : B.speed);
         // `efficiency`: not every bullet lands on the boss and the squad shrinks while it punches.
         minHp = Math.max(minHp, B.efficiency * n * weaponDps(w) * (walkIn + (B.lossShare * n) / B.killRate));
       }
       if (game.boss.hp < minHp) game.boss.hp = game.boss.maxHp = Math.round(minHp);
+      const scale = game.toughness * (isGiant(game) ? MODIFIERS.giantBoss.bossHp : 1);
+      game.boss.hp = game.boss.maxHp = Math.round(game.boss.hp * scale);
       game.events.push({ type: 'bossSpawn' });
     }
   } else if (game.phase === 'boss') {
@@ -307,10 +368,12 @@ function moveSoldiers(game, dt) {
 
 function fire(game, dt) {
   const w = WEAPONS[game.squad.weapon];
+  const dmg = w.damage * fireDamage(game);
+  const pierce = w.pierce + (buffOn(game, 'pierce') ? CARDS.pierce.pierce : 0);
   for (const s of game.soldiers) {
     s.cooldown -= dt;
     while (s.cooldown <= 0) {
-      s.cooldown += 1 / w.rate;
+      s.cooldown += 1 / fireRate(game, w);
       game.shots++;
       const z = s.z + BULLET_SPAWN_AHEAD;
       const pellets = w.pellets ?? 1;
@@ -318,8 +381,10 @@ function fire(game, dt) {
         // Pellets fan out evenly across the spread angle (lateral speed per unit of forward travel).
         const a = pellets > 1 ? (p / (pellets - 1) - 0.5) * w.spread : 0;
         game.bullets.push({
-          x: s.x, z, prevZ: z, weapon: game.squad.weapon, damage: w.damage, pierce: w.pierce, splash: w.splash, range: w.range ?? BULLET_RANGE, travelled: 0, hitIds: [],
-          ...(pellets > 1 && { slope: Math.tan(a), gateDamage: w.damage / pellets }),
+          x: s.x, z, prevZ: z, weapon: game.squad.weapon, damage: dmg, pierce, splash: w.splash, range: w.range ?? BULLET_RANGE, travelled: 0, hitIds: [],
+          // Gates rise by the weapon's own damage, so upgrades and bonuses do not change gate tuning.
+          gateDamage: w.damage / pellets,
+          ...(pellets > 1 && { slope: Math.tan(a) }),
         });
       }
     }
@@ -409,16 +474,20 @@ function damageZombie(game, zb, amount) {
   zb.hp -= amount;
   if (zb.hp > 0) return;
   killZombie(game, zb);
-  // Shot down (not crashed into the squad): count toward the next free soldier.
+  countKill(game);
+}
+
+// Shot down (not crashed into the squad): counts toward the next free soldier.
+function countKill(game) {
   game.kills++;
   if (game.kills % KILL_REWARD === 0 && addSoldiers(game, 1)) game.events.push({ type: 'killReward', x: game.squad.x, z: game.squad.z });
 }
 
-function killZombie(game, zb) {
+function killZombie(game, zb, { blast = true } = {}) {
   zb.alive = false;
   game.events.push({ type: 'zombieKilled', id: zb.id, kind: zb.kind, x: zb.x, z: zb.z });
   const spec = ZOMBIES[zb.kind];
-  if (spec.blast) explode(game, zb);
+  if (spec.blast && blast) explode(game, zb);
   if (spec.splits) {
     for (let i = 0; i < spec.splits; i++) {
       const a = (i / spec.splits) * Math.PI * 2;
@@ -430,6 +499,7 @@ function killZombie(game, zb) {
 function explode(game, zb) {
   const r = ZOMBIES[zb.kind].blast;
   game.events.push({ type: 'zombieExploded', x: zb.x, z: zb.z });
+  if (buffOn(game, 'shield')) return;
   for (let i = game.soldiers.length - 1; i >= 0; i--) {
     const s = game.soldiers[i];
     if (Math.hypot(s.x - zb.x, s.z - zb.z) < r) killSoldier(game, i, 'zombie');
@@ -464,7 +534,8 @@ function damageBarrel(game, barrel, damage) {
     }
   } else if (barrel.reward.kind === 'tank') {
     if (!game.tank) {
-      game.tank = { x: game.squad.x, z: game.squad.z + 3, hp: TANK.hp, maxHp: TANK.hp, cooldown: 0.3, alive: true };
+      const hp = TANK.hp * game.perks.tankHp;
+      game.tank = { x: game.squad.x, z: game.squad.z + 3, hp, maxHp: hp, cooldown: 0.3, alive: true };
       game.events.push({ type: 'tankJoined', x: barrel.x, z: barrel.z });
     }
   } else {

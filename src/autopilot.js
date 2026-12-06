@@ -32,6 +32,9 @@ export function autopilot(game) {
   return { targetX: clamp(pick ?? wanted) };
 }
 
+// Which card the bot prefers when offered a choice.
+const CARD_TASTE = ['reinforce', 'fire', 'fury', 'airstrike', 'shield', 'pierce'];
+
 function choose(game, red) {
   const { squad } = game;
   const n = game.soldiers.length;
@@ -48,6 +51,14 @@ function choose(game, red) {
   if (danger) {
     const goRight = ROAD_HALF - danger.x > danger.x + ROAD_HALF;
     return clamp(danger.x + (goRight ? 2.5 : -2.5) + (goRight ? halfW : -halfW));
+  }
+
+  // 2b. Run through the best card on offer.
+  const card = game.cards?.find((c) => !c.passed && ahead(c.z, 10));
+  if (card) {
+    const best = [...card.options].sort((a, b) => CARD_TASTE.indexOf(a) - CARD_TASTE.indexOf(b))[0];
+    const k = card.options.length, lane = card.options.indexOf(best);
+    return clamp(-ROAD_HALF + (lane + 0.5) * (2 * ROAD_HALF) / k);
   }
 
   // 3. Aim at the nearest barrel we can break.

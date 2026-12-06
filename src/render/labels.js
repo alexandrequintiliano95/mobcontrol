@@ -25,7 +25,11 @@ export function createLabel({ width = 256, height = 128, worldHeight = 1 } = {})
       ctx.roundRect(4, 4, width - 8, height - 8, r);
       ctx.fill();
     }
-    ctx.font = `900 ${Math.floor(height * 0.72)}px system-ui, "Segoe UI", Roboto, sans-serif`;
+    // Long words shrink to fit the canvas width.
+    let size = Math.floor(height * 0.72);
+    ctx.font = `900 ${size}px system-ui, "Segoe UI", Roboto, sans-serif`;
+    const fit = (width * 0.9) / Math.max(1, ctx.measureText(text).width);
+    if (fit < 1) { size = Math.floor(size * fit); ctx.font = `900 ${size}px system-ui, "Segoe UI", Roboto, sans-serif`; }
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';

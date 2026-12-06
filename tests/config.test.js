@@ -9,7 +9,7 @@ test('every weapon pickup is stronger than the one before it', () => {
 
 test('tuning tables cannot be changed from the browser console', async () => {
   const cfg = await import('../src/config.js');
-  for (const name of ['WEAPONS', 'WEAPON_ORDER', 'TANK', 'ZOMBIES', 'BOSS_KINDS', 'BOSS', 'BOSS_LATE', 'BOSS_HIGH']) {
+  for (const name of ['WEAPONS', 'WEAPON_ORDER', 'TANK', 'ZOMBIES', 'BOSS_KINDS', 'BOSS', 'BOSS_LATE', 'BOSS_HIGH', 'UPGRADES', 'COINS', 'MODIFIERS', 'CARDS']) {
     const table = cfg[name];
     assert.ok(Object.isFrozen(table), name);
     for (const v of Object.values(table)) if (typeof v === 'object') assert.ok(Object.isFrozen(v), `${name} entry`);

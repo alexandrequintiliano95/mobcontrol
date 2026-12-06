@@ -7,7 +7,7 @@ O dono do projeto fala português e pede ajustes de jogabilidade em linguagem in
 ## Como trabalhar
 
 - Sem build: o navegador carrega os arquivos do repositório como estão. Publicar é fazer push na `main`; a Vercel (`mobcontrol-six.vercel.app`) faz o deploy sozinha.
-- `npm install` uma vez, depois `npm test` (node --test, ~90 testes). Rodar local: `npm run serve` → http://localhost:5173 (`?debug`, `?level=N`, `?soldiers=N`, `?demo`; só funcionam em localhost, ver `src/flags.js`). As tabelas do `src/config.js` são congeladas (`deepFreeze`) para não serem alteradas pelo console.
+- `npm install` uma vez, depois `npm test` (node --test, ~160 testes). Rodar local: `npm run serve` → http://localhost:5173 (`?debug`, `?level=N`, `?soldiers=N`, `?demo`; só funcionam em localhost, ver `src/flags.js`). As tabelas do `src/config.js` são congeladas (`deepFreeze`) para não serem alteradas pelo console.
 - Regras do jogo têm teste antes do código (TDD). Ajustes só de números não precisam de teste novo, mas `npm test` tem que passar.
 - Depois de mexer na dificuldade, conferir com o piloto automático: `node --input-type=module -e "..."` usando `createGame`, `stepGame`, `autopilot` e `generateLevel` (ver `tests/balance.test.js`). Ele deve vencer as Operações 1 a 3; nas fases altas, algumas derrotas são esperadas.
 - Arquivo novo em `src/`, `css/`, `icons/` ou `vendor/` precisa entrar em `ASSETS` no `sw.js`; o teste avisa se faltar.
@@ -18,6 +18,7 @@ O dono do projeto fala português e pede ajustes de jogabilidade em linguagem in
 | Quero mudar | Arquivo |
 |---|---|
 | Velocidades, armas, zumbis, chefão, tanque, portões | `src/config.js` |
+| Upgrades do quartel, moedas, modificadores, cartas | `src/config.js` (`UPGRADES`, `COINS`, `UPGRADE_TOUGHNESS`, `MODIFIERS`, `CARDS`) e `src/progress.js` |
 | Fases: tamanho, barris (vida máx. `maxBarrelHp`), hordas, portões, onde aparecem armas e tanque | `src/level.js` (objeto `DIFFICULTY` no topo e `generateLevel`) |
 | Regras: tiros, colisões, portões, chefão socando, tanque | `src/sim.js` (simulação pura, sem DOM) |
 | Modelos 3D, cenário, efeitos, números nos barris | `src/render/` |
@@ -37,3 +38,7 @@ O dono do projeto fala português e pede ajustes de jogabilidade em linguagem in
 - O chefão vai até o batalhão, para e soca (8 por segundo); nunca passa reto. Três chefões que se revezam a cada 5 operações.
 - Cenário alterna entre deserto (fases ímpares) e cidade em ruínas (fases pares).
 - Contagem 3-2-1-VAI antes de cada partida; porcentagem do caminho no HUD.
+- Moedas: vitória paga (15 + operação) x estrelas (1, 1,5 ou 2), +30% por modificador; derrota paga um pouco pelo caminho feito. Saves antigos ganham 10 moedas por operação já vencida. Rodadas com `?level`, `?soldiers` ou `?demo` não pagam.
+- Quartel: Dano, Cadência, Recrutas e Blindagem do tanque. Para os upgrades não deixarem tudo fácil, barris, zumbis e chefão ficam (dano x cadência)^0,75 mais fortes (`UPGRADE_TOUGHNESS`).
+- Modificadores: um por operação a partir da 30, dois a partir da 80 (Noite, Horda dupla, Corredores, Explosivos, Sem ajuda, Chefão gigante), mostrados num cartão antes do 3-2-1.
+- Cartas: escolha na pista (passa pelo painel da faixa) a partir da 8; duas por fase a partir da 30; três opções a partir da 50. Fogo, Perfurante, Fúria, Escudo, Bombardeio, Reforços.

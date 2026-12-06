@@ -31,7 +31,8 @@ export function createStage(container) {
   scene.background = skyTexture();
   scene.fog = new Fog(HORIZON, 45, 120);
 
-  scene.add(new HemisphereLight(0xfff4e0, 0xc98f4e, 2.2));
+  const sky = new HemisphereLight(0xfff4e0, 0xc98f4e, 2.2);
+  scene.add(sky);
   const sun = new DirectionalLight(0xffe2b8, 2.2);
   sun.position.set(-6, 12, 5);
   scene.add(sun);
@@ -50,9 +51,17 @@ export function createStage(container) {
   return {
     renderer, scene, camera, resize,
     setPixelRatioCap(next) { cap = next; resize(); },
-    setTheme(theme) {
+    setTheme(theme, night = false) {
       scene.background?.dispose?.();
-      if (theme === 'city') {
+      // Night modifier: dark sky, dim light and close fog, so zombies show up late.
+      sky.intensity = night ? 0.9 : 2.2;
+      sun.intensity = night ? 0.6 : 2.2;
+      scene.fog.near = night ? 28 : 45;
+      scene.fog.far = night ? 70 : 120;
+      if (night) {
+        scene.background = skyTexture('#05070f', '#111a33', '#1c2540');
+        scene.fog.color.set('#141b30');
+      } else if (theme === 'city') {
         scene.background = skyTexture('#6f86a8', '#b9a7a0', '#d9b99a');
         scene.fog.color.set('#c9b4a0');
       } else {
