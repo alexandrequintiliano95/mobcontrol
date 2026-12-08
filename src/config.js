@@ -89,8 +89,8 @@ export const UPGRADES = deepFreeze({
 });
 // Barrels, zombies and the boss get (damage x rate upgrades) ^ UPGRADE_TOUGHNESS tougher: upgrades still pay off, only less.
 export const UPGRADE_TOUGHNESS = 0.9;
-// Coins: a win pays (base + operation) times the star multiplier, plus `modifierBonus` per active modifier.
-export const COINS = deepFreeze({ base: 15, stars: [0, 1, 1.5, 2], modifierBonus: 0.3, lossShare: 0.25, oldSavePerLevel: 10 });
+// Coins: a win pays (base + perLevel x operation) times the star multiplier, plus `modifierBonus` per active modifier.
+export const COINS = deepFreeze({ base: 10, perLevel: 0.4, stars: [0, 1, 1.5, 2], modifierBonus: 0.2, lossShare: 0.25, oldSavePerLevel: 10 });
 
 // Operation modifiers: one rule per operation from MODIFIER_FROM_LEVEL, two from MODIFIER_TWO_FROM.
 export const MODIFIER_FROM_LEVEL = 30;

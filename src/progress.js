@@ -8,10 +8,11 @@ export const starsFor = (survivors, peak) => {
   return ratio >= 0.7 ? 3 : ratio >= 0.35 ? 2 : 1;
 };
 
+const basePay = (n) => COINS.base + COINS.perLevel * n;
 export const winCoins = (n, stars, modifiers = 0) =>
-  Math.round((COINS.base + n) * COINS.stars[clamp(stars, 1, 3)] * (1 + COINS.modifierBonus * modifiers));
+  Math.round(basePay(n) * COINS.stars[clamp(stars, 1, 3)] * (1 + COINS.modifierBonus * modifiers));
 
-export const lossCoins = (n, progress) => Math.floor((COINS.base + n) * COINS.lossShare * clamp(progress, 0, 1));
+export const lossCoins = (n, progress) => Math.floor(basePay(n) * COINS.lossShare * clamp(progress, 0, 1));
 
 // Price of the next level of an upgrade that is at `level`; null when it is maxed (or unknown).
 export function upgradeCost(id, level) {
