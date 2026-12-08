@@ -160,7 +160,7 @@ button.big { max-width: calc(100% - 16px); font-size: clamp(17px, 5.5vw, 22px); 
 #hud-buffs { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 6px; }
 .buff { padding: 3px 10px; border-radius: 8px; font-size: 13px; font-weight: 900; color: #1b1d2a; background: #7cf29a; border: 2px solid #1b1d2a; }
 .buff.low { animation: new-blink 0.4s steps(2) infinite; }
-#hud-modcard { position: absolute; left: 50%; bottom: 16%; transform: translateX(-50%); width: min(88%, 340px); padding: 12px 14px; text-align: center;
+#hud-modcard { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: auto; width: min(88%, 340px); padding: 12px 14px; text-align: center;
   border-radius: 16px; background: rgba(20, 24, 40, 0.88); border: 2px solid rgba(255, 107, 107, 0.7); }
 .modcard-item { margin-top: 8px; }
 .modcard-name { font-size: 22px; font-weight: 900; color: #ffd23f; -webkit-text-stroke: 1px #1b1d2a; }
@@ -199,3 +199,4 @@ button.big { max-width: calc(100% - 16px); font-size: clamp(17px, 5.5vw, 22px); 
 .help-entry { padding: 8px 12px; border-radius: 12px; background: rgba(20, 24, 40, 0.78); border: 1px solid rgba(255, 255, 255, 0.12); margin-bottom: 6px; }
 .help-entry b { display: block; font-size: 15px; font-weight: 900; color: #ffe066; }
 .help-entry span { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; opacity: 0.92; }
+#hud-modcard .modcard-go { margin-top: 14px; min-width: 0; width: 100%; animation: pulse 1.4s ease-in-out infinite; }

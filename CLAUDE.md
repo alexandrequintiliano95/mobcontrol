@@ -40,7 +40,7 @@ O dono do projeto fala português e pede ajustes de jogabilidade em linguagem in
 - AK-47 a partir da 20, minigun a partir da 25. Da 30 em diante, o último barril de arma traz **um** tanque aliado, e os zumbis ficam 60% mais rápidos enquanto ele existe.
 - O chefão vai até o batalhão, para e soca (8 por segundo); nunca passa reto. Três chefões que se revezam a cada 5 operações.
 - Cenário alterna entre deserto (fases ímpares) e cidade em ruínas (fases pares).
-- Contagem 3-2-1-VAI antes de cada partida; porcentagem do caminho no HUD.
+- Contagem 3-2-1-VAI antes de cada partida; porcentagem do caminho no HUD. Fase com modificador para no cartão de regras até tocar em INICIAR OPERAÇÃO; só então começa a contagem.
 - Moedas: vitória paga (15 + operação) x estrelas (1, 1,5 ou 2), +30% por modificador; derrota paga um pouco pelo caminho feito. Saves antigos ganham 10 moedas por operação já vencida. Rodadas com `?level`, `?soldiers` ou `?demo` não pagam.
 - Quartel (abas Melhorias, Itens, Visual, Missões). Melhorias: Dano, Cadência, Recrutas, Blindagem do tanque, Arsenal (começa com Metralhadora), Cartas duradouras (+20% de duração por nível), Mais opções (3 opções nas cartas desde a 8) e Carta rara (+10% por nível de trocar uma opção pela carta Elite, +50% de soldados; a fase nunca coloca a Elite sozinha). Para os upgrades não deixarem tudo fácil, barris, zumbis e chefão ficam (dano x cadência)^0,9 mais fortes (`UPGRADE_TOUGHNESS`).
 - Modificadores: um por operação a partir da 30, dois a partir da 80 (Noite, Horda dupla, Corredores, Explosivos, Sem ajuda, Chefão gigante), mostrados num cartão antes do 3-2-1.

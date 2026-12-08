@@ -109,6 +109,8 @@ let endTimer = 0;
 let lastShots = 0, lastHits = 0, peak = 1;
 const clock = { acc: 0 };
 let countdown = 0; // seconds left before the run starts (3, 2, 1, VAI!)
+// Operations with modifiers wait on the rules card until "Iniciar operação" is tapped; then the countdown starts.
+let briefing = false;
 let shownCount = null;
 let earned = 0, stars = 1; // coins and stars of the run that just ended
 let missionsDone = []; // missions the run that just ended completed
@@ -159,9 +161,10 @@ function setState(next) {
 
 function play() {
   newGame();
-  countdown = DEMO ? 0 : (game.level.modifiers?.length ? 5 : 3.6);
+  countdown = DEMO ? 0 : 3.6;
   shownCount = null;
-  ui.showModCard(!DEMO && countdown > 0 && game.level.modifiers?.length > 0);
+  briefing = !DEMO && game.level.modifiers?.length > 0;
+  ui.showModCard(briefing);
   setState('playing');
 }
 
@@ -178,6 +181,7 @@ ui.onAction((action) => {
     case 'shop': setState('shop'); break;
     // Opened from the menu or from the pause screen; "voltar" goes back to where it came from.
     case 'help': helpFrom = state; setState('help'); break;
+    case 'start-op': if (briefing) { briefing = false; ui.showModCard(false); } break;
     case 'help-back': if (helpFrom === 'paused') setState('paused'); else setState('menu'); break;
     case 'toggle-sound': save.sound = !save.sound; saveSave(save); ui.setToggles(save); hooks.onSettings?.(save); break;
     case 'toggle-vibe': save.vibe = !save.vibe; saveSave(save); ui.setToggles(save); hooks.onSettings?.(save); break;
@@ -284,16 +288,17 @@ function frame(now) {
   const frameDt = Math.max(0, Math.min(0.1, (now - last) / 1000));
   last = now;
   let events = [];
-  if (state === 'playing' && game && countdown > 0) {
+  if (state === 'playing' && game && briefing) {
+    updateHud();
+  } else if (state === 'playing' && game && countdown > 0) {
     countdown -= frameDt;
-    // Operations with modifiers hold a little longer on the rules card before 3-2-1.
-    const label = countdown > 3.6 ? '' : countdown > 0.6 ? String(Math.ceil(countdown - 0.6)) : 'VAI!';
+    const label = countdown > 0.6 ? String(Math.ceil(countdown - 0.6)) : 'VAI!';
     if (label !== shownCount) {
       shownCount = label;
       ui.countdown(label || null);
       if (label) audio.play(label === 'VAI!' ? 'weapon' : 'click');
     }
-    if (countdown <= 0) { ui.countdown(null); ui.showModCard(false); }
+    if (countdown <= 0) ui.countdown(null);
     updateHud();
   } else if (state === 'playing' && game && announce !== null) {
     announce = Math.max(0, announce - frameDt);
@@ -323,6 +328,7 @@ requestAnimationFrame(frame);
 if (DEBUG) {
   window.__advance = (seconds, targetX = null) => {
     countdown = 0;
+    briefing = false;
     ui.countdown(null);
     ui.showModCard(false);
     let events = [];
