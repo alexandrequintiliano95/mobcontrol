@@ -1,0 +1,25 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { helpSections } from '../src/help.js';
+import { WEAPONS, ZOMBIES, CARDS, MODIFIERS, ITEMS, UPGRADES, BOSS_KINDS } from '../src/config.js';
+
+const text = () => JSON.stringify(helpSections());
+
+test('the help screen has titled sections, each with entries', () => {
+  for (const s of helpSections()) {
+    assert.ok(s.title);
+    assert.ok(s.entries.length > 0, s.title);
+    for (const e of s.entries) assert.ok(e.name && e.text, `${s.title}: ${JSON.stringify(e)}`);
+  }
+});
+test('every weapon, zombie, card, modifier, item, upgrade and boss is explained', () => {
+  const all = text();
+  for (const w of Object.values(WEAPONS)) assert.ok(all.includes(w.label), w.label);
+  for (const c of Object.values(CARDS)) assert.ok(all.includes(c.label), c.label);
+  for (const m of Object.values(MODIFIERS)) assert.ok(all.includes(m.label), m.label);
+  for (const i of Object.values(ITEMS)) assert.ok(all.includes(i.label), i.label);
+  for (const u of Object.values(UPGRADES)) assert.ok(all.includes(u.label), u.label);
+  const zombies = helpSections().find((s) => s.id === 'zombies').entries;
+  assert.equal(zombies.length, Object.keys(ZOMBIES).length);
+  assert.equal(helpSections().find((s) => s.id === 'boss').entries.length, BOSS_KINDS.length + 1);
+});

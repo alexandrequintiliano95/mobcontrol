@@ -190,3 +190,12 @@ button.big { max-width: calc(100% - 16px); font-size: clamp(17px, 5.5vw, 22px); 
 .item-btn:not(:disabled):active { transform: scale(0.92); }
 .missions-done { display: flex; flex-direction: column; gap: 6px; }
 .missions-done div { padding: 6px 12px; border-radius: 10px; background: rgba(124, 242, 154, 0.15); border: 2px solid #7cf29a; font-weight: 900; font-size: 14px; }
+
+/* How to play */
+#screen-help { justify-content: flex-start; gap: 10px; padding-top: calc(env(safe-area-inset-top) + 20px); }
+#help-list { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; width: min(100%, 360px); text-align: left; padding-bottom: 6px; }
+.help-section { margin-bottom: 14px; }
+.help-section h3 { margin: 0 0 6px; padding: 6px 12px; border-radius: 10px; background: #ffd23f; color: #1b1d2a; font-size: 15px; font-weight: 900; letter-spacing: 0.5px; text-transform: uppercase; }
+.help-entry { padding: 8px 12px; border-radius: 12px; background: rgba(20, 24, 40, 0.78); border: 1px solid rgba(255, 255, 255, 0.12); margin-bottom: 6px; }
+.help-entry b { display: block; font-size: 15px; font-weight: 900; color: #ffe066; }
+.help-entry span { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; opacity: 0.92; }

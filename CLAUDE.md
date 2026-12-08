@@ -25,6 +25,7 @@ O dono do projeto fala português e pede ajustes de jogabilidade em linguagem in
 | Regras: tiros, colisões, portões, chefão socando, tanque | `src/sim.js` (simulação pura, sem DOM) |
 | Modelos 3D, cenário, efeitos, números nos barris | `src/render/` |
 | HUD, menus, contagem regressiva, estrelas | `index.html`, `css/style.css`, `src/ui.js`, `src/main.js` |
+| Tela Como jogar (ajuda) | `src/help.js` (montada a partir das tabelas do `config.js`; o teste exige que toda arma, zumbi, carta, modificador, item e melhoria esteja explicado) |
 | Som e vibração | `src/audio.js`, `src/device.js`, mapa `FEEDBACK` em `src/main.js` |
 | PWA (offline, instalação) | `sw.js`, `manifest.webmanifest`, `src/pwa.js` |
 

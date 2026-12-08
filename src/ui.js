@@ -1,6 +1,7 @@
 // DOM interface: HUD, menus and toasts. Buttons carry data-action attributes.
 import { WEAPONS, UPGRADES, MODIFIERS, CARDS, COINS, ITEMS, SKINS, MISSIONS } from './config.js';
 import { upgradeCost } from './progress.js';
+import { helpSections } from './help.js';
 
 const ITEM_SHORT = { grenade: 'GRANADA', airstrike: 'AÉREO', medkit: 'KIT' };
 
@@ -16,7 +17,7 @@ const NEW_PICKUP = {
 
 export function createUi(doc) {
   const $ = (id) => doc.getElementById(id);
-  const screens = { menu: $('screen-menu'), pause: $('screen-pause'), won: $('screen-won'), lost: $('screen-lost'), shop: $('screen-shop') };
+  const screens = { menu: $('screen-menu'), pause: $('screen-pause'), won: $('screen-won'), lost: $('screen-lost'), shop: $('screen-shop'), help: $('screen-help') };
   const hud = $('hud');
   const toastEl = $('hud-toast');
   let toastTimer = 0;
@@ -38,7 +39,8 @@ export function createUi(doc) {
     onAction(fn) { handler = fn; },
     show(screen, data = {}) {
       for (const [name, el] of Object.entries(screens)) el.hidden = name !== screen;
-      hud.hidden = screen === 'menu' || screen === 'shop';
+      hud.hidden = screen === 'menu' || screen === 'shop' || screen === 'help';
+      if (screen === 'help') this.help();
       if (screen === 'menu') {
         $('menu-level').textContent = `Operação ${data.level ?? 1}`;
         $('menu-coins').textContent = String(data.coins ?? 0);
@@ -79,6 +81,29 @@ export function createUi(doc) {
       if (last.progress !== pct) { last.progress = pct; $('hud-progress').style.width = pct; $('hud-progress-text').textContent = pct; }
       $('hud-boss').hidden = state.bossHp == null;
       if (state.bossHp != null) $('hud-boss-fill').style.width = `${Math.max(0, state.bossHp) * 100}%`;
+    },
+    // How to play: built once from the game tables, starts at the top.
+    help() {
+      const list = $('help-list');
+      if (!list.childElementCount) {
+        list.replaceChildren(...helpSections().map((sec) => {
+          const box = doc.createElement('div');
+          box.className = 'help-section';
+          const h = doc.createElement('h3');
+          h.textContent = sec.title;
+          box.append(h, ...sec.entries.map((e) => {
+            const row = doc.createElement('div');
+            row.className = 'help-entry';
+            const b = doc.createElement('b'), t = doc.createElement('span');
+            b.textContent = e.name;
+            t.textContent = e.text;
+            row.append(b, t);
+            return row;
+          }));
+          return box;
+        }));
+      }
+      list.scrollTop = 0;
     },
     // Barracks, one tab at a time: upgrades, items, looks and missions.
     shop(save, tab = 'upgrades') {

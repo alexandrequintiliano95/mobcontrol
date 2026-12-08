@@ -146,6 +146,7 @@ function setState(next) {
   state = next;
   if (next === 'menu') ui.show('menu', { level: levelNumber, coins: save.coins });
   else if (next === 'shop') ui.show('shop', { save, tab: shopTab });
+  else if (next === 'help') ui.show('help');
   else if (next === 'playing') ui.show(null);
   else if (next === 'paused') ui.show('pause');
   else if (next === 'won') ui.show('won', { level: game.level.number, soldiers: game.soldiers.length, stars, coins: earned, missions: missionsDone });
@@ -174,6 +175,7 @@ ui.onAction((action) => {
     case 'next': levelNumber = save.level; play(); break;
     case 'menu': levelNumber = save.level; newGame(); setState('menu'); break;
     case 'shop': setState('shop'); break;
+    case 'help': setState('help'); break;
     case 'toggle-sound': save.sound = !save.sound; saveSave(save); ui.setToggles(save); hooks.onSettings?.(save); break;
     case 'toggle-vibe': save.vibe = !save.vibe; saveSave(save); ui.setToggles(save); hooks.onSettings?.(save); break;
     default:

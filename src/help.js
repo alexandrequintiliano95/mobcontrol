@@ -1,0 +1,73 @@
+// Contents of the "Como jogar" screen. Built from the game tables, so numbers and names never go out of date.
+import {
+  WEAPONS, WEAPON_ORDER, ZOMBIES, CARDS, CARD_FROM_LEVEL, MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, ITEMS, UPGRADES,
+  DOG, TANK, SHOTGUN_FROM_LEVEL, KILL_REWARD, PLATOON, BOSS_KINDS, COINS,
+} from './config.js';
+
+const WEAPON_TEXT = {
+  rifle: 'A arma do começo. Tiro simples e de longe.',
+  smg: 'Atira o dobro de rápido que o fuzil, com dano menor.',
+  sniper: 'Tiro forte e lento que atravessa até 4 zumbis.',
+  bazooka: 'Foguete que explode e acerta vários zumbis de uma vez.',
+  ak47: 'Rajada pesada que atravessa 2 zumbis. Aparece a partir da Operação 20.',
+  minigun: 'Chuva de balas sem parar. Aparece a partir da Operação 25.',
+  shotgun: `Seis chumbos em leque, o maior dano por tiro, mas só de perto. Da Operação ${SHOTGUN_FROM_LEVEL} em diante, nas fases pares, aparece ao lado de outra arma: quebrou uma, a outra some.`,
+};
+const ZOMBIE_TEXT = {
+  walker: ['Zumbi comum', 'Anda devagar em linha reta. Se encostar, leva um soldado junto.'],
+  runner: ['Corredor', 'Mais fraco, mas corre muito. Atire cedo.'],
+  brute: ['Brutamontes', 'Grande e resistente. Se encostar, leva 4 soldados.'],
+  shield: ['Zumbi de escudo', 'O escudo segura os tiros antes de ele começar a se machucar.'],
+  bomber: ['Zumbi-bomba', 'Pisca laranja. Explode quando morre: mate de longe, nunca deixe chegar perto.'],
+  fatty: ['Gordão', 'Quando morre, se divide em 4 zumbis pequenos.'],
+  mini: ['Zumbi pequeno', 'Sai do Gordão. Fraco e rápido.'],
+  dog: ['Cachorro zumbi', `Aparece em algumas fases a partir da Operação ${DOG.fromLevel}. Entra correndo em zigue-zague e deixa poças de xixi radioativo. Pisar numa poça custa ${DOG.puddleKills} soldados. Mate ele logo e desvie das poças.`],
+};
+const BOSS_TEXT = {
+  brute: ['Chefão brutamontes', 'O clássico: vai até o esquadrão e soca sem parar.'],
+  summoner: ['Chefão invocador', 'Chama zumbis enquanto anda até você.'],
+  charger: ['Chefão corredor', 'Chega bem mais rápido.'],
+};
+const ITEM_NOTE = (it) => `${it.tip}. Custa ${it.cost} moedas; até ${it.perRun} por fase.`;
+
+export function helpSections() {
+  return [
+    { id: 'basics', title: 'O básico', entries: [
+      { name: 'Mover', text: 'Arraste o dedo para os lados. O esquadrão corre e atira sozinho.' },
+      { name: 'Objetivo', text: 'Chegue ao fim da estrada com o maior esquadrão possível e derrote o chefão.' },
+      { name: 'Estrelas', text: 'Quanto mais soldados sobreviverem ao chefão, mais estrelas (e mais moedas).' },
+      { name: 'Soldado de graça', text: `A cada ${KILL_REWARD} zumbis abatidos, um soldado novo entra no esquadrão.` },
+      { name: 'Pelotões', text: `Com muitos soldados, cada ${PLATOON.size} viram um soldado grande. Ele vale e atira como ${PLATOON.size}, e perde um soldado por vez.` },
+    ] },
+    { id: 'road', title: 'Na estrada', entries: [
+      { name: 'Barril com número', text: 'O número é a vida do barril. Atire até quebrar para ganhar os soldados ou a arma de cima. Se o esquadrão bater num barril inteiro, perde soldados.' },
+      { name: 'Portão azul', text: 'Soma soldados. Atirar nele aumenta o número.' },
+      { name: 'Portão vermelho', text: 'Tira soldados. Atirar nele diminui o estrago e pode até virar azul. Ou desvie pelo outro lado.' },
+      { name: 'Tanque', text: `Da Operação ${TANK.fromLevel} em diante, o último barril de arma traz um tanque aliado que atira bombas, mas os zumbis ficam mais rápidos enquanto ele existe.` },
+    ] },
+    { id: 'weapons', title: 'Armas', entries: [...WEAPON_ORDER, 'shotgun'].map((id) => ({ name: WEAPONS[id].label, text: WEAPON_TEXT[id] })) },
+    { id: 'zombies', title: 'Zumbis', entries: Object.keys(ZOMBIES).map((id) => ({ name: ZOMBIE_TEXT[id][0], text: ZOMBIE_TEXT[id][1] })) },
+    { id: 'boss', title: 'Chefão', entries: [
+      { name: 'No fim da estrada', text: 'O chefão vem até o esquadrão e soca. Arraste para cima e para baixo para recuar e ganhar tempo atirando.' },
+      ...BOSS_KINDS.map((id) => ({ name: BOSS_TEXT[id][0], text: BOSS_TEXT[id][1] })),
+    ] },
+    { id: 'cards', title: `Cartas (a partir da Operação ${CARD_FROM_LEVEL})`, entries: [
+      { name: 'Como pegar', text: 'Um portão colorido dividido em painéis: passe pelo painel da carta que você quer.' },
+      ...Object.values(CARDS).map((c) => ({ name: c.label, text: c.rare ? `${c.tip}. Carta rara: só aparece com a melhoria Carta rara.` : c.tip })),
+    ] },
+    { id: 'modifiers', title: 'Regras da operação', entries: [
+      { name: 'Modificadores', text: `A partir da Operação ${MODIFIER_FROM_LEVEL}, cada fase tem uma regra especial (duas a partir da ${MODIFIER_TWO_FROM}), mostrada antes do 3-2-1. Cada uma dá +${Math.round(COINS.modifierBonus * 100)}% de moedas se você vencer.` },
+      ...Object.values(MODIFIERS).map((m) => ({ name: m.label, text: m.tip })),
+    ] },
+    { id: 'items', title: 'Itens', entries: [
+      { name: 'Como usar', text: 'Compre no Quartel. Durante a fase, toque no botão do item no canto da tela.' },
+      ...Object.values(ITEMS).map((it) => ({ name: it.label, text: ITEM_NOTE(it) })),
+    ] },
+    { id: 'barracks', title: 'Quartel', entries: [
+      { name: 'Moedas', text: 'Toda vitória paga moedas (mais com 3 estrelas e com modificadores). Derrota paga um pouco, pelo caminho feito.' },
+      ...Object.values(UPGRADES).map((u) => ({ name: u.label, text: u.tip })),
+      { name: 'Visual', text: 'Uniformes novos para o esquadrão. Só muda a aparência.' },
+      { name: 'Missões', text: 'Desafios que pagam moedas uma vez cada. Veja o progresso na aba Missões.' },
+    ] },
+  ];
+}
