@@ -2,6 +2,7 @@
 import { WEAPONS, UPGRADES, MODIFIERS, CARDS, COINS, ITEMS, SKINS } from './config.js';
 import { upgradeCost, missionText } from './progress.js';
 import { helpSections } from './help.js';
+import { BOARD_INFO } from './ranking.js';
 
 const ITEM_SHORT = { grenade: 'GRANADA', airstrike: 'AÉREO', medkit: 'KIT' };
 
@@ -17,7 +18,7 @@ const NEW_PICKUP = {
 
 export function createUi(doc) {
   const $ = (id) => doc.getElementById(id);
-  const screens = { menu: $('screen-menu'), pause: $('screen-pause'), won: $('screen-won'), lost: $('screen-lost'), shop: $('screen-shop'), help: $('screen-help') };
+  const screens = { menu: $('screen-menu'), pause: $('screen-pause'), won: $('screen-won'), lost: $('screen-lost'), shop: $('screen-shop'), help: $('screen-help'), rank: $('screen-rank') };
   const hud = $('hud');
   const toastEl = $('hud-toast');
   let toastTimer = 0;
@@ -39,7 +40,7 @@ export function createUi(doc) {
     onAction(fn) { handler = fn; },
     show(screen, data = {}) {
       for (const [name, el] of Object.entries(screens)) el.hidden = name !== screen;
-      hud.hidden = screen === 'menu' || screen === 'shop' || screen === 'help';
+      hud.hidden = screen === 'menu' || screen === 'shop' || screen === 'help' || screen === 'rank';
       if (screen === 'help') this.help();
       if (screen === 'menu') {
         $('menu-level').textContent = `Operação ${data.level ?? 1}`;
@@ -82,6 +83,24 @@ export function createUi(doc) {
       $('hud-boss').hidden = state.bossHp == null;
       if (state.bossHp != null) $('hud-boss-fill').style.width = `${Math.max(0, state.bossHp) * 100}%`;
     },
+    // Ranking screen: the chosen tab, the nickname box, and either a message or the board.
+    rank({ tab, name, board, message }) {
+      for (const b of doc.querySelectorAll('.rank-tabs button')) b.classList.toggle('on', b.dataset.tab === tab);
+      $('rank-what').textContent = BOARD_INFO[tab].what;
+      const input = $('rank-input');
+      if (doc.activeElement !== input) input.value = name ?? '';
+      const mine = $('rank-mine'), list = $('rank-list');
+      const el = (cls, text) => { const e = doc.createElement('div'); e.className = cls; e.textContent = text; return e; };
+      const row = (r) => {
+        const e = el(r.me ? 'rank-row me' : 'rank-row', '');
+        e.append(el('rank-pos', `${r.rank}º`), el('rank-who', r.name), el('rank-score', r.score.toLocaleString('pt-BR')));
+        return e;
+      };
+      if (message || !board) { mine.replaceChildren(); list.replaceChildren(el('rank-msg', message ?? 'Carregando...')); return; }
+      mine.replaceChildren(board.mine && !board.rows.some((r) => r.me) ? row({ ...board.mine, name: `${name} (você)`, me: true }) : el('', ''));
+      list.replaceChildren(...(board.rows.length ? board.rows.map(row) : [el('rank-msg', 'Ninguém no ranking ainda. Seja o primeiro!')]));
+    },
+    rankName() { return $('rank-input').value; },
     // How to play: built once from the game tables, starts at the top.
     help() {
       const list = $('help-list');

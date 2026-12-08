@@ -132,3 +132,19 @@ export function applyRun(save, r, day) {
   refreshMissions(save, day);
   return done;
 }
+
+// Ranking totals: every run adds its stars, coins and missions; wins count for the week they happened in.
+export function recordRun(save, r, week) {
+  const t = save.rank;
+  if (t.week !== week) { t.week = week; t.weekWins = 0; }
+  t.stars += r.won ? r.stars : 0;
+  t.coins += r.coins;
+  t.missions += r.missions;
+  if (r.won) t.weekWins++;
+}
+
+// What the game sends to the ranking: the highest operation won is the one before the next to play.
+export const rankingScore = (save, week) => ({
+  id: save.playerId, name: save.playerName, level: Math.max(0, save.level - 1), stars: save.rank.stars, missions: save.rank.missions,
+  coins: save.rank.coins, week, weekWins: save.rank.week === week ? save.rank.weekWins : 0,
+});

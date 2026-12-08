@@ -1,0 +1,70 @@
+// Ranking rules shared by the two serverless functions (api/score.js and api/top.js). Files starting with "_" are
+// not exposed as functions by Vercel. Scores live in Redis sorted sets, one per board; names in one hash.
+import { weekKey } from '../src/week.js';
+import { cleanName } from '../src/ranking.js';
+
+// Board id -> which field of a submitted score it ranks.
+export const BOARDS = { level: 'level', week: 'weekWins', missions: 'missions', stars: 'stars', coins: 'coins' };
+const TOP = 50;
+const SUBMIT_EVERY_S = 5;
+const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const LIMITS = { level: 9999, missions: 1e5, coins: 1e8, weekWins: 5000 };
+
+const keyOf = (board, now) => (board === 'week' ? `rank:week:${weekKey(now)}` : `rank:${board}`);
+
+export { cleanName };
+
+// A score that could really come from the game, or null. Wins from another week count as 0 for this week.
+export function checkScore(s, now = new Date()) {
+  if (!s || typeof s !== 'object' || !ID.test(String(s.id))) return null;
+  const name = cleanName(s.name);
+  const whole = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
+  if (!name || !whole(s.level, LIMITS.level) || !whole(s.missions, LIMITS.missions) || !whole(s.coins, LIMITS.coins)) return null;
+  if (!whole(s.stars, 3 * s.level) || !whole(s.weekWins, LIMITS.weekWins)) return null;
+  return { id: s.id, name, level: s.level, stars: s.stars, missions: s.missions, coins: s.coins, weekWins: s.week === weekKey(now) ? s.weekWins : 0 };
+}
+
+export async function submitScore(body, redis, now = new Date()) {
+  const s = checkScore(body, now);
+  if (!s) return { status: 400, ok: false, error: 'pontuação inválida' };
+  const [gate] = await redis([['SET', `rank:wait:${s.id}`, '1', 'NX', 'EX', String(SUBMIT_EVERY_S)]]);
+  if (gate === null) return { status: 429, ok: false, error: 'aguarde um pouco' };
+  const cmds = [['HSET', 'rank:names', s.id, s.name]];
+  for (const [board, field] of Object.entries(BOARDS)) cmds.push(['ZADD', keyOf(board, now), 'GT', String(s[field]), s.id]);
+  cmds.push(['EXPIRE', keyOf('week', now), String(60 * 60 * 24 * 21)]);
+  await redis(cmds);
+  return { status: 200, ok: true };
+}
+
+// Top 50 of a board, plus the asking player's own place (rank counts from 1).
+export async function readBoard(board, me, redis, now = new Date()) {
+  if (!BOARDS[board]) return { status: 400, ok: false, error: 'ranking desconhecido' };
+  const key = keyOf(board, now), asker = ID.test(String(me)) ? me : null;
+  const [flat, rank, score] = await redis([
+    ['ZREVRANGE', key, '0', String(TOP - 1), 'WITHSCORES'],
+    ...(asker ? [['ZREVRANK', key, asker], ['ZSCORE', key, asker]] : []),
+  ]);
+  const ids = [], scores = [];
+  for (let i = 0; i < (flat ?? []).length; i += 2) { ids.push(flat[i]); scores.push(Number(flat[i + 1])); }
+  const [names] = ids.length ? await redis([['HMGET', 'rank:names', ...ids]]) : [[]];
+  const rows = ids.map((id, i) => ({ rank: i + 1, name: names[i] ?? '???', score: scores[i], me: id === asker }));
+  const mine = asker && rank !== null && rank !== undefined ? { rank: Number(rank) + 1, score: Number(score) } : null;
+  return { status: 200, ok: true, rows, mine };
+}
+
+// Redis over Upstash's REST API (the Vercel integration sets KV_REST_API_URL/TOKEN or UPSTASH_REDIS_REST_URL/TOKEN).
+export function redisFromEnv(env = process.env, fetchFn = fetch) {
+  const url = env.KV_REST_API_URL ?? env.UPSTASH_REDIS_REST_URL, token = env.KV_REST_API_TOKEN ?? env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url || !token) return null;
+  return async (cmds) => {
+    const res = await fetchFn(`${url}/pipeline`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(cmds) });
+    if (!res.ok) throw new Error(`redis ${res.status}`);
+    return (await res.json()).map((r) => { if (r.error) throw new Error(r.error); return r.result; });
+  };
+}
+
+// Sends a result as JSON, never cached (the ranking changes all the time).
+export function reply(res, out) {
+  res.setHeader('Cache-Control', 'no-store');
+  res.status(out.status ?? 200).json(out);
+}

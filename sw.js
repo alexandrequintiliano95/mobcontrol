@@ -22,6 +22,7 @@ const ASSETS = [
   './src/level.js',
   './src/main.js',
   './src/progress.js',
+  './src/ranking.js',
   './src/pwa.js',
   './src/render/actors.js',
   './src/render/effects.js',
@@ -36,6 +37,7 @@ const ASSETS = [
   './src/storage.js',
   './src/discovery.js',
   './src/ui.js',
+  './src/week.js',
   './vendor/three.module.min.js',
 ];
 
@@ -59,7 +61,8 @@ let slowUntil = 0;
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  // The ranking (api/) is always live: never cached.
+  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin || new URL(req.url).pathname.startsWith('/api/')) return;
   const key = req.mode === 'navigate' ? './index.html' : req;
   const fromCache = async () => (await caches.open(CACHE)).match(key, { ignoreSearch: true });
   // Network first (always a consistent, current version online); cache when offline or when the network is too slow.

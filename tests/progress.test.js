@@ -127,3 +127,16 @@ test('mission texts read right in the singular and the plural', () => {
   assert.equal(missionText({ type: 'dogs', goal: 1 }), 'Mate 1 cachorro zumbi');
   assert.equal(missionText({ type: 'dogs', goal: 4 }), 'Mate 4 cachorros zumbi');
 });
+
+test('the ranking totals add up runs; weekly wins start over in a new week', async () => {
+  const { recordRun, rankingScore } = await import('../src/progress.js');
+  const s = { ...fresh(), level: 31, rank: { stars: 0, missions: 0, coins: 0, week: '2026-W50', weekWins: 0 } };
+  recordRun(s, { won: true, stars: 3, coins: 120, missions: 2 }, '2026-W50');
+  recordRun(s, { won: false, stars: 0, coins: 10, missions: 0 }, '2026-W50');
+  assert.deepEqual(s.rank, { stars: 3, missions: 2, coins: 130, week: '2026-W50', weekWins: 1 });
+  recordRun(s, { won: true, stars: 2, coins: 50, missions: 0 }, '2026-W51');
+  assert.deepEqual(s.rank, { stars: 5, missions: 2, coins: 180, week: '2026-W51', weekWins: 1 });
+  s.playerId = '7d0f5c1e-2a3b-4c5d-8e9f-0a1b2c3d4e5f'; s.playerName = 'Ana';
+  assert.deepEqual(rankingScore(s, '2026-W51'), { id: s.playerId, name: 'Ana', level: 30, stars: 5, missions: 2, coins: 180, week: '2026-W51', weekWins: 1 });
+  assert.equal(rankingScore(s, '2026-W52').weekWins, 0);
+});

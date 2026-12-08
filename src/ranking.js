@@ -1,0 +1,30 @@
+// Online ranking (client side): sends the player's totals and reads the boards from the serverless functions in api/.
+// The nickname rule lives here so the game and the server clean names the same way.
+
+// Letters (accents too), digits, space, _ and -; 2 to 16 characters. Null when nothing usable is left.
+export function cleanName(name) {
+  const clean = String(name ?? '').replace(/[^\p{L}\p{N} _-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16).trim();
+  return clean.length >= 2 ? clean : null;
+}
+
+export const BOARD_INFO = {
+  level: { tab: 'GERAL', what: 'Maior operação vencida' },
+  week: { tab: 'SEMANAL', what: 'Vitórias nesta semana (zera toda segunda-feira)' },
+  missions: { tab: 'MISSÕES', what: 'Missões completadas' },
+  stars: { tab: 'ESTRELAS', what: 'Estrelas ganhas' },
+  coins: { tab: 'MOEDAS', what: 'Moedas ganhas no total' },
+};
+
+// Fire and forget: a failed send is simply retried with the next run.
+export async function sendScore(score) {
+  try {
+    await fetch('/api/score', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(score), keepalive: true });
+  } catch { /* offline: next time */ }
+}
+
+export async function loadBoard(board, me) {
+  const res = await fetch(`/api/top?board=${encodeURIComponent(board)}&me=${encodeURIComponent(me ?? '')}`, { cache: 'no-store' });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data?.ok) throw new Error(data?.error ?? `ranking ${res.status}`);
+  return data;
+}

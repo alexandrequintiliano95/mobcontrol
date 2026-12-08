@@ -28,6 +28,7 @@ O dono do projeto fala português e pede ajustes de jogabilidade em linguagem in
 | Tela Como jogar (ajuda) | `src/help.js` (montada a partir das tabelas do `config.js`; o teste exige que toda arma, zumbi, carta, modificador, item e melhoria esteja explicado) |
 | Som e vibração | `src/audio.js`, `src/device.js`, mapa `FEEDBACK` em `src/main.js` |
 | PWA (offline, instalação) | `sw.js`, `manifest.webmanifest`, `src/pwa.js` |
+| Ranking online | `api/_rank.js` (regras, validação, Redis), `api/score.js` e `api/top.js` (funções da Vercel), `src/ranking.js` (cliente), `recordRun`/`rankingScore` em `src/progress.js` |
 
 ## Decisões já tomadas com o dono (não desfazer sem pedir)
 
@@ -50,4 +51,5 @@ O dono do projeto fala português e pede ajustes de jogabilidade em linguagem in
 - Itens (comprados no quartel, usados com botão na partida, gastos do estoque): Granada (até 3 por fase, explode os zumbis 11 à frente), Ataque aéreo (1 por fase) e Kit médico (1 por fase, devolve metade dos soldados perdidos). O piloto automático não usa itens.
 - Missões (`MISSION_TYPES` no `config.js`, `refreshMissions`/`applyRun` no `progress.js`): 3 diárias sorteadas pela data local, que trocam à meia-noite; 4 desafios bem mais difíceis e que pagam mais, que ficam até serem feitos e, quando acabam todos, viram uma série nova (metas +50% e prêmios +25% por série). Cada missão paga uma vez. A de 3 estrelas seguidas só quebra numa vitória sem 3 estrelas. Rodadas de teste não contam.
 - Visual: uniformes comprados uma vez (`SKINS`), só enfeite.
+- Ranking online (tela RANKING no menu, abas Geral, Semanal, Missões, Estrelas e Moedas): maior operação vencida, vitórias da semana ISO (zera na segunda), missões completadas, estrelas ganhas e moedas ganhas no total (não o saldo). Só apelido, sem login; cada aparelho tem um id aleatório. Banco: Upstash Redis pela integração da Vercel (variáveis `KV_REST_API_URL`/`KV_REST_API_TOKEN` ou `UPSTASH_REDIS_REST_URL`/`TOKEN`); sem elas a tela mostra "Ranking indisponível". O servidor recusa números impossíveis (estrelas > 3 x operação etc.) e aceita um envio a cada 5 s por jogador, mas o jogo roda no celular e trapaça não dá para impedir de vez. Localmente (`npm run serve`) não há `api/`.
 - Cartas: escolha na pista (passa pelo painel da faixa) a partir da 8; duas por fase a partir da 30; três opções a partir da 50. Fogo, Perfurante, Fúria, Escudo, Bombardeio, Reforços.

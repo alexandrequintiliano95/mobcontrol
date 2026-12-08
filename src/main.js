@@ -9,7 +9,9 @@ import { loadSave, saveSave, MAX_LEVEL } from './storage.js';
 import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
 import { WEAPONS, CARDS } from './config.js';
-import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions } from './progress.js';
+import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore } from './progress.js';
+import { cleanName, sendScore, loadBoard } from './ranking.js';
+import { weekKey } from './week.js';
 import { createAudio, shotSound } from './audio.js';
 import { createHaptics, createWakeLock } from './device.js';
 import { registerServiceWorker, setupInstall } from './pwa.js';
@@ -117,6 +119,24 @@ let earned = 0, stars = 1; // coins and stars of the run that just ended
 let missionsDone = []; // missions the run that just ended completed
 let shopTab = 'upgrades';
 let helpFrom = 'menu';
+let rankTab = 'level';
+let rankAsked = 0; // which board request is the latest (older answers are ignored)
+// Online ranking: a random id per device (made the first time it is needed) and the nickname the player chose.
+const playerId = () => (save.playerId ??= crypto.randomUUID?.() ?? 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16)));
+const shareScore = () => { if (save.playerName && !testRun()) sendScore(rankingScore({ ...save, playerId: playerId() }, weekKey())); };
+async function showRank(tab = rankTab) {
+  rankTab = tab;
+  const ask = ++rankAsked;
+  ui.show('rank', { tab, name: save.playerName });
+  if (!save.playerName) { ui.rank({ tab, name: '', message: 'Escolha um apelido para entrar no ranking.' }); return; }
+  ui.rank({ tab, name: save.playerName });
+  try {
+    const board = await loadBoard(tab, playerId());
+    if (ask === rankAsked && state === 'rank') ui.rank({ tab, name: save.playerName, board });
+  } catch {
+    if (ask === rankAsked && state === 'rank') ui.rank({ tab, name: save.playerName, message: 'Ranking indisponível agora. Tente de novo mais tarde.' });
+  }
+}
 let carried = {}; // items this run took from the stock
 // What the current run did, for the missions.
 let tally = null;
@@ -153,6 +173,7 @@ function setState(next) {
   if (next === 'menu') ui.show('menu', { level: levelNumber, coins: save.coins });
   else if (next === 'shop') { refreshMissions(save, today()); saveSave(save); ui.show('shop', { save, tab: shopTab }); }
   else if (next === 'help') ui.show('help');
+  else if (next === 'rank') showRank();
   else if (next === 'playing') ui.show(null);
   else if (next === 'paused') ui.show('pause');
   else if (next === 'won') ui.show('won', { level: game.level.number, soldiers: game.soldiers.length, stars, coins: earned, missions: missionsDone });
@@ -184,6 +205,16 @@ ui.onAction((action) => {
     case 'shop': setState('shop'); break;
     // Opened from the menu or from the pause screen; "voltar" goes back to where it came from.
     case 'help': helpFrom = state; setState('help'); break;
+    case 'rank': setState('rank'); break;
+    case 'rank-save': {
+      const name = cleanName(ui.rankName());
+      if (!name) { ui.rank({ tab: rankTab, name: save.playerName ?? '', message: 'Apelido precisa de 2 a 16 letras ou números.' }); break; }
+      save.playerName = name;
+      playerId();
+      saveSave(save);
+      sendScore(rankingScore(save, weekKey())).then(() => { if (state === 'rank') showRank(); });
+      break;
+    }
     case 'start-op': if (briefing) { briefing = false; ui.showModCard(false); } break;
     case 'help-back': if (helpFrom === 'paused') setState('paused'); else setState('menu'); break;
     case 'toggle-sound': save.sound = !save.sound; saveSave(save); ui.setToggles(save); hooks.onSettings?.(save); break;
@@ -199,6 +230,7 @@ ui.onAction((action) => {
         return;
       }
       const [kind, id] = action.split(':');
+      if (kind === 'rank-tab') { showRank(id); return; }
       const buy = { buy: buyUpgrade, 'item-buy': buyItem, 'skin-buy': buySkin, 'skin-pick': pickSkin }[kind];
       if (kind === 'tab') { shopTab = id; ui.show('shop', { save, tab: shopTab }); }
       else if (buy) {
@@ -270,7 +302,11 @@ function afterSteps(events) {
       dogKills: tally.dogKills, cleanDogKills: tally.cleanDogKills, weapon: game.squad.weapon, bossLosses: tally.bossLosses,
       atBoss: tally.atBoss, modifiers: game.level.modifiers?.length ?? 0,
     }, today());
+    if (!testRun()) {
+      recordRun(save, { won, stars: won ? stars : 0, coins: earned + missionsDone.reduce((s, m) => s + m.reward, 0), missions: missionsDone.length }, weekKey());
+    }
     saveSave(save);
+    shareScore();
     endTimer = game.phase === 'won' ? 1.2 : 1;
   }
 }
@@ -326,6 +362,8 @@ function frame(now) {
 
 newGame();
 setState('menu');
+// Keep this device's place on the boards current (the totals may have grown offline).
+shareScore();
 if (DEMO) play();
 requestAnimationFrame(frame);
 
