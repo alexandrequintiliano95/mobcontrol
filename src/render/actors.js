@@ -4,7 +4,8 @@ import {
   Object3D, Color, DynamicDrawUsage,
 } from 'three';
 import { soldierGeometry, legGeometry, zombieGeometry, zombieLegGeometry, rocketGeometry } from './geometry.js';
-import { WEAPONS } from '../config.js';
+import { WEAPONS, PLATOON } from '../config.js';
+import { platoonCount } from '../formation.js';
 import { AdditiveBlending, SphereGeometry } from 'three';
 
 const CAP = { soldiers: 360, zombies: 400, bullets: 2000, shadows: 800, bars: 400, rockets: 400, trails: 600, smoke: 250 };
@@ -21,6 +22,8 @@ const ZOMBIE_LOOK = {
 };
 const WHITE = new Color(1, 1, 1);
 const GLOW = new Color(1.9, 1.7, 0.6);
+// Platoons (one big figure for 10 soldiers) get a darker, greener uniform.
+const PLATOON_TINT = new Color(0.8, 1.05, 0.75);
 
 function instanced(geometry, material, count) {
   const m = new InstancedMesh(geometry, material, count);
@@ -103,19 +106,24 @@ export function createActors(scene) {
     const flashSize = FLASH[game.squad.weapon] ?? 1;
     const dt = lastTime === null ? 0 : Math.min(0.1, Math.max(0, time - lastTime));
     lastTime = time;
-    for (const sol of game.soldiers) {
+    const inPlatoons = platoonCount(game.soldiers.length) * PLATOON.size;
+    for (let i = 0; i < game.soldiers.length; i++) {
       if (s >= CAP.soldiers) break;
+      // A platoon is drawn once, by its first soldier, as one big figure.
+      if (i < inPlatoons && i % PLATOON.size !== 0) continue;
+      const sol = game.soldiers[i];
+      const big = i < inPlatoons ? PLATOON.scale : 1;
       if (sol.cooldown > period - 0.06 && f < CAP.soldiers) {
-        d.position.set(sol.x + 0.12, 0.62, -sol.z - 0.6);
+        d.position.set(sol.x + 0.12 * big, 0.62 * big, -sol.z - 0.6 * big);
         d.rotation.set(0, 0, 0);
-        const fs = (0.8 + Math.random() * 0.6) * flashSize;
+        const fs = (0.8 + Math.random() * 0.6) * flashSize * big;
         d.scale.set(fs, fs, fs * 1.6);
         d.updateMatrix();
         flashes.setMatrixAt(f++, d.matrix);
       }
-      putFigure(soldierBodies, soldierLegs, s, sol.x, sol.z, 1, time * 13 + sol.id, running, 0, 0.36);
-      soldierBodies.setColorAt(s, WHITE);
-      sh = putShadow(sh, sol.x, sol.z, 1);
+      putFigure(soldierBodies, soldierLegs, s, sol.x, sol.z, big, time * 13 + sol.id, running, 0, 0.36);
+      soldierBodies.setColorAt(s, big > 1 ? PLATOON_TINT : WHITE);
+      sh = putShadow(sh, sol.x, sol.z, big);
       s++;
     }
     for (const r of game.recruits) {

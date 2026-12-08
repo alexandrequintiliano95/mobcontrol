@@ -3,9 +3,9 @@ import {
   ROAD_HALF, SQUAD_SPEED, STEER_SPEED, SOLDIER_RADIUS, SOLDIER_FOLLOW, MAX_SOLDIERS,
   BULLET_SPEED, BULLET_RANGE, KILL_REWARD, BARREL_RADIUS, RECRUIT_SPEED, WEAPONS, weaponDps, BOSS_GAP,
   GATE_PER_DAMAGE, GATE_MAX, GATE_FULL_SQUAD, TANK, ZOMBIES, ZOMBIE_ACTIVATE_DIST, ZOMBIE_HOMING, BOSS, BOSS_LATE, BOSS_HIGH,
-  CARDS, MODIFIERS, UPGRADE_TOUGHNESS,
+  CARDS, MODIFIERS, UPGRADE_TOUGHNESS, PLATOON,
 } from './config.js';
-import { formationOffsets, formationHalfWidth, formationRadius } from './formation.js';
+import { formationOffsets, formationHalfWidth, formationRadius, platoonOf } from './formation.js';
 import { createRng } from './rng.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -176,6 +176,24 @@ function killSoldier(game, index, cause) {
   game.events.push({ type: 'soldierKilled', x: s.x, z: s.z, cause });
 }
 
+// Area damage (explosions, barrel crashes): every soldier inside `hit` dies, but a platoon loses at most
+// PLATOON.areaKills of its 10 (it stands for 10 soldiers spread over more room than one spot). Returns the deaths.
+function killInArea(game, hit, cause) {
+  const n = game.soldiers.length, taken = new Map(), doomed = [];
+  game.soldiers.forEach((s, i) => {
+    if (!hit(s)) return;
+    const p = platoonOf(i, n);
+    if (p >= 0) {
+      const t = taken.get(p) ?? 0;
+      if (t >= PLATOON.areaKills) return;
+      taken.set(p, t + 1);
+    }
+    doomed.push(i);
+  });
+  for (let k = doomed.length - 1; k >= 0; k--) killSoldier(game, doomed[k], cause);
+  return doomed.length;
+}
+
 function killNearest(game, x, z, count, cause) {
   for (let k = 0; k < count && game.soldiers.length; k++) {
     let best = 0, bestD = Infinity;
@@ -266,8 +284,13 @@ function moveZombies(game, dt) {
       killZombie(game, zb);
       continue;
     }
-    const reach = spec.radius + SOLDIER_RADIUS;
-    if (game.soldiers.some((s) => Math.abs(s.z - zb.z) < reach && Math.hypot(s.x - zb.x, s.z - zb.z) < reach)) {
+    // Platoons are bigger figures, so zombies reach them from further away.
+    const n = game.soldiers.length;
+    const touches = (s, i) => {
+      const reach = spec.radius + (platoonOf(i, n) >= 0 ? PLATOON.radius : SOLDIER_RADIUS);
+      return Math.abs(s.z - zb.z) < reach && Math.hypot(s.x - zb.x, s.z - zb.z) < reach;
+    };
+    if (game.soldiers.some(touches)) {
       // Under the shield the zombie just dies on contact.
       if (!buffOn(game, 'shield')) killNearest(game, zb.x, zb.z, spec.kills, 'zombie');
       killZombie(game, zb);
@@ -281,10 +304,7 @@ function crashBarrels(game) {
     if (!b.alive || Math.abs(b.z - game.squad.z) > 20) continue;
     if (!game.soldiers.some((s) => Math.hypot(s.x - b.x, s.z - b.z) < reach)) continue;
     b.alive = false;
-    let killed = 0;
-    for (let i = game.soldiers.length - 1; i >= 0; i--) {
-      if (Math.abs(game.soldiers[i].x - b.x) < reach) { killSoldier(game, i, 'barrel'); killed++; }
-    }
+    const killed = killInArea(game, (s) => Math.abs(s.x - b.x) < reach, 'barrel');
     game.events.push({ type: 'barrelCrash', id: b.id, x: b.x, z: b.z, killed });
   }
 }
@@ -500,10 +520,7 @@ function explode(game, zb) {
   const r = ZOMBIES[zb.kind].blast;
   game.events.push({ type: 'zombieExploded', x: zb.x, z: zb.z });
   if (buffOn(game, 'shield')) return;
-  for (let i = game.soldiers.length - 1; i >= 0; i--) {
-    const s = game.soldiers[i];
-    if (Math.hypot(s.x - zb.x, s.z - zb.z) < r) killSoldier(game, i, 'zombie');
-  }
+  killInArea(game, (s) => Math.hypot(s.x - zb.x, s.z - zb.z) < r, 'zombie');
 }
 
 function damageBoss(game, boss, amount) {

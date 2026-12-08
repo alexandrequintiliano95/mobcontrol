@@ -62,3 +62,21 @@ test('later operations start with a bigger squad', () => {
   assert.ok(createGame(generateLevel(20)).soldiers.length >= 3);
   assert.ok(createGame(generateLevel(40)).soldiers.length <= 15);
 });
+
+test('a bomber blast takes at most a few soldiers from each platoon it hits', async () => {
+  const { PLATOON } = await import('../src/config.js');
+  const { platoonCount } = await import('../src/formation.js');
+  // Lands right in the middle of the squad, where the platoons stand.
+  const g = createGame(emptyLevel({ zombies: [zombie(1, 0, 1.5, 'bomber', { hp: 1e9 })] }));
+  addSoldiers(g, 99); run(g, 1, { targetX: 0 });
+  const killed = 100 - g.soldiers.length;
+  assert.equal(eventsOf(g, 'zombieExploded').length, 1);
+  assert.ok(killed >= 1, `killed ${killed}`);
+  assert.ok(killed <= 10 + PLATOON.areaKills * platoonCount(100), `killed ${killed}`);
+});
+
+test('a zombie that reaches a platoon kills soldiers one by one, not the whole platoon', () => {
+  const g = createGame(emptyLevel({ zombies: [zombie(1, 0, 12, 'walker', { hp: 1e9 })] }));
+  addSoldiers(g, 49); run(g, 3);
+  assert.equal(g.soldiers.length, 49);
+});

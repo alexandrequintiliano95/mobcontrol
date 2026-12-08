@@ -1,5 +1,7 @@
-// Simple bot that plays the game: used by the balance test and the ?demo mode.
-import { ROAD_HALF, BARREL_RADIUS, SOLDIER_RADIUS, SQUAD_SPEED, BULLET_RANGE, WEAPONS, weaponDps } from './config.js';
+// Bot that plays the game like a careful player: used by the balance tests and the ?demo mode.
+// It aims at barrels it can break, swerves around the others, avoids red gates, takes blue gates, shoots bombers
+// early and steps aside from close ones, picks the card that fits the moment and backs off from the boss's fists.
+import { ROAD_HALF, BARREL_RADIUS, SOLDIER_RADIUS, SQUAD_SPEED, BULLET_RANGE, WEAPONS, weaponDps, ZOMBIES, BOSS, CARDS } from './config.js';
 import { formationHalfWidth, formationRadius } from './formation.js';
 
 const clamp = (v) => Math.max(-ROAD_HALF, Math.min(ROAD_HALF, v));
@@ -29,11 +31,41 @@ export function autopilot(game) {
   for (let x = -limit; x <= limit + 1e-9; x += 0.1) candidates.push(x);
   candidates.sort((a, b) => Math.abs(a - wanted) - Math.abs(b - wanted));
   const pick = candidates.find(safe);
-  return { targetX: clamp(pick ?? wanted) };
+  return { targetX: clamp(pick ?? wanted), targetDz: bossStep(game) };
 }
 
-// Which card the bot prefers when offered a choice.
-const CARD_TASTE = ['reinforce', 'fire', 'fury', 'airstrike', 'shield', 'pierce'];
+// Boss fight: keep shooting from a distance and step back when its fists get close (it buys a few free seconds).
+function bossStep(game) {
+  const { squad, boss } = game;
+  if (game.phase !== 'boss' || !boss.alive) return 0;
+  const end = game.level.length;
+  const gap = boss.z - BOSS.radius - (squad.z + formationRadius(game.soldiers.length));
+  const range = WEAPONS[squad.weapon].range ?? BULLET_RANGE;
+  if (gap < 2.5) return -BOSS.retreat;
+  // Close enough to keep hitting it (short-range guns walk in), otherwise hold where we are.
+  if (gap > range - 3) return Math.min(BOSS.advance, squad.z - end + 2);
+  return squad.z - end;
+}
+
+// How much a card is worth right now, in soldiers (roughly).
+function cardValue(game, id) {
+  const { squad } = game;
+  const n = game.soldiers.length, spec = CARDS[id];
+  const ahead = (d) => game.zombies.filter((z) => z.alive && z.z > squad.z && z.z <= squad.z + d);
+  const threat = (list) => list.reduce((s, z) => s + Math.max(1, ZOMBIES[z.kind].kills) + (ZOMBIES[z.kind].blast ? 3 : 0), 0);
+  // How far the road runs while a timed bonus lasts, and whether the boss fight falls inside it.
+  const reach = (spec.seconds ?? 0) * SQUAD_SPEED;
+  const bossSoon = game.level.length - squad.z < reach + 10;
+  switch (id) {
+    case 'reinforce': return Math.max(spec.min, Math.round(n * spec.share));
+    case 'airstrike': return threat(ahead(spec.range)) * 0.6;
+    case 'shield': return threat(ahead(reach + 20)) * 0.5;
+    case 'fire': return n * 0.08 + threat(ahead(reach)) * 0.2 + (bossSoon ? n * 0.25 : 0);
+    case 'fury': return n * 0.08 + threat(ahead(reach)) * 0.2 + (bossSoon ? n * 0.25 : 0);
+    case 'pierce': return threat(ahead(reach)) * 0.25;
+    default: return 0;
+  }
+}
 
 function choose(game, red) {
   const { squad } = game;
@@ -53,10 +85,15 @@ function choose(game, red) {
     return clamp(danger.x + (goRight ? 2.5 : -2.5) + (goRight ? halfW : -halfW));
   }
 
-  // 2b. Run through the best card on offer.
+  // 2a. A bomber about to reach the squad: step out of its way (shooting it now would blow up next to us).
+  const bomber = game.zombies.find((z) => z.alive && z.active && ZOMBIES[z.kind].blast && z.z > squad.z - 1 && z.z - squad.z < formationRadius(n) + 4
+    && Math.abs(z.x - squad.x) < halfW + ZOMBIES[z.kind].blast + 0.6);
+  if (bomber) return clamp(bomber.x + (bomber.x > squad.x || (bomber.x === squad.x && squad.x < 0) ? -1 : 1) * (halfW + ZOMBIES[bomber.kind].blast + 1.2));
+
+  // 2b. Run through the card that is worth most right now.
   const card = game.cards?.find((c) => !c.passed && ahead(c.z, 10));
   if (card) {
-    const best = [...card.options].sort((a, b) => CARD_TASTE.indexOf(a) - CARD_TASTE.indexOf(b))[0];
+    const best = [...card.options].sort((a, b) => cardValue(game, b) - cardValue(game, a))[0];
     const k = card.options.length, lane = card.options.indexOf(best);
     return clamp(-ROAD_HALF + (lane + 0.5) * (2 * ROAD_HALF) / k);
   }
@@ -71,9 +108,11 @@ function choose(game, red) {
   const blue = game.gates.find((g) => !g.passed && Math.round(g.value) > 0 && ahead(g.z, 16));
   if (blue) return clamp(blue.side * edge);
 
-  // 5. Shoot zombies, or the boss.
+  // 5. Shoot the boss, lined up with it (stepping sideways only costs hits: it follows anyway).
   if (game.phase === 'boss' && game.boss.alive) return clamp(game.boss.x);
-  const zombie = game.zombies.filter((z) => z.alive && z.active && z.z > squad.z).sort((a, b) => a.z - b.z)[0];
+  // 6. Shoot zombies; bombers first while they are still far enough to blow up harmlessly.
+  const zombie = game.zombies.filter((z) => z.alive && z.active && z.z > squad.z)
+    .sort((a, b) => a.z - (ZOMBIES[a.kind].blast ? 8 : 0) - (b.z - (ZOMBIES[b.kind].blast ? 8 : 0)))[0];
   return zombie ? clamp(zombie.x) : 0;
 }
 

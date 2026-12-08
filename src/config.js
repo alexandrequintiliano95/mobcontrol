@@ -7,6 +7,9 @@ export const SOLDIER_FOLLOW = 10;
 export const FORMATION_SPACING = 0.55;
 // Widest a squad gets (center to the outermost soldier); past that it grows longer.
 export const FORMATION_MAX_HALF = 2.5;
+// Platoons: past `keepAlone` lone soldiers, every `size` soldiers merge into one big figure (`scale`, `radius`)
+// on a wider lattice (`spacing`). An explosion or barrel crash takes at most `areaKills` soldiers from a platoon.
+export const PLATOON = Object.freeze({ size: 10, keepAlone: 10, spacing: 0.95, radius: 0.45, scale: 1.6, areaKills: 4 });
 export const MAX_SOLDIERS = 300;
 export const BULLET_SPEED = 34;
 export const BULLET_RANGE = 30;
@@ -57,7 +60,7 @@ export const BOSS_KINDS = deepFreeze(['brute', 'summoner', 'charger']);
 
 export const BOSS = deepFreeze({ radius: 1.6, speed: 2.4, killRate: 8, reach: 0.8, retreat: 10, advance: 4, stepSpeed: 9, chase: 2, minSeconds: 6, summonEvery: 2.5, summonCount: 3, chargerSpeed: 3.6, tankPunch: 0.6, punch: 1 });
 // From operation 50 on the boss walks in faster, chases harder and punches faster.
-export const BOSS_LATE = deepFreeze({ fromLevel: 50, speed: 4, chargerSpeed: 6, chase: 4, killRate: 10, lossShare: 0.5, efficiency: 0.5 });
+export const BOSS_LATE = deepFreeze({ fromLevel: 50, speed: 4, chargerSpeed: 6, chase: 4, killRate: 10, lossShare: 0.5, efficiency: 0.65 });
 // From operation 60 on each punch hits twice as hard (two soldiers, or double damage on the tank).
 export const BOSS_HIGH = deepFreeze({ fromLevel: 60, punch: 2 });
 

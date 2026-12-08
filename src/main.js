@@ -186,8 +186,7 @@ addEventListener('keydown', (e) => {
 });
 
 function step(dt) {
-  const target = DEMO ? autopilot(game).targetX : input.update(dt);
-  stepGame(game, dt, { targetX: target, targetDz: DEMO ? 0 : input.forward() });
+  stepGame(game, dt, DEMO ? autopilot(game) : { targetX: input.update(dt), targetDz: input.forward() });
 }
 
 function afterSteps(events) {
