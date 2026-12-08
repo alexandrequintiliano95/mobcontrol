@@ -1,7 +1,7 @@
 // Game simulation: pure rules, no DOM and no three.js. See docs/superpowers/plans for the data contracts.
 import {
   ROAD_HALF, SQUAD_SPEED, STEER_SPEED, SOLDIER_RADIUS, SOLDIER_FOLLOW, MAX_SOLDIERS,
-  BULLET_SPEED, BULLET_RANGE, KILL_REWARD, BARREL_RADIUS, RECRUIT_SPEED, WEAPONS, weaponDps, BOSS_GAP,
+  BULLET_SPEED, BULLET_RANGE, KILL_REWARD, BARREL_RADIUS, RECRUIT_SPEED, WEAPONS, bossDps, BOSS_GAP,
   GATE_PER_DAMAGE, GATE_MAX, GATE_FULL_SQUAD, TANK, ZOMBIES, ZOMBIE_ACTIVATE_DIST, ZOMBIE_HOMING, BOSS, BOSS_LATE, BOSS_HIGH,
   CARDS, MODIFIERS, UPGRADE_TOUGHNESS, PLATOON,
 } from './config.js';
@@ -319,14 +319,14 @@ function moveSquad(game, dt, input) {
       game.boss.active = true;
       // The boss always takes a few seconds, however big the squad got.
       const w = WEAPONS[squad.weapon];
-      let minHp = game.soldiers.length * weaponDps(w) * BOSS.minSeconds;
+      let minHp = game.soldiers.length * bossDps(w) * BOSS.minSeconds;
       if (game.level.number >= BOSS_LATE.fromLevel) {
         // Late operations: the boss lasts its walk-in plus the time it needs to punch down `lossShare` of the squad,
         // so a huge squad still pays for the fight (it still wins more easily than a small one).
         const B = baseBossSpec(game), n = game.soldiers.length;
         const walkIn = BOSS_GAP / (game.boss.kind === 'charger' ? B.chargerSpeed : B.speed);
         // `efficiency`: not every bullet lands on the boss and the squad shrinks while it punches.
-        minHp = Math.max(minHp, B.efficiency * n * weaponDps(w) * (walkIn + (B.lossShare * n) / B.killRate));
+        minHp = Math.max(minHp, B.efficiency * n * bossDps(w) * (walkIn + (B.lossShare * n) / B.killRate));
       }
       if (game.boss.hp < minHp) game.boss.hp = game.boss.maxHp = Math.round(minHp);
       const scale = game.toughness * (isGiant(game) ? MODIFIERS.giantBoss.bossHp : 1);
@@ -403,7 +403,7 @@ function fire(game, dt) {
         game.bullets.push({
           x: s.x, z, prevZ: z, weapon: game.squad.weapon, damage: dmg, pierce, splash: w.splash, range: w.range ?? BULLET_RANGE, travelled: 0, hitIds: [],
           // Gates rise by the weapon's own damage, so upgrades and bonuses do not change gate tuning.
-          gateDamage: w.damage / pellets,
+          gateDamage: (w.damage / pellets) * (w.gateBoost ?? 1),
           ...(pellets > 1 && { slope: Math.tan(a) }),
         });
       }

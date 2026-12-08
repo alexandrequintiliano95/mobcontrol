@@ -39,10 +39,14 @@ export const WEAPONS = deepFreeze({
   ak47: { label: 'AK-47', damage: 1.6, rate: 7, pierce: 2, splash: 0, range: 27 },
   minigun: { label: 'Minigun', damage: 1.2, rate: 14, pierce: 1, splash: 0, range: 25 },
   // The "12": several pellets per shot, spread sideways, short reach. Not a tier: offered beside the first weapon.
-  shotgun: { label: 'Escopeta 12', damage: 3, rate: 1.5, pierce: 1, splash: 0, pellets: 6, spread: 0.55, range: 9 },
+  // Its short reach leaves little time to shoot a gate, so each pellet counts `gateBoost` times on gates; only part of
+  // the fan lands on the boss, so the boss is sized for `bossShare` of its pellets.
+  shotgun: { label: 'Escopeta 12', damage: 3, rate: 2.5, pierce: 1, splash: 0, pellets: 6, spread: 0.55, range: 9, gateBoost: 3, bossShare: 0.75 },
 });
 // Damage per second of one soldier when every pellet hits.
 export const weaponDps = (w) => w.damage * w.rate * (w.pellets ?? 1);
+// What the boss fight is sized for: a shotgun only lands part of its fan on the boss.
+export const bossDps = (w) => weaponDps(w) * (w.bossShare ?? 1);
 export const WEAPON_ORDER = deepFreeze(['rifle', 'smg', 'sniper', 'bazooka', 'ak47', 'minigun']);
 // The tank is an allied unit (one per operation), not a weapon. Zombies run faster while it is around.
 export const TANK = deepFreeze({ hp: 25, damage: 30, bossDamage: 90, rate: 1.2, splash: 2.6, radius: 0.9, zombieSpeedup: 1.6, fromLevel: 30 });

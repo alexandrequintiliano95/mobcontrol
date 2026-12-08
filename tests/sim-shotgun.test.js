@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame } from '../src/sim.js';
+import { createGame, addSoldiers } from '../src/sim.js';
 import { generateLevel } from '../src/level.js';
-import { WEAPONS, BULLET_RANGE } from '../src/config.js';
+import { WEAPONS, BULLET_RANGE, weaponDps } from '../src/config.js';
 import { emptyLevel, run, eventsOf } from './helpers/game.js';
 
 const barrel = (id, x, z, hp, reward = { kind: 'soldiers', count: 1 }) => ({ id, x, z, hp, reward });
@@ -78,4 +78,25 @@ test('breaking one of a pair of weapon barrels makes the other vanish', () => {
   assert.equal(g.barrels[1].alive, false);
   assert.deepEqual(eventsOf(g, 'weapon').map((e) => e.weapon), ['shotgun']);
   assert.equal(eventsOf(g, 'barrelGone').length, 1);
+});
+
+test('the shotgun opens a red gate at least as much as a rifle, even with its short reach', () => {
+  const approach = (weapon) => {
+    const g = createGame(emptyLevel({ gates: [{ id: 1, side: 1, z: 30, value: -10 }] }));
+    g.squad.weapon = weapon; addSoldiers(g, 3);
+    run(g, 5, { targetX: 2 });
+    return eventsOf(g, 'gate')[0].value;
+  };
+  assert.ok(approach('shotgun') >= approach('rifle'), `escopeta ${approach('shotgun')}, fuzil ${approach('rifle')}`);
+});
+
+test('the boss is sized by the pellets that can land on it, not by every pellet of the fan', () => {
+  const bossHp = (weapon) => {
+    const g = createGame(emptyLevel({ number: 70, length: 1, boss: { hp: 1, kind: 'brute' } }));
+    g.squad.weapon = weapon; addSoldiers(g, 99);
+    run(g, 0.5);
+    assert.equal(g.phase, 'boss');
+    return g.boss.maxHp / weaponDps(WEAPONS[weapon]);
+  };
+  assert.ok(bossHp('shotgun') < bossHp('ak47') * 0.9);
 });
