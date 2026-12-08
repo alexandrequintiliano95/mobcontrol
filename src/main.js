@@ -113,6 +113,7 @@ let shownCount = null;
 let earned = 0, stars = 1; // coins and stars of the run that just ended
 let missionsDone = []; // missions the run that just ended completed
 let shopTab = 'upgrades';
+let helpFrom = 'menu';
 let carried = {}; // items this run took from the stock
 // What the current run did, for the missions.
 let tally = null;
@@ -175,7 +176,9 @@ ui.onAction((action) => {
     case 'next': levelNumber = save.level; play(); break;
     case 'menu': levelNumber = save.level; newGame(); setState('menu'); break;
     case 'shop': setState('shop'); break;
-    case 'help': setState('help'); break;
+    // Opened from the menu or from the pause screen; "voltar" goes back to where it came from.
+    case 'help': helpFrom = state; setState('help'); break;
+    case 'help-back': if (helpFrom === 'paused') setState('paused'); else setState('menu'); break;
     case 'toggle-sound': save.sound = !save.sound; saveSave(save); ui.setToggles(save); hooks.onSettings?.(save); break;
     case 'toggle-vibe': save.vibe = !save.vibe; saveSave(save); ui.setToggles(save); hooks.onSettings?.(save); break;
     default:
