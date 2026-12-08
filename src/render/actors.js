@@ -220,7 +220,10 @@ export function createActors(scene) {
     let n = 0, sn = 0, tn = 0, rn = 0;
     const rocketCount = game.bullets.reduce((c, bl) => c + (bl.weapon === 'bazooka' ? 1 : 0), 0);
     const puffChance = rocketCount ? Math.min(0.5, 5 / rocketCount) : 0;
-    for (const bl of game.bullets) {
+    // Newest bullets first: with a big squad there are more bullets than the cap, and the ones that must show are
+    // those leaving the guns (the oldest are far ahead, about to vanish).
+    for (let i = game.bullets.length - 1; i >= 0; i--) {
+      const bl = game.bullets[i];
       if (bl.weapon === 'sniper') {
         if (tn >= CAP.trails) continue;
         d.position.set(bl.x, 0.62, -bl.z);
