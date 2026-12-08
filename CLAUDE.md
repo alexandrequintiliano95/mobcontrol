@@ -35,7 +35,7 @@ O dono do projeto fala português e pede ajustes de jogabilidade em linguagem in
 - Tiro no portão vale 1 ponto com até 6 soldados e menos conforme o esquadrão cresce (`GATE_FULL_SQUAD`).
 - Zumbis andam reto, sem convergir para o esquadrão (`ZOMBIE_HOMING = 0`), e avançam desde o início da fase.
 - Até a Operação 19 a fase começa com mais barris antes da primeira horda; da 20 em diante o começo é curto.
-- Armas fortes no meio (45%) e perto do fim (75%) da estrada; da Operação 25 em diante a primeira fica em 30%.
+- Armas fortes no meio (45%) e perto do fim (75%) da estrada; da Operação 25 em diante a primeira fica em 30%. Quando um barril de arma chega a 35 do esquadrão, a vida dele sobe para 1,5 s do fogo total do esquadrão daquele momento (`WEAPON_BARREL`), para não pegar arma sem querer; o número nunca baixa.
 - Escopeta 12 (`shotgun`): 6 chumbos em leque, maior dano por tiro, alcance curto (9), 2,5 tiros por segundo. Como chega perto do portão com pouco tempo de tiro, cada chumbo vale 3x no portão (`gateBoost`); o chefão é dimensionado para 75% dos chumbos (`bossShare`), porque parte do leque erra. Com isso ela vence o chefão tanto quanto a outra arma. Da Operação 6 em diante, nas fases pares, aparece ao lado da primeira arma; quebrou um barril do par, o outro some. O piloto automático sempre escolhe a outra.
 - AK-47 a partir da 20, minigun a partir da 25. Da 30 em diante, o último barril de arma traz **um** tanque aliado, e os zumbis ficam 60% mais rápidos enquanto ele existe.
 - O chefão vai até o batalhão, para e soca (8 por segundo); nunca passa reto. Três chefões que se revezam a cada 5 operações.

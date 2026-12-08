@@ -63,3 +63,18 @@ test('every KILL_REWARD zombies shot down, a new soldier joins the squad', () =>
   assert.equal(eventsOf(g, 'killReward').length, Math.floor(killed / KILL_REWARD));
   assert.equal(g.soldiers.length, 30 + Math.floor(killed / KILL_REWARD) - eventsOf(g, 'soldierKilled').length);
 });
+
+test('a weapon barrel coming into view toughens up to the squad it faces, so it is not broken by accident', async () => {
+  const { WEAPON_BARREL, weaponDps } = await import('../src/config.js');
+  const lvl = () => emptyLevel({ barrels: [
+    { id: 1, x: -3, z: 60, hp: 5, reward: { kind: 'weapon', weapon: 'smg' } },
+    { id: 2, x: 3, z: 60, hp: 5, reward: { kind: 'soldiers', count: 3 } },
+  ] });
+  const g = createGame(lvl());
+  addSoldiers(g, 49);
+  run(g, (60 - WEAPON_BARREL.sizeAt) / 7 + 0.2, { targetX: 0 });
+  const need = 50 * weaponDps(WEAPONS.rifle) * WEAPON_BARREL.holdSeconds;
+  assert.ok(g.barrels[0].hp >= need * 0.95, `arma ${g.barrels[0].hp} < ${need}`);
+  assert.ok(g.barrels[0].maxHp >= need * 0.95);
+  assert.ok(g.barrels[1].hp <= 5, 'soldier barrels keep their number');
+});

@@ -3,7 +3,7 @@ import {
   ROAD_HALF, SQUAD_SPEED, STEER_SPEED, SOLDIER_RADIUS, SOLDIER_FOLLOW, MAX_SOLDIERS,
   BULLET_SPEED, BULLET_RANGE, KILL_REWARD, BARREL_RADIUS, RECRUIT_SPEED, WEAPONS, bossDps, BOSS_GAP,
   GATE_PER_DAMAGE, GATE_MAX, GATE_FULL_SQUAD, TANK, ZOMBIES, ZOMBIE_ACTIVATE_DIST, ZOMBIE_HOMING, BOSS, BOSS_LATE, BOSS_HIGH,
-  CARDS, MODIFIERS, UPGRADE_TOUGHNESS, PLATOON, DOG, ITEMS,
+  CARDS, MODIFIERS, UPGRADE_TOUGHNESS, PLATOON, DOG, ITEMS, WEAPON_BARREL,
 } from './config.js';
 import { formationOffsets, formationHalfWidth, formationRadius, platoonOf } from './formation.js';
 import { createRng } from './rng.js';
@@ -126,6 +126,7 @@ export function stepGame(game, dt, input) {
   if (game.phase === 'won' || game.phase === 'lost') return;
   game.time += dt;
   moveSquad(game, dt, input);
+  sizeWeaponBarrels(game);
   moveSoldiers(game, dt);
   fire(game, dt);
   moveTank(game, dt);
@@ -389,6 +390,17 @@ function stepOnPuddles(game) {
     game.events.push({ type: 'puddleBurn', x: p.x, z: p.z, killed });
   }
   if (game.puddles.length > 60) game.puddles = game.puddles.filter((p) => p.alive);
+}
+
+// A weapon barrel coming into view toughens up to what the squad can fire in WEAPON_BARREL.holdSeconds.
+function sizeWeaponBarrels(game) {
+  const dps = game.soldiers.length * bossDps(WEAPONS[game.squad.weapon]) * fireDamage(game) * game.perks.rate;
+  for (const b of game.barrels) {
+    if (b.sized || !b.alive || b.reward.kind !== 'weapon' || b.z - game.squad.z > WEAPON_BARREL.sizeAt) continue;
+    b.sized = true;
+    const hp = dps * WEAPON_BARREL.holdSeconds;
+    if (hp > b.hp) b.hp = b.maxHp = hp;
+  }
 }
 
 function crashBarrels(game) {

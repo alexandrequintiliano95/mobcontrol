@@ -67,6 +67,9 @@ export const ZOMBIES = deepFreeze({
 // is `enterDist` away, then runs in zigzagging (`sideSpeed`, turning every `turnEvery` seconds) and leaves a puddle
 // every `peeEvery` seconds. Stepping on a puddle costs `puddleKills` soldiers (all of them, if fewer) and uses it up.
 export const DOG = deepFreeze({ fromLevel: 12, chance: 0.5, twoFrom: 60, enterDist: 42, sideSpeed: 5, turnEvery: [0.3, 0.9], peeEvery: 1.2, puddleRadius: 0.8, puddleLife: 60, puddleKills: 30 });
+// Weapon barrels: when one comes within `sizeAt` of the squad, it toughens up to `holdSeconds` of the squad's
+// full fire (the number on it never goes down), so a big squad does not grab a weapon it did not aim at.
+export const WEAPON_BARREL = deepFreeze({ sizeAt: 35, holdSeconds: 1.5 });
 export const BOSS_KINDS = deepFreeze(['brute', 'summoner', 'charger']);
 
 export const BOSS = deepFreeze({ radius: 1.6, speed: 2.4, killRate: 8, reach: 0.8, retreat: 10, advance: 4, stepSpeed: 9, chase: 2, minSeconds: 6, summonEvery: 2.5, summonCount: 3, chargerSpeed: 3.6, tankPunch: 0.6, punch: 1 });
