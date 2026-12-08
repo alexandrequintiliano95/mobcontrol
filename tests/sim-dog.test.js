@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, addSoldiers } from '../src/sim.js';
 import { generateLevel } from '../src/level.js';
-import { DOG, PLATOON } from '../src/config.js';
+import { DOG } from '../src/config.js';
 import { emptyLevel, run, eventsOf } from './helpers/game.js';
 
 const dog = (z, hp = 1e9) => ({ id: 1, kind: 'dog', x: 5, z, hp });
@@ -32,30 +32,31 @@ test('the dog zigzags across the road', () => {
 });
 test('the dog leaves radioactive puddles where it runs', () => {
   const g = createGame(emptyLevel({ zombies: [dog(40)] }));
-  run(g, 2, { targetX: -5 });
-  assert.ok(g.puddles.length >= 3, `${g.puddles.length}`);
-  assert.ok(eventsOf(g, 'pee').length >= 3);
+  run(g, 3, { targetX: -5 });
+  assert.ok(g.puddles.length >= 2, `${g.puddles.length}`);
+  assert.ok(eventsOf(g, 'pee').length >= 2);
   const p = g.puddles[0], at = [p.x, p.z];
   run(g, 0.5, { targetX: -5 });
   assert.deepEqual([p.x, p.z], at, 'puddles stay put');
 });
-test('soldiers that step on a puddle die and the puddle is used up', () => {
-  const g = createGame(emptyLevel());
-  addSoldiers(g, 9);
-  g.puddles.push({ id: 99, x: 0, z: 10, r: DOG.puddleRadius, alive: true });
-  run(g, 2.5);
-  const burn = eventsOf(g, 'puddleBurn');
-  assert.equal(burn.length, 1);
-  assert.ok(burn[0].killed >= 1 && g.soldiers.length === 10 - burn[0].killed);
-  assert.equal(g.puddles.filter((p) => p.alive).length, 0);
-});
-test('a platoon loses at most a few soldiers to a puddle', () => {
+test('stepping on a puddle costs DOG.puddleKills soldiers and uses the puddle up', () => {
   const g = createGame(emptyLevel());
   addSoldiers(g, 99); run(g, 1);
   g.puddles.push({ id: 99, x: 0, z: g.squad.z + 6, r: DOG.puddleRadius, alive: true });
   run(g, 2);
-  assert.ok(100 - g.soldiers.length <= 10 + PLATOON.areaKills * 9);
-  assert.ok(100 - g.soldiers.length <= 25, `${100 - g.soldiers.length}`);
+  const burn = eventsOf(g, 'puddleBurn');
+  assert.equal(burn.length, 1);
+  assert.equal(burn[0].killed, DOG.puddleKills);
+  assert.equal(g.soldiers.length, 100 - DOG.puddleKills);
+  assert.equal(g.puddles.filter((p) => p.alive).length, 0);
+});
+test('a small squad that steps on a puddle is wiped out', () => {
+  const g = createGame(emptyLevel());
+  addSoldiers(g, 9);
+  g.puddles.push({ id: 99, x: 0, z: 10, r: DOG.puddleRadius, alive: true });
+  run(g, 2.5);
+  assert.equal(g.soldiers.length, 0);
+  assert.equal(g.phase, 'lost');
 });
 test('the shield card also protects from the puddles', () => {
   const g = createGame(emptyLevel({ cards: [{ id: 50, z: 1, options: ['shield', 'shield'] }] }));

@@ -322,7 +322,7 @@ function runDog(game, zb, dt) {
   }
 }
 
-// Soldiers that step on a puddle die (a platoon loses at most a few); the puddle is used up. The shield card
+// Stepping on a puddle costs DOG.puddleKills soldiers (the ones closest to it) and uses it up. The shield card
 // keeps everyone safe and the puddle just dries out.
 function stepOnPuddles(game) {
   const { squad } = game;
@@ -332,7 +332,8 @@ function stepOnPuddles(game) {
     const reach = p.r + SOLDIER_RADIUS;
     if (Math.abs(p.z - squad.z) > 12 || !game.soldiers.some((s) => Math.hypot(s.x - p.x, s.z - p.z) < reach)) continue;
     p.alive = false;
-    const killed = buffOn(game, 'shield') ? 0 : killInArea(game, (s) => Math.hypot(s.x - p.x, s.z - p.z) < reach, 'pee');
+    const killed = buffOn(game, 'shield') ? 0 : Math.min(DOG.puddleKills, game.soldiers.length);
+    killNearest(game, p.x, p.z, killed, 'pee');
     game.events.push({ type: 'puddleBurn', x: p.x, z: p.z, killed });
   }
   if (game.puddles.length > 60) game.puddles = game.puddles.filter((p) => p.alive);
