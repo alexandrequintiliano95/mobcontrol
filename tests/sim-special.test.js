@@ -50,6 +50,18 @@ test('the summoner boss calls zombies while it walks', () => {
   assert.ok(g.zombies.length >= 3, `zombies ${g.zombies.length}`);
 });
 
+test('summoned zombies come out in front of the boss and rush at the soldiers', () => {
+  const g = createGame(emptyLevel({ length: 1, boss: { hp: 1e9, kind: 'summoner' } }));
+  addSoldiers(g, 9);
+  let checked = 0;
+  for (let i = 0; i < 60 * 12; i++) {
+    run(g, 1 / 60);
+    for (const zb of g.zombies) if (zb.alive && zb.rush && g.boss.alive) { assert.ok(zb.z < g.boss.z, 'never behind the boss'); checked++; }
+  }
+  assert.ok(checked > 0, 'some summoned zombies were seen');
+  assert.ok(g.zombies.every((zb) => zb.rush));
+});
+
 test('the new zombie kinds show up in later operations', () => {
   const kinds = new Set();
   for (let n = 4; n <= 12; n++) for (const z of generateLevel(n).zombies) kinds.add(z.kind);

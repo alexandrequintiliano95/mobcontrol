@@ -75,9 +75,11 @@ export const ZOMBIES = deepFreeze({
 // every `peeEvery` seconds. Stepping on a puddle costs `puddleKills` soldiers (all of them, if fewer) and uses it up.
 export const DOG = deepFreeze({ fromLevel: 12, chance: 0.5, twoFrom: 60, enterDist: 42, sideSpeed: 5, turnEvery: [0.3, 0.9], peeEvery: 1.2, puddleRadius: 0.8, puddleLife: 60, puddleKills: 30,
   // Some bosses (from `bossFrom`, `bossChance` of them) let 2 to `bossMax` dogs loose during the fight, one every `bossEvery` s.
-  bossFrom: 20, bossChance: 0.4, bossMax: 3, bossEvery: 5,
-  // A boss dog takes at least `bossHold` seconds of the squad's full fire, so a big squad does not erase it at once.
-  bossHold: 0.8 });
+  bossFrom: 20, bossChance: 0.4, bossMax: 3, bossEvery: 5 });
+// What a boss sends at the squad (the summoner's zombies and the boss dogs): they come out `ahead` of the boss and
+// rush straight at the soldiers at `speed` (faster than the boss, so it never shields them), steering `turn` per s.
+// A rushing dog does not pee; it bites `dogBite` soldiers on contact.
+export const BOSS_MINIONS = deepFreeze({ speed: 6, turn: 4, ahead: 2.5, dogBite: 3 });
 // Weapon barrels: when one comes within `sizeAt` of the squad, it toughens up to `holdSeconds` of the squad's
 // full fire (the number on it never goes down), so a big squad does not grab a weapon it did not aim at.
 export const WEAPON_BARREL = deepFreeze({ sizeAt: 35, holdSeconds: 1.5 });

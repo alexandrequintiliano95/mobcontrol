@@ -3,7 +3,7 @@ import {
   ROAD_HALF, SQUAD_SPEED, STEER_SPEED, SOLDIER_RADIUS, SOLDIER_FOLLOW, MAX_SOLDIERS,
   BULLET_SPEED, BULLET_RANGE, KILL_REWARD, BARREL_RADIUS, RECRUIT_SPEED, WEAPONS, bossDps, BOSS_GAP,
   GATE_PER_DAMAGE, GATE_MAX, GATE_FULL_SQUAD, TANK, ZOMBIES, ZOMBIE_ACTIVATE_DIST, ZOMBIE_HOMING, BOSS, BOSS_LATE, BOSS_HIGH,
-  CARDS, MODIFIERS, UPGRADE_TOUGHNESS, PLATOON, DOG, ITEMS, WEAPON_BARREL,
+  CARDS, MODIFIERS, UPGRADE_TOUGHNESS, PLATOON, DOG, ITEMS, WEAPON_BARREL, BOSS_MINIONS,
 } from './config.js';
 import { formationOffsets, formationHalfWidth, formationRadius, platoonOf } from './formation.js';
 import { createRng } from './rng.js';
@@ -166,7 +166,9 @@ function moveBoss(game, dt) {
       boss.summonTimer = 0;
       for (let i = 0; i < BOSS.summonCount; i++) {
         const x = clamp(boss.x + (i - 1) * 1.2, -ROAD_HALF + 0.35, ROAD_HALF - 0.35);
-        game.zombies.push(makeZombie(game.nextId++, 'walker', x, boss.z - 1.5, ZOMBIES.walker.hp * (1 + game.level.number * 0.25) * game.toughness, true));
+        const zb = makeZombie(game.nextId++, 'walker', x, boss.z - BOSS.radius - BOSS_MINIONS.ahead, ZOMBIES.walker.hp * (1 + game.level.number * 0.25) * game.toughness, true);
+        zb.rush = true;
+        game.zombies.push(zb);
       }
       game.events.push({ type: 'bossSummon', x: boss.x, z: boss.z });
     }
@@ -177,10 +179,10 @@ function moveBoss(game, dt) {
     if (boss.dogTimer >= DOG.bossEvery) {
       boss.dogTimer = 0;
       boss.dogsLeft--;
-      const squadFire = game.soldiers.length * bossDps(WEAPONS[game.squad.weapon]) * fireDamage(game) * game.perks.rate * DOG.bossHold;
-      // It jumps out beside the boss (not into the stream of bullets aimed at it) and runs in from there.
+      // It jumps out in front of the boss, to one side, and rushes at the soldiers.
       const side = boss.x > 0 ? -1 : 1;
-      const dog = makeZombie(game.nextId++, 'dog', clamp(boss.x + side * (BOSS.radius + 2), -ROAD_HALF + 0.5, ROAD_HALF - 0.5), boss.z, Math.max(boss.dogHp * game.toughness, squadFire), true);
+      const dog = makeZombie(game.nextId++, 'dog', clamp(boss.x + side * BOSS.radius, -ROAD_HALF + 0.5, ROAD_HALF - 0.5), boss.z - BOSS.radius - BOSS_MINIONS.ahead, boss.dogHp * game.toughness, true);
+      dog.rush = true;
       game.zombies.push(dog);
       game.events.push({ type: 'bossDog', x: dog.x, z: dog.z, t: game.time });
     }
@@ -255,6 +257,12 @@ function killInArea(game, hit, cause, cap = () => PLATOON.areaKills) {
   });
   for (let k = doomed.length - 1; k >= 0; k--) killSoldier(game, doomed[k], cause);
   return doomed.length;
+}
+
+function nearestSoldier(game, x, z) {
+  let best = null, bestD = Infinity;
+  for (const s of game.soldiers) { const d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < bestD) { bestD = d; best = s; } }
+  return best;
 }
 
 function killNearest(game, x, z, count, cause) {
@@ -347,9 +355,16 @@ function moveZombies(game, dt) {
     }
     const spec = ZOMBIES[zb.kind];
     const tankUp = game.tank?.alive;
-    zb.z -= spec.speed * (tankUp ? TANK.zombieSpeedup : 1) * dt;
-    zb.x += clamp(squad.x - zb.x, -1, 1) * ZOMBIE_HOMING * spec.speed * dt;
-    if (zb.kind === 'dog') runDog(game, zb, dt);
+    if (zb.rush) {
+      // Sent by the boss: straight at the nearest soldier, faster than the boss.
+      const target = nearestSoldier(game, zb.x, zb.z) ?? squad;
+      zb.z -= Math.max(spec.speed, BOSS_MINIONS.speed) * dt;
+      zb.x += clamp(target.x - zb.x, -1, 1) * BOSS_MINIONS.turn * dt;
+    } else {
+      zb.z -= spec.speed * (tankUp ? TANK.zombieSpeedup : 1) * dt;
+      zb.x += clamp(squad.x - zb.x, -1, 1) * ZOMBIE_HOMING * spec.speed * dt;
+      if (zb.kind === 'dog') runDog(game, zb, dt);
+    }
     if (zb.z < squad.z - 8) { zb.alive = false; continue; }
     if (tankUp && Math.hypot(game.tank.x - zb.x, game.tank.z - zb.z) < spec.radius + TANK.radius) {
       damageTank(game, spec.blast ? 5 : Math.max(1, spec.kills));
@@ -364,7 +379,7 @@ function moveZombies(game, dt) {
     };
     if (game.soldiers.some(touches)) {
       // Under the shield the zombie just dies on contact.
-      if (!buffOn(game, 'shield')) killNearest(game, zb.x, zb.z, spec.kills, 'zombie');
+      if (!buffOn(game, 'shield')) killNearest(game, zb.x, zb.z, zb.rush && zb.kind === 'dog' ? BOSS_MINIONS.dogBite : spec.kills, 'zombie');
       killZombie(game, zb);
     }
   }

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, addSoldiers } from '../src/sim.js';
 import { generateLevel } from '../src/level.js';
-import { DOG } from '../src/config.js';
+import { DOG, ZOMBIES } from '../src/config.js';
 import { emptyLevel, run, eventsOf } from './helpers/game.js';
 
 const dog = (z, hp = 1e9) => ({ id: 1, kind: 'dog', x: 5, z, hp });
@@ -94,9 +94,25 @@ test('during the fight such a boss lets its dogs loose one at a time, up to its 
   addSoldiers(plain, 299); run(plain, DOG.bossEvery * 4);
   assert.equal(eventsOf(plain, 'bossDog').length, 0);
 });
-test('a boss dog stands up to a big squad for a moment', () => {
-  const g = createGame(emptyLevel({ length: 1, boss: { hp: 1e9, kind: 'brute', dogs: 1, dogHp: 1 } }));
-  addSoldiers(g, 199); run(g, DOG.bossEvery + 0.5);
+test('a boss dog rushes straight at the soldiers, ahead of the boss, and bites on contact', async () => {
+  const { BOSS_MINIONS } = await import('../src/config.js');
+  // Soldiers that cannot hurt it (huge hp), so we see it arrive.
+  const g = createGame(emptyLevel({ length: 1, boss: { hp: 1e9, kind: 'brute', dogs: 1, dogHp: 1e9 } }));
+  addSoldiers(g, 49); run(g, DOG.bossEvery + 0.2);
   const dog = g.zombies.find((z) => z.kind === 'dog');
-  assert.ok(dog.maxHp >= 200 * 3 * DOG.bossHold * 0.95, `${dog.maxHp}`);
+  assert.ok(dog.rush, 'a boss dog rushes');
+  const t0 = g.time, z0 = dog.z;
+  run(g, 0.5);
+  assert.ok(z0 - dog.z > ZOMBIES.dog.speed * 0.5 * 1.5 || !dog.alive, 'faster than a normal dog');
+  run(g, 4);
+  assert.ok(!dog.alive, 'it reached the squad');
+  assert.ok(eventsOf(g, 'soldierKilled').some((e) => e.cause === 'zombie'), 'and bit someone');
+  assert.equal(eventsOf(g, 'pee').length, 0, 'no puddles while rushing');
+  assert.ok(BOSS_MINIONS.dogBite >= 2 && g.time - t0 > 0);
+});
+test('a boss dog has the plain dog hp, not more for a big squad', () => {
+  const g = createGame(emptyLevel({ length: 1, boss: { hp: 1e9, kind: 'brute', dogs: 1, dogHp: 12 } }));
+  addSoldiers(g, 199); run(g, DOG.bossEvery + 0.2);
+  const dog = g.zombies.find((z) => z.kind === 'dog');
+  assert.ok(dog.maxHp <= 12 * g.toughness + 1e-9, `${dog.maxHp}`);
 });

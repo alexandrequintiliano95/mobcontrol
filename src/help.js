@@ -1,7 +1,7 @@
 // Contents of the "Como jogar" screen. Built from the game tables, so numbers and names never go out of date.
 import {
   WEAPONS, WEAPON_ORDER, ZOMBIES, CARDS, CARD_FROM_LEVEL, MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, ITEMS, UPGRADES,
-  DOG, TANK, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL, KILL_REWARD, PLATOON, BOSS_KINDS, COINS, DAILY_MISSIONS, LONG_MISSIONS,
+  DOG, TANK, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL, BOSS_MINIONS, KILL_REWARD, PLATOON, BOSS_KINDS, COINS, DAILY_MISSIONS, LONG_MISSIONS,
 } from './config.js';
 
 const WEAPON_TEXT = {
@@ -25,7 +25,7 @@ const ZOMBIE_TEXT = {
 };
 const BOSS_TEXT = {
   brute: ['Chefão brutamontes', 'O clássico: vai até o esquadrão e soca sem parar.'],
-  summoner: ['Chefão invocador', 'Chama zumbis enquanto anda até você.'],
+  summoner: ['Chefão invocador', 'Chama zumbis que saem na frente dele e correm direto para os soldados.'],
   charger: ['Chefão corredor', 'Chega bem mais rápido.'],
 };
 const ITEM_NOTE = (it) => `${it.tip}. Custa ${it.cost} moedas; até ${it.perRun} por fase.`;
@@ -50,7 +50,7 @@ export function helpSections() {
     { id: 'boss', title: 'Chefão', entries: [
       { name: 'No fim da estrada', text: 'O chefão vem até o esquadrão e soca. Arraste para cima e para baixo para recuar e ganhar tempo atirando.' },
       ...BOSS_KINDS.map((id) => ({ name: BOSS_TEXT[id][0], text: BOSS_TEXT[id][1] })),
-      { name: 'Chefão com cachorros', text: `A partir da Operação ${DOG.bossFrom}, alguns chefões soltam até ${DOG.bossMax} cachorros zumbi durante a luta, um a cada ${DOG.bossEvery} segundos. Mate os cachorros e desvie das poças.` },
+      { name: 'Chefão com cachorros', text: `A partir da Operação ${DOG.bossFrom}, alguns chefões soltam até ${DOG.bossMax} cachorros zumbi durante a luta, um a cada ${DOG.bossEvery} segundos. Eles têm pouca vida, mas correm direto para os soldados e cada mordida leva ${BOSS_MINIONS.dogBite}: mate antes de chegarem.` },
     ] },
     { id: 'cards', title: `Cartas (a partir da Operação ${CARD_FROM_LEVEL})`, entries: [
       { name: 'Como pegar', text: 'Um portão colorido dividido em painéis: passe pelo painel da carta que você quer.' },
