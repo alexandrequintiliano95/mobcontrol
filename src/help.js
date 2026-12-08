@@ -16,10 +16,10 @@ const WEAPON_TEXT = {
 const ZOMBIE_TEXT = {
   walker: ['Zumbi comum', 'Anda devagar em linha reta. Se encostar, leva um soldado junto.'],
   runner: ['Corredor', 'Mais fraco, mas corre muito. Atire cedo.'],
-  brute: ['Brutamontes', 'Grande e resistente. Se encostar, leva 4 soldados.'],
+  brute: ['Brutamontes', `Grande e resistente. Se encostar, leva ${ZOMBIES.brute.kills} soldados.`],
   shield: ['Zumbi de escudo', 'O escudo segura os tiros antes de ele começar a se machucar.'],
-  bomber: ['Zumbi-bomba', 'Pisca laranja. Explode quando morre: mate de longe, nunca deixe chegar perto.'],
-  fatty: ['Gordão', 'Quando morre, se divide em 4 zumbis pequenos.'],
+  bomber: ['Zumbi-bomba', 'Pisca laranja. Explode quando morre: quem está no meio da explosão perde mais soldados, quem está na borda perde menos. Mate de longe.'],
+  fatty: ['Gordão', `Quando morre, se divide em ${ZOMBIES.fatty.splits} zumbis pequenos.`],
   mini: ['Zumbi pequeno', 'Sai do Gordão. Fraco e rápido.'],
   dog: ['Cachorro zumbi', `Aparece em algumas fases a partir da Operação ${DOG.fromLevel}. Entra correndo em zigue-zague e deixa poças de xixi radioativo. Pisar numa poça custa ${DOG.puddleKills} soldados. Mate ele logo e desvie das poças.`],
 };
@@ -37,7 +37,7 @@ export function helpSections() {
       { name: 'Objetivo', text: 'Chegue ao fim da estrada com o maior esquadrão possível e derrote o chefão.' },
       { name: 'Estrelas', text: 'Quanto mais soldados sobreviverem ao chefão, mais estrelas (e mais moedas).' },
       { name: 'Soldado de graça', text: `A cada ${KILL_REWARD} zumbis abatidos, um soldado novo entra no esquadrão.` },
-      { name: 'Pelotões', text: `Com muitos soldados, cada ${PLATOON.size} viram um soldado grande. Ele vale e atira como ${PLATOON.size}, e perde um soldado por vez.` },
+      { name: 'Pelotões', text: `Com muitos soldados, cada ${PLATOON.size} viram um soldado grande. Ele vale e atira como ${PLATOON.size}. Zumbi tira um soldado por vez, barril até ${PLATOON.areaKills}, e explosão mais no centro dela e menos na borda.` },
     ] },
     { id: 'road', title: 'Na estrada', entries: [
       { name: 'Barril com número', text: 'O número é a vida do barril. Atire até quebrar para ganhar os soldados ou a arma de cima. Se o esquadrão bater num barril inteiro, perde soldados.' },

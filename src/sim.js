@@ -224,16 +224,16 @@ function killSoldier(game, index, cause) {
   game.events.push({ type: 'soldierKilled', x: s.x, z: s.z, cause });
 }
 
-// Area damage (explosions, barrel crashes): every soldier inside `hit` dies, but a platoon loses at most
-// PLATOON.areaKills of its 10 (it stands for 10 soldiers spread over more room than one spot). Returns the deaths.
-function killInArea(game, hit, cause) {
+// Area damage (explosions, barrel crashes): every soldier inside `hit` dies, but a platoon (10 soldiers spread over
+// more room than one spot) loses at most `cap(soldier)` of them: PLATOON.areaKills by default. Returns the deaths.
+function killInArea(game, hit, cause, cap = () => PLATOON.areaKills) {
   const n = game.soldiers.length, taken = new Map(), doomed = [];
   game.soldiers.forEach((s, i) => {
     if (!hit(s)) return;
     const p = platoonOf(i, n);
     if (p >= 0) {
       const t = taken.get(p) ?? 0;
-      if (t >= PLATOON.areaKills) return;
+      if (t >= cap(s)) return;
       taken.set(p, t + 1);
     }
     doomed.push(i);
@@ -613,7 +613,9 @@ function explode(game, zb) {
   const r = ZOMBIES[zb.kind].blast;
   game.events.push({ type: 'zombieExploded', x: zb.x, z: zb.z });
   if (buffOn(game, 'shield')) return;
-  killInArea(game, (s) => Math.hypot(s.x - zb.x, s.z - zb.z) < r, 'zombie');
+  // A platoon right where it goes off is wiped out; one near the edge of the blast loses only a soldier or two.
+  const dist = (s) => Math.hypot(s.x - zb.x, s.z - zb.z);
+  killInArea(game, (s) => dist(s) < r, 'zombie', (s) => Math.max(1, Math.ceil(PLATOON.size * (1 - dist(s) / r))));
 }
 
 function damageBoss(game, boss, amount) {

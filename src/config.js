@@ -8,7 +8,8 @@ export const FORMATION_SPACING = 0.55;
 // Widest a squad gets (center to the outermost soldier); past that it grows longer.
 export const FORMATION_MAX_HALF = 2.5;
 // Platoons: past `keepAlone` lone soldiers, every `size` soldiers merge into one big figure (`scale`, `radius`)
-// on a wider lattice (`spacing`). An explosion or barrel crash takes at most `areaKills` soldiers from a platoon.
+// on a wider lattice (`spacing`). A barrel crash takes at most `areaKills` soldiers from a platoon; an explosion takes
+// more from a platoon at its center and fewer at its edge (the whole platoon right where it goes off).
 export const PLATOON = Object.freeze({ size: 10, keepAlone: 10, spacing: 0.95, radius: 0.45, scale: 1.6, areaKills: 4 });
 export const MAX_SOLDIERS = 300;
 export const BULLET_SPEED = 34;
@@ -54,10 +55,10 @@ export const TANK = deepFreeze({ hp: 25, damage: 30, bossDamage: 90, rate: 1.2, 
 export const ZOMBIES = deepFreeze({
   walker: { hp: 3, speed: 1.6, radius: 0.35, kills: 1 },
   runner: { hp: 1.5, speed: 3.6, radius: 0.3, kills: 1 },
-  brute: { hp: 14, speed: 1.1, radius: 0.6, kills: 4 },
+  brute: { hp: 14, speed: 1.1, radius: 0.6, kills: 5 },
   shield: { hp: 3, shield: 10, speed: 1.3, radius: 0.4, kills: 1 },
   bomber: { hp: 2, speed: 2.4, radius: 0.35, kills: 0, blast: 1.4 },
-  fatty: { hp: 12, speed: 0.9, radius: 0.55, kills: 2, splits: 4 },
+  fatty: { hp: 12, speed: 0.9, radius: 0.55, kills: 2, splits: 6 },
   mini: { hp: 1, speed: 3.2, radius: 0.25, kills: 1 },
   // Zombie dog: waits out of sight, runs in zigzagging and pees radioactive puddles (see DOG).
   dog: { hp: 8, speed: 2.4, radius: 0.4, kills: 1 },

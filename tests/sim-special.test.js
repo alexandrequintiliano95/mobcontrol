@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, addSoldiers } from '../src/sim.js';
 import { generateLevel } from '../src/level.js';
-import { ZOMBIES } from '../src/config.js';
+import { ZOMBIES, PLATOON } from '../src/config.js';
 import { emptyLevel, run, eventsOf } from './helpers/game.js';
 
 const zombie = (id, x, z, kind, extra = {}) => ({ id, kind, x, z, hp: ZOMBIES[kind].hp, ...extra });
@@ -79,4 +79,17 @@ test('a zombie that reaches a platoon kills soldiers one by one, not the whole p
   const g = createGame(emptyLevel({ zombies: [zombie(1, 0, 12, 'walker', { hp: 1e9 })] }));
   addSoldiers(g, 49); run(g, 3);
   assert.equal(g.soldiers.length, 49);
+});
+
+test('an explosion takes more from the platoon at its center than from those at its edge', () => {
+  const g = createGame(emptyLevel());
+  addSoldiers(g, 99); run(g, 1, { targetX: 0 });
+  // A bomber right in the middle of the squad (where platoon 0 stands) blows up on contact.
+  g.zombies.push({ id: 900, kind: 'bomber', x: g.soldiers[0].x, z: g.soldiers[0].z, hp: 1, maxHp: 1, shield: 0, active: true, alive: true });
+  run(g, 1 / 60, { targetX: 0 });
+  const killed = 100 - g.soldiers.length;
+  assert.equal(eventsOf(g, 'zombieExploded').length, 1);
+  // The center platoon is wiped out (10); each neighbour 0.95 away loses a few, not all.
+  assert.ok(killed > 7 * PLATOON.areaKills, `killed ${killed}`);
+  assert.ok(killed <= 10 + 6 * 6, `killed ${killed}`);
 });
