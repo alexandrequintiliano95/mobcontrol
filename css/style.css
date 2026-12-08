@@ -181,6 +181,9 @@ button.big { max-width: calc(100% - 16px); font-size: clamp(17px, 5.5vw, 22px); 
 .shop-bar span { display: block; height: 100%; background: #7cf29a; }
 .shop-reward { min-width: 86px; text-align: center; font-weight: 900; color: #ffe066; font-size: 14px; }
 .shop-reward.got { color: #7cf29a; }
+.shop-head { margin: 10px 0 6px; font-size: 14px; font-weight: 900; letter-spacing: 1px; color: #ffd23f; text-align: left; }
+.shop-head:first-child { margin-top: 0; }
+.shop-note { margin: -2px 0 8px; font-size: 12px; opacity: 0.8; text-align: left; }
 #hud-items { position: absolute; right: calc(env(safe-area-inset-right) + 10px); bottom: calc(env(safe-area-inset-bottom) + 18px); display: flex; flex-direction: column; gap: 10px; }
 .item-btn { pointer-events: auto; position: relative; width: 62px; height: 62px; border-radius: 18px; background: rgba(20, 24, 40, 0.8);
   border: 3px solid #ffd23f; color: #fff; font-size: 11px; font-weight: 900; line-height: 1.1; padding: 4px; }

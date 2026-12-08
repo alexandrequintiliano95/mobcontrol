@@ -131,18 +131,27 @@ export const ITEMS = deepFreeze({
   medkit: { label: 'Kit médico', tip: 'Recupera metade dos soldados perdidos na fase', cost: 70, perRun: 1, share: 0.5, min: 5 },
 });
 
-// Missions: each pays its reward once. `stat` counts across runs (with `goal`); the others are checked on one run.
-export const MISSIONS = deepFreeze({
-  kills1k: { label: 'Matador', tip: 'Mate 1.000 zumbis', stat: 'kills', goal: 1000, reward: 300 },
-  kills10k: { label: 'Exterminador', tip: 'Mate 10.000 zumbis', stat: 'kills', goal: 10000, reward: 1500 },
-  cards20: { label: 'Colecionador', tip: 'Pegue 20 cartas', stat: 'cards', goal: 20, reward: 300 },
-  items10: { label: 'Bem equipado', tip: 'Use 10 itens', stat: 'items', goal: 10, reward: 300 },
-  stars5: { label: 'Perfeccionista', tip: '3 estrelas em 5 fases seguidas', stat: 'starStreak', goal: 5, reward: 600 },
-  dry: { label: 'Pé seco', tip: 'Vença uma fase com cachorro sem pisar em poça', reward: 400 },
-  vet: { label: 'Veterinário', tip: 'Mate um cachorro antes de ele fazer xixi', reward: 300 },
-  shotgun: { label: 'Doze', tip: 'Vença o chefão com a Escopeta 12', reward: 400 },
-  untouched: { label: 'Intocável', tip: 'Vença o chefão sem perder soldado para ele', reward: 500 },
-  army: { label: 'Exército', tip: 'Chegue ao chefão com 300 soldados', reward: 300 },
+// Missions. Every day brings DAILY_MISSIONS easy ones (they change at midnight); the challenges are LONG_MISSIONS
+// harder ones that stay until done, paying much more; when all of them are done a new, harder series comes.
+// Each type: `one`/`many` texts ({n} is the goal), and [goal, reward] for `daily` and `long` (omit to keep it out).
+// Long goals grow by `longGrowth` per series after the first, rewards by `longPay`.
+export const DAILY_MISSIONS = 3;
+export const LONG_MISSIONS = 4;
+export const MISSION_SERIES = deepFreeze({ longGrowth: 0.5, longPay: 0.25 });
+export const MISSION_TYPES = deepFreeze({
+  kills: { one: 'Mate 1 zumbi', many: 'Mate {n} zumbis', daily: [400, 100], long: [5000, 1200] },
+  wins: { one: 'Vença 1 operação', many: 'Vença {n} operações', daily: [3, 120], long: [25, 1500] },
+  stars3: { one: 'Vença 1 operação com 3 estrelas', many: 'Vença {n} operações com 3 estrelas', daily: [2, 120], long: [15, 1500] },
+  cards: { one: 'Pegue 1 carta', many: 'Pegue {n} cartas', daily: [5, 80], long: [40, 1000] },
+  items: { one: 'Use 1 item', many: 'Use {n} itens', daily: [3, 80], long: [20, 1000] },
+  dogs: { one: 'Mate 1 cachorro zumbi', many: 'Mate {n} cachorros zumbi', daily: [2, 100], long: [15, 1200] },
+  dry: { one: 'Vença 1 fase com cachorro sem pisar em poça', many: 'Vença {n} fases com cachorro sem pisar em poça', daily: [1, 120], long: [5, 1500] },
+  vet: { one: 'Mate 1 cachorro antes de ele fazer xixi', many: 'Mate {n} cachorros antes de fazerem xixi', daily: [1, 100], long: [5, 1200] },
+  shotgun: { one: 'Vença 1 chefão com a Escopeta 12', many: 'Vença {n} chefões com a Escopeta 12', daily: [1, 150], long: [5, 2000] },
+  untouched: { one: 'Vença 1 chefão sem perder soldado para ele', many: 'Vença {n} chefões sem perder soldado para eles', long: [2, 2500] },
+  army: { one: 'Chegue ao chefão com 300 soldados', many: 'Chegue ao chefão com 300 soldados {n} vezes', daily: [1, 120], long: [5, 1500] },
+  streak: { one: '3 estrelas em 1 fase', many: '3 estrelas em {n} fases seguidas', long: [5, 2000], streak: true },
+  modWins: { one: 'Vença 1 operação com 2 regras especiais', many: 'Vença {n} operações com 2 regras especiais', daily: [2, 120], long: [15, 1500] },
 });
 
 // Squad looks bought in the barracks (pure decoration).

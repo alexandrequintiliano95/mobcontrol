@@ -1,5 +1,6 @@
 // Coins and permanent upgrades (the barracks). Pure functions over the save object.
-import { UPGRADES, COINS, ITEMS, SKINS, MISSIONS } from './config.js';
+import { UPGRADES, COINS, ITEMS, SKINS, MISSION_TYPES, DAILY_MISSIONS, LONG_MISSIONS, MISSION_SERIES } from './config.js';
+import { createRng } from './rng.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -68,30 +69,66 @@ export function pickSkin(save, id) {
   return true;
 }
 
-// What one run counts for the missions (built by main.js from the run's events).
-const ONE_RUN = {
-  dry: (r) => r.won && r.hadDog && r.puddleSteps === 0,
-  vet: (r) => r.cleanDogKill,
-  shotgun: (r) => r.won && r.weapon === 'shotgun',
-  untouched: (r) => r.won && r.bossLosses === 0,
-  army: (r) => r.atBoss >= 300,
+// Missions: how much one run counts toward each type (main.js builds the run summary from the run's events).
+const MEASURE = {
+  kills: (r) => r.kills,
+  wins: (r) => (r.won ? 1 : 0),
+  stars3: (r) => (r.won && r.stars === 3 ? 1 : 0),
+  cards: (r) => r.cards,
+  items: (r) => r.items,
+  dogs: (r) => r.dogKills,
+  dry: (r) => (r.won && r.hadDog && r.puddleSteps === 0 ? 1 : 0),
+  vet: (r) => r.cleanDogKills,
+  shotgun: (r) => (r.won && r.weapon === 'shotgun' ? 1 : 0),
+  untouched: (r) => (r.won && r.bossLosses === 0 ? 1 : 0),
+  army: (r) => (r.atBoss >= 300 ? 1 : 0),
+  streak: (r) => (r.won && r.stars === 3 ? 1 : 0),
+  modWins: (r) => (r.won && r.modifiers >= 2 ? 1 : 0),
 };
 
-// Adds a run to the stats and pays every mission it completes (once). Returns the ids completed now.
-export function applyRun(save, r) {
-  const st = save.stats;
-  st.kills += r.kills;
-  st.cards += r.cards;
-  st.items += r.items;
-  if (r.won || r.stars) st.starStreak = r.won && r.stars === 3 ? st.starStreak + 1 : 0;
-  const done = [];
-  for (const [id, m] of Object.entries(MISSIONS)) {
-    if (save.missions.includes(id)) continue;
-    const ok = m.stat ? st[m.stat] >= m.goal : ONE_RUN[id]?.(r);
-    if (!ok) continue;
-    save.missions.push(id);
-    save.coins += m.reward;
-    done.push(id);
+export const missionText = (m) => {
+  const t = MISSION_TYPES[m.type];
+  return m.goal === 1 ? t.one : t.many.replace('{n}', m.goal.toLocaleString('pt-BR'));
+};
+
+// A fresh mission of a type: a daily one, or a challenge of series `series` (harder and better paid each series).
+export function newMission(type, kind, series = 1) {
+  const [goal, reward] = MISSION_TYPES[type][kind];
+  const grow = kind === 'long' ? 1 + MISSION_SERIES.longGrowth * (series - 1) : 1;
+  const pay = kind === 'long' ? 1 + MISSION_SERIES.longPay * (series - 1) : 1;
+  return { type, goal: Math.round(goal * grow), reward: Math.round((reward * pay) / 10) * 10, progress: 0, done: false };
+}
+
+const hash = (text) => [...text].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+function draw(kind, count, seed, series) {
+  const rng = createRng(seed), pool = Object.keys(MISSION_TYPES).filter((t) => MISSION_TYPES[t][kind]), out = [];
+  while (out.length < count && pool.length) out.push(newMission(pool.splice(rng.int(0, pool.length - 1), 1)[0], kind, series));
+  return out;
+}
+
+// New daily missions when the day changes (`day` is the local date, YYYY-MM-DD); a new series of challenges when
+// there are none or all are done.
+export function refreshMissions(save, day) {
+  const m = (save.missions ??= { day: null, series: 0, daily: [], long: [] });
+  if (m.day !== day) { m.day = day; m.daily = draw('daily', DAILY_MISSIONS, hash(day), 1); }
+  if (!m.long.length || m.long.every((x) => x.done)) { m.series++; m.long = draw('long', LONG_MISSIONS, m.series * 7919 + 13, m.series); }
+  return m;
+}
+
+// Adds a run to every open mission and pays the ones it completes. Returns the missions completed now.
+export function applyRun(save, r, day) {
+  const m = refreshMissions(save, day), done = [];
+  for (const x of [...m.daily, ...m.long]) {
+    if (x.done) continue;
+    const got = MEASURE[x.type](r);
+    if (MISSION_TYPES[x.type].streak) x.progress = got ? x.progress + 1 : r.won ? 0 : x.progress;
+    else x.progress += got;
+    if (x.progress < x.goal) continue;
+    x.progress = x.goal;
+    x.done = true;
+    save.coins += x.reward;
+    done.push({ ...x });
   }
+  refreshMissions(save, day);
   return done;
 }

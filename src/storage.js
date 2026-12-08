@@ -1,21 +1,28 @@
 // Progress and settings saved on the device. Never throws (private mode, blocked storage).
-import { UPGRADES, COINS, ITEMS, MISSIONS, SKINS } from './config.js';
+import { UPGRADES, COINS, ITEMS, MISSION_TYPES, SKINS } from './config.js';
 
 export const SAVE_KEY = 'esquadrao-z/save/v1';
 export const MAX_LEVEL = 9999;
 const MAX_COINS = 1e9;
 const zeros = (table) => Object.fromEntries(Object.keys(table).map((id) => [id, 0]));
 const noUpgrades = () => zeros(UPGRADES);
-const STATS = ['kills', 'cards', 'items', 'starStreak'];
 const count = (v) => (Number.isFinite(v) && v > 0 ? Math.min(1e9, Math.floor(v)) : 0);
+// Missions as saved (see refreshMissions in progress.js), or null when missing or broken: fresh ones are drawn then.
+function validMissions(m) {
+  const one = (x) => x && MISSION_TYPES[x.type] && [x.goal, x.reward, x.progress].every((v) => Number.isFinite(v) && v >= 0)
+    && x.reward <= 1e6 && typeof (x.done ?? false) === 'boolean';
+  if (!m || typeof m !== 'object' || Array.isArray(m) || typeof m.day !== 'string' || !Number.isInteger(m.series) || m.series < 0) return null;
+  if (!Array.isArray(m.daily) || !Array.isArray(m.long) || ![...m.daily, ...m.long].every(one)) return null;
+  const clean = (x) => ({ type: x.type, goal: x.goal, reward: x.reward, progress: x.progress, done: !!x.done });
+  return { day: m.day, series: m.series, daily: m.daily.map(clean), long: m.long.map(clean) };
+}
 const extras = (data = {}) => {
   const items = zeros(ITEMS);
   for (const id of Object.keys(items)) items[id] = count(data.items?.[id]);
-  const stats = Object.fromEntries(STATS.map((k) => [k, count(data.stats?.[k])]));
-  const missions = Object.keys(MISSIONS).filter((id) => Array.isArray(data.missions) && data.missions.includes(id));
+  const missions = validMissions(data.missions);
   const skins = Object.keys(SKINS).filter((id) => id === 'blue' || (Array.isArray(data.skins) && data.skins.includes(id)));
   const skin = skins.includes(data.skin) ? data.skin : 'blue';
-  return { items, stats, missions, skins, skin };
+  return { items, missions, skins, skin };
 };
 const DEFAULTS = Object.freeze({ level: 1, sound: true, vibe: true, seen: Object.freeze(['rifle']), coins: 0 });
 // Pickups the player may have been introduced to (see src/discovery.js).
@@ -53,7 +60,7 @@ export function saveSave(save, storage = defaultStorage()) {
   try {
     storage?.setItem(SAVE_KEY, JSON.stringify({
       level: save.level, sound: save.sound, vibe: save.vibe, seen: save.seen ?? [...DEFAULTS.seen], coins: save.coins ?? 0, upgrades: save.upgrades ?? noUpgrades(),
-      items: save.items, stats: save.stats, missions: save.missions, skins: save.skins, skin: save.skin,
+      items: save.items, missions: save.missions, skins: save.skins, skin: save.skin,
     }));
   } catch { /* ignore */ }
 }

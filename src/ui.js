@@ -1,6 +1,6 @@
 // DOM interface: HUD, menus and toasts. Buttons carry data-action attributes.
-import { WEAPONS, UPGRADES, MODIFIERS, CARDS, COINS, ITEMS, SKINS, MISSIONS } from './config.js';
-import { upgradeCost } from './progress.js';
+import { WEAPONS, UPGRADES, MODIFIERS, CARDS, COINS, ITEMS, SKINS } from './config.js';
+import { upgradeCost, missionText } from './progress.js';
 import { helpSections } from './help.js';
 
 const ITEM_SHORT = { grenade: 'GRANADA', airstrike: 'AÉREO', medkit: 'KIT' };
@@ -51,7 +51,7 @@ export function createUi(doc) {
       if (screen === 'won' || screen === 'lost') {
         $(`${screen}-missions`).replaceChildren(...(data.missions ?? []).map((id) => {
           const el = doc.createElement('div');
-          el.textContent = `MISSÃO: ${MISSIONS[id].label.toUpperCase()} +${MISSIONS[id].reward}`;
+          el.textContent = `MISSÃO: ${missionText(id).toUpperCase()} +${id.reward}`;
           return el;
         }));
       }
@@ -142,18 +142,20 @@ export function createUi(doc) {
           return r;
         });
       } else {
-        rows = Object.entries(MISSIONS).map(([id, m]) => {
-          const done = save.missions?.includes(id);
-          let bar = null;
-          if (m.stat && !done) {
-            bar = el('div', 'shop-bar');
-            const fill = el('span');
-            fill.style.width = `${Math.min(100, (100 * (save.stats?.[m.stat] ?? 0)) / m.goal)}%`;
-            bar.append(fill);
-          }
-          const tip = m.stat && !done ? `${m.tip} (${Math.min(m.goal, save.stats?.[m.stat] ?? 0)}/${m.goal})` : m.tip;
-          return row(m.label, tip, bar, el('div', done ? 'shop-reward got' : 'shop-reward', done ? 'FEITA' : `+${m.reward}`), done ? 'done' : '');
-        });
+        // Daily missions (new ones every day) and the challenges (harder, better paid, renewed when all are done).
+        const ms = save.missions ?? { daily: [], long: [], series: 1 };
+        const head = (text) => el('h3', 'shop-head', text);
+        const mission = (m) => {
+          const bar = el('div', 'shop-bar'), fill = el('span');
+          fill.style.width = `${Math.min(100, (100 * m.progress) / m.goal)}%`;
+          bar.append(fill);
+          const tip = m.done ? 'Feita' : `${Math.min(m.goal, m.progress).toLocaleString('pt-BR')}/${m.goal.toLocaleString('pt-BR')}`;
+          return row(missionText(m), tip, m.done ? null : bar, el('div', m.done ? 'shop-reward got' : 'shop-reward', m.done ? 'FEITA' : `+${m.reward}`), m.done ? 'done' : '');
+        };
+        rows = [
+          head('DIÁRIAS (novas amanhã)'), ...ms.daily.map(mission),
+          head(`DESAFIOS (série ${ms.series})`), el('p', 'shop-note', 'Ficam até serem feitos. Quando acabarem todos, vem uma série nova e mais difícil.'), ...ms.long.map(mission),
+        ];
       }
       $('shop-list').replaceChildren(...rows);
     },

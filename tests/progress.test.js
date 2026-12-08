@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { winCoins, lossCoins, upgradeCost, buyUpgrade, perksFrom, starsFor, buyItem, buySkin, pickSkin, runItems, applyRun } from '../src/progress.js';
-import { UPGRADES, ITEMS, SKINS, MISSIONS } from '../src/config.js';
+import { winCoins, lossCoins, upgradeCost, buyUpgrade, perksFrom, starsFor, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, newMission, missionText } from '../src/progress.js';
+import { UPGRADES, ITEMS, SKINS, MISSION_TYPES, DAILY_MISSIONS, LONG_MISSIONS } from '../src/config.js';
 
 const UP = Object.fromEntries(Object.keys(UPGRADES).map((id) => [id, 0]));
-const fresh = (coins = 0) => ({ coins, upgrades: { ...UP }, items: { grenade: 0, airstrike: 0, medkit: 0 }, stats: { kills: 0, cards: 0, items: 0, starStreak: 0 }, missions: [], skins: ['blue'], skin: 'blue' });
+const fresh = (coins = 0) => ({ coins, upgrades: { ...UP }, items: { grenade: 0, airstrike: 0, medkit: 0 }, missions: null, skins: ['blue'], skin: 'blue' });
 
 test('a win pays more for higher operations and more stars', () => {
   assert.ok(winCoins(10, 1) < winCoins(100, 1));
@@ -58,28 +58,72 @@ test('a look is bought once and can then be worn for free', () => {
   assert.equal(pickSkin(s, 'blue'), true);
   assert.equal(s.skin, 'blue');
 });
-const run = (o = {}) => ({ won: true, stars: 1, kills: 0, cards: 0, items: 0, hadDog: false, puddleSteps: 0, cleanDogKill: false, weapon: 'rifle', bossLosses: 1, atBoss: 50, ...o });
-test('counting missions add up across runs and pay once', () => {
+const run = (o = {}) => ({ won: true, stars: 1, kills: 0, cards: 0, items: 0, hadDog: false, puddleSteps: 0, dogKills: 0, cleanDogKills: 0, weapon: 'rifle', bossLosses: 1, atBoss: 50, modifiers: 0, ...o });
+const DAY = '2026-12-10';
+
+test('three daily missions, the same all day, new ones the next day; challenges stay', () => {
   const s = fresh();
-  assert.deepEqual(applyRun(s, run({ kills: 600 })), []);
-  assert.deepEqual(applyRun(s, run({ kills: 600 })), ['kills1k']);
-  assert.equal(s.coins, MISSIONS.kills1k.reward);
-  assert.deepEqual(applyRun(s, run({ kills: 600 })), []);
-  assert.equal(s.stats.kills, 1800);
+  refreshMissions(s, DAY);
+  assert.equal(s.missions.daily.length, DAILY_MISSIONS);
+  assert.equal(new Set(s.missions.daily.map((m) => m.type)).size, DAILY_MISSIONS);
+  assert.equal(s.missions.long.length, LONG_MISSIONS);
+  const long = JSON.stringify(s.missions.long), daily = JSON.stringify(s.missions.daily);
+  refreshMissions(s, DAY);
+  assert.equal(JSON.stringify(s.missions.daily), daily);
+  const days = new Set();
+  for (let d = 1; d <= 9; d++) { refreshMissions(s, `2026-12-0${d}`); days.add(s.missions.daily.map((m) => m.type).join()); }
+  assert.ok(days.size >= 3, 'the daily set changes from day to day');
+  assert.equal(JSON.stringify(s.missions.long), long);
 });
-test('the star streak breaks on a run without 3 stars', () => {
-  const s = fresh();
-  for (let i = 0; i < 4; i++) applyRun(s, run({ stars: 3 }));
-  applyRun(s, run({ stars: 2 }));
-  assert.equal(s.stats.starStreak, 0);
-  for (let i = 0; i < 4; i++) assert.deepEqual(applyRun(s, run({ stars: 3 })), []);
-  assert.deepEqual(applyRun(s, run({ stars: 3 })), ['stars5']);
+test('challenges are much harder than daily missions and pay much more', () => {
+  for (const [id, t] of Object.entries(MISSION_TYPES)) {
+    if (!t.daily || !t.long) continue;
+    assert.ok(t.long[0] >= t.daily[0] * 2.5 && t.long[1] >= t.daily[1] * 5, id);
+  }
 });
-test('one-run missions check what happened in that run', () => {
-  const s = fresh();
-  assert.deepEqual(applyRun(s, run({ hadDog: true, puddleSteps: 1 })), []);
-  assert.deepEqual(applyRun(s, run({ won: false, hadDog: true })), []);
-  assert.deepEqual(applyRun(s, run({ hadDog: true })).sort(), ['dry']);
-  assert.deepEqual(applyRun(s, run({ cleanDogKill: true, won: false })), ['vet']);
-  assert.deepEqual(applyRun(s, run({ weapon: 'shotgun', bossLosses: 0, atBoss: 300 })).sort(), ['army', 'shotgun', 'untouched']);
+test('a run counts toward the missions and pays each one once', () => {
+  const s = fresh(); refreshMissions(s, DAY);
+  s.missions.daily = [newMission('kills', 'daily')];
+  s.missions.long = [newMission('wins', 'long', 1), newMission('cards', 'long', 1)];
+  assert.deepEqual(applyRun(s, run({ kills: 250 }), DAY), []);
+  assert.equal(s.missions.long[0].progress, 1);
+  const done = applyRun(s, run({ kills: 250 }), DAY);
+  assert.deepEqual(done.map((m) => m.type), ['kills']);
+  assert.equal(s.coins, MISSION_TYPES.kills.daily[1]);
+  assert.deepEqual(applyRun(s, run({ kills: 900 }), DAY).map((m) => m.type), []);
+  assert.equal(s.coins, MISSION_TYPES.kills.daily[1]);
+});
+test('when every challenge is done, a new harder series takes their place', () => {
+  const s = fresh(); refreshMissions(s, DAY);
+  s.missions.long = [newMission('wins', 'long', 1)];
+  s.missions.long[0].goal = 1;
+  const done = applyRun(s, run(), DAY);
+  assert.deepEqual(done.map((m) => m.type), ['wins']);
+  assert.equal(s.missions.series, 2);
+  assert.equal(s.missions.long.length, LONG_MISSIONS);
+  assert.ok(s.missions.long.every((m) => !m.done && m.progress === 0));
+  const one = newMission('kills', 'long', 1), three = newMission('kills', 'long', 3);
+  assert.ok(three.goal > one.goal && three.reward > one.reward);
+});
+test('a streak mission starts over after a win without 3 stars', () => {
+  const s = fresh(); refreshMissions(s, DAY);
+  s.missions.daily = []; s.missions.long = [newMission('streak', 'long', 1), newMission('wins', 'long', 1)];
+  for (let i = 0; i < 4; i++) applyRun(s, run({ stars: 3 }), DAY);
+  assert.equal(s.missions.long[0].progress, 4);
+  applyRun(s, run({ won: false, stars: 0 }), DAY);
+  assert.equal(s.missions.long[0].progress, 4, 'a loss does not break it');
+  applyRun(s, run({ stars: 2 }), DAY);
+  assert.equal(s.missions.long[0].progress, 0);
+});
+test('one-run missions look at what happened in that run', () => {
+  const s = fresh(); refreshMissions(s, DAY);
+  s.missions.daily = ['dry', 'vet', 'shotgun', 'army'].map((t) => newMission(t, 'daily'));
+  s.missions.long = [newMission('wins', 'long', 1)];
+  assert.deepEqual(applyRun(s, run({ hadDog: true, puddleSteps: 1 }), DAY), []);
+  assert.deepEqual(applyRun(s, run({ won: false, hadDog: true }), DAY), []);
+  assert.deepEqual(applyRun(s, run({ hadDog: true, cleanDogKills: 1, weapon: 'shotgun', atBoss: 300 }), DAY).map((m) => m.type).sort(), ['army', 'dry', 'shotgun', 'vet']);
+});
+test('mission texts read right in the singular and the plural', () => {
+  assert.equal(missionText({ type: 'dogs', goal: 1 }), 'Mate 1 cachorro zumbi');
+  assert.equal(missionText({ type: 'dogs', goal: 4 }), 'Mate 4 cachorros zumbi');
 });

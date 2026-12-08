@@ -9,7 +9,7 @@ import { loadSave, saveSave, MAX_LEVEL } from './storage.js';
 import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
 import { WEAPONS, CARDS } from './config.js';
-import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun } from './progress.js';
+import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions } from './progress.js';
 import { createAudio, shotSound } from './audio.js';
 import { createHaptics, createWakeLock } from './device.js';
 import { registerServiceWorker, setupInstall } from './pwa.js';
@@ -120,7 +120,9 @@ let helpFrom = 'menu';
 let carried = {}; // items this run took from the stock
 // What the current run did, for the missions.
 let tally = null;
-const freshTally = () => ({ cards: 0, puddleSteps: 0, peed: new Set(), cleanDogKill: false, bossLosses: 0, atBoss: 0 });
+const freshTally = () => ({ cards: 0, puddleSteps: 0, peed: new Set(), dogKills: 0, cleanDogKills: 0, bossLosses: 0, atBoss: 0 });
+// Today's local date: the daily missions change with it.
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const testRun = () => DEMO || flags.level !== null || flags.soldiers > 1;
 
 function newGame() {
@@ -149,7 +151,7 @@ function newGame() {
 function setState(next) {
   state = next;
   if (next === 'menu') ui.show('menu', { level: levelNumber, coins: save.coins });
-  else if (next === 'shop') ui.show('shop', { save, tab: shopTab });
+  else if (next === 'shop') { refreshMissions(save, today()); saveSave(save); ui.show('shop', { save, tab: shopTab }); }
   else if (next === 'help') ui.show('help');
   else if (next === 'playing') ui.show(null);
   else if (next === 'paused') ui.show('pause');
@@ -243,7 +245,7 @@ function afterSteps(events) {
     if (e.type === 'card') tally.cards++;
     if (e.type === 'puddleBurn' && e.killed > 0) tally.puddleSteps++;
     if (e.type === 'pee') tally.peed.add(e.id);
-    if (e.type === 'zombieKilled' && e.kind === 'dog' && !tally.peed.has(e.id)) tally.cleanDogKill = true;
+    if (e.type === 'zombieKilled' && e.kind === 'dog') { tally.dogKills++; if (!tally.peed.has(e.id)) tally.cleanDogKills++; }
     if (e.type === 'soldierKilled' && e.cause === 'boss') tally.bossLosses++;
     if (e.type === 'bossSpawn') tally.atBoss = game.soldiers.length;
   }
@@ -264,9 +266,10 @@ function afterSteps(events) {
     const won = game.phase === 'won';
     missionsDone = testRun() ? [] : applyRun(save, {
       won, stars: won ? stars : 0, kills: game.kills, cards: tally.cards, items: game.itemsUsed,
-      hadDog: game.level.zombies.some((z) => z.kind === 'dog'), puddleSteps: tally.puddleSteps, cleanDogKill: tally.cleanDogKill,
-      weapon: game.squad.weapon, bossLosses: tally.bossLosses, atBoss: tally.atBoss,
-    });
+      hadDog: game.level.zombies.some((z) => z.kind === 'dog') || (game.level.boss.dogs ?? 0) > 0, puddleSteps: tally.puddleSteps,
+      dogKills: tally.dogKills, cleanDogKills: tally.cleanDogKills, weapon: game.squad.weapon, bossLosses: tally.bossLosses,
+      atBoss: tally.atBoss, modifiers: game.level.modifiers?.length ?? 0,
+    }, today());
     saveSave(save);
     endTimer = game.phase === 'won' ? 1.2 : 1;
   }
