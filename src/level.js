@@ -127,7 +127,7 @@ export function generateLevel(n, attempt = 0) {
     if (cardSlotIdx.includes(i)) {
       z = spaced('card', slotZ);
       if (z > length - 30) return;
-      const pool = Object.keys(CARDS), options = [];
+      const pool = Object.keys(CARDS).filter((c) => !CARDS[c].rare), options = [];
       while (options.length < cardOptions) options.push(cardRng.pick(pool.filter((c) => !options.includes(c))));
       level.cards.push({ id: nextId++, z, options });
       // Keep the next barrel or gate clear of the card panels.

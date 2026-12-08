@@ -1,0 +1,54 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createGame, addSoldiers, useItem } from '../src/sim.js';
+import { ITEMS, CARDS } from '../src/config.js';
+import { emptyLevel, run, eventsOf } from './helpers/game.js';
+
+const walker = (id, x, z, hp = 1e9) => ({ id, kind: 'walker', x, z, hp });
+const items = (o) => ({ grenade: 0, airstrike: 0, medkit: 0, ...o });
+
+test('an item can only be used while the run has some left', () => {
+  const g = createGame(emptyLevel(), { items: items({ grenade: 1 }) });
+  assert.equal(useItem(g, 'grenade'), true);
+  assert.equal(useItem(g, 'grenade'), false);
+  assert.equal(useItem(g, 'medkit'), false);
+  assert.equal(g.itemsUsed, 1);
+});
+test('a grenade blows up the zombies a bit ahead, not the far ones', () => {
+  const g = createGame(emptyLevel({ zombies: [walker(1, 0, ITEMS.grenade.ahead + 1), walker(2, 1, ITEMS.grenade.ahead - 1), walker(3, 0, 80)] }), { items: items({ grenade: 1 }) });
+  useItem(g, 'grenade');
+  assert.deepEqual(g.zombies.map((z) => z.alive), [false, false, true]);
+  assert.equal(eventsOf(g, 'grenade').length, 1);
+});
+test('the air strike item wipes the zombies on screen', () => {
+  const g = createGame(emptyLevel({ zombies: [walker(1, 3, 20), walker(2, -3, 40), walker(3, 0, 200)] }), { items: items({ airstrike: 1 }) });
+  useItem(g, 'airstrike');
+  assert.deepEqual(g.zombies.map((z) => z.alive), [false, false, true]);
+});
+test('the medkit brings back half the soldiers lost in the run', () => {
+  const g = createGame(emptyLevel(), { items: items({ medkit: 1 }) });
+  addSoldiers(g, 59); run(g, 0.3);
+  g.soldiers.splice(0, 40);
+  useItem(g, 'medkit');
+  assert.equal(g.soldiers.length, 40);
+});
+test('upgrades: Arsenal starts with the SMG, longer cards, three options and rare cards', () => {
+  assert.equal(createGame(emptyLevel(), { perks: { startWeapon: 'smg' } }).squad.weapon, 'smg');
+  const long = createGame(emptyLevel({ cards: [{ id: 50, z: 1, options: ['fire', 'fire'] }] }), { perks: { cardTime: 1.4 } });
+  run(long, 0.5);
+  assert.ok(Math.abs(long.buffs.fire - long.cards[0].pickedAt - CARDS.fire.seconds * 1.4) < 1e-9);
+  const three = createGame(emptyLevel({ cards: [{ id: 50, z: 30, options: ['fire', 'shield'] }] }), { perks: { threeOptions: true } });
+  assert.equal(three.cards[0].options.length, 3);
+  assert.equal(new Set(three.cards[0].options).size, 3);
+  const rare = createGame(emptyLevel({ cards: [{ id: 50, z: 30, options: ['fire', 'shield'] }] }), { perks: { rareChance: 1 } });
+  assert.ok(rare.cards[0].options.includes('elite'));
+});
+test('the elite card adds half the squad', () => {
+  const g = createGame(emptyLevel({ cards: [{ id: 50, z: 1, options: ['elite', 'elite'] }] }));
+  addSoldiers(g, 39); run(g, 0.5);
+  assert.equal(g.soldiers.length, 60);
+});
+test('the rare card is never placed by the level itself', async () => {
+  const { generateLevel } = await import('../src/level.js');
+  for (let n = 8; n < 200; n++) for (const c of generateLevel(n).cards) assert.ok(!c.options.includes('elite'));
+});

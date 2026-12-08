@@ -48,12 +48,14 @@ const SOLDIER = { uniform: 0x2f6fde, pants: 0x23407a, helmet: 0x1d3f7a, skin: 0x
 const ZOMBIE = { skin: 0x7fbf4d, shirt: 0x6b5a48, pants: 0x3b3f58, eye: 0xff3b30, shoes: 0x2c2c2c };
 
 export function legGeometry(pants = SOLDIER.pants, boots = SOLDIER.boots) {
+  pants ??= SOLDIER.pants;
   // Pivot at the hip: the leg hangs from y = 0 down to y = -0.36.
   return mergeColored([part(box(0.13, 0.3, 0.14), pants, 0, -0.15, 0), part(box(0.14, 0.07, 0.18), boots, 0, -0.33, -0.02)]);
 }
 
-export function soldierGeometry({ legs = true } = {}) {
-  const c = SOLDIER;
+// `look`: uniform colors of the squad (see SKINS in config.js); the defaults are the blue uniform.
+export function soldierGeometry({ legs = true, look = null } = {}) {
+  const c = look ? { ...SOLDIER, ...look } : SOLDIER;
   const parts = [
     part(box(0.36, 0.34, 0.24), c.uniform, 0, 0.53, 0),
     part(box(0.38, 0.06, 0.26), c.pants, 0, 0.38, 0),

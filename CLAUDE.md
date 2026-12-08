@@ -20,6 +20,7 @@ O dono do projeto fala português e pede ajustes de jogabilidade em linguagem in
 | Velocidades, armas, zumbis, chefão, tanque, portões | `src/config.js` |
 | Cachorro zumbi e poças | `src/config.js` (`DOG`), `runDog` e `stepOnPuddles` em `src/sim.js` |
 | Upgrades do quartel, moedas, modificadores, cartas | `src/config.js` (`UPGRADES`, `COINS`, `UPGRADE_TOUGHNESS`, `MODIFIERS`, `CARDS`) e `src/progress.js` |
+| Itens de uso na partida, missões, visual do esquadrão | `src/config.js` (`ITEMS`, `MISSIONS`, `SKINS`), `useItem` em `src/sim.js`, `applyRun`/`buyItem`/`buySkin` em `src/progress.js` |
 | Fases: tamanho, barris (vida máx. `maxBarrelHp`), hordas, portões, onde aparecem armas e tanque | `src/level.js` (objeto `DIFFICULTY` no topo e `generateLevel`) |
 | Regras: tiros, colisões, portões, chefão socando, tanque | `src/sim.js` (simulação pura, sem DOM) |
 | Modelos 3D, cenário, efeitos, números nos barris | `src/render/` |
@@ -40,9 +41,12 @@ O dono do projeto fala português e pede ajustes de jogabilidade em linguagem in
 - Cenário alterna entre deserto (fases ímpares) e cidade em ruínas (fases pares).
 - Contagem 3-2-1-VAI antes de cada partida; porcentagem do caminho no HUD.
 - Moedas: vitória paga (15 + operação) x estrelas (1, 1,5 ou 2), +30% por modificador; derrota paga um pouco pelo caminho feito. Saves antigos ganham 10 moedas por operação já vencida. Rodadas com `?level`, `?soldiers` ou `?demo` não pagam.
-- Quartel: Dano, Cadência, Recrutas e Blindagem do tanque. Para os upgrades não deixarem tudo fácil, barris, zumbis e chefão ficam (dano x cadência)^0,9 mais fortes (`UPGRADE_TOUGHNESS`).
+- Quartel (abas Melhorias, Itens, Visual, Missões). Melhorias: Dano, Cadência, Recrutas, Blindagem do tanque, Arsenal (começa com Metralhadora), Cartas duradouras (+20% de duração por nível), Mais opções (3 opções nas cartas desde a 8) e Carta rara (+10% por nível de trocar uma opção pela carta Elite, +50% de soldados; a fase nunca coloca a Elite sozinha). Para os upgrades não deixarem tudo fácil, barris, zumbis e chefão ficam (dano x cadência)^0,9 mais fortes (`UPGRADE_TOUGHNESS`).
 - Modificadores: um por operação a partir da 30, dois a partir da 80 (Noite, Horda dupla, Corredores, Explosivos, Sem ajuda, Chefão gigante), mostrados num cartão antes do 3-2-1.
 - Formação: até 19 soldados ficam soltos; passando disso, cada 10 viram um pelotão (um soldado grande, `PLATOON` no `src/config.js`), e 300 soldados ocupam uns 40 lugares. Zumbi e chefão tiram um soldado por vez do pelotão; explosão e barril tiram no máximo `areaKills` (4) de cada pelotão. O esquadrão nunca passa de `FORMATION_MAX_HALF` de largura.
 - Piloto automático (`src/autopilot.js`): mira nos barris que quebra, desvia dos outros, foge de portão vermelho, atira primeiro nos zumbis-bomba e sai da frente dos que chegam perto, escolhe a carta pelo momento e recua do chefão. Com a dificuldade de hoje, sem upgrades ele vence cerca de metade das Operações 30 a 150.
 - Cachorro zumbi (`DOG` no `src/config.js`): a partir da Operação 12, metade das fases sorteia um (da 60 em diante, às vezes dois). Fica parado fora de vista, entra correndo em zigue-zague quando o esquadrão chega a 42 de distância e deixa uma poça de xixi radioativo a cada 1,2 s. Pisar numa poça custa 30 soldados (`puddleKills`; todos, se tiver menos) e a poça some; o Escudo protege. Dá para matar o cachorro com tiro.
+- Itens (comprados no quartel, usados com botão na partida, gastos do estoque): Granada (até 3 por fase, explode os zumbis 11 à frente), Ataque aéreo (1 por fase) e Kit médico (1 por fase, devolve metade dos soldados perdidos). O piloto automático não usa itens.
+- Missões pagam uma vez cada (`MISSIONS`); as de contagem somam entre partidas, as outras olham uma partida. A sequência de 3 estrelas só quebra numa vitória sem 3 estrelas. Rodadas de teste não contam.
+- Visual: uniformes comprados uma vez (`SKINS`), só enfeite.
 - Cartas: escolha na pista (passa pelo painel da faixa) a partir da 8; duas por fase a partir da 30; três opções a partir da 50. Fogo, Perfurante, Fúria, Escudo, Bombardeio, Reforços.

@@ -3,14 +3,14 @@ import {
   ROAD_HALF, SQUAD_SPEED, STEER_SPEED, SOLDIER_RADIUS, SOLDIER_FOLLOW, MAX_SOLDIERS,
   BULLET_SPEED, BULLET_RANGE, KILL_REWARD, BARREL_RADIUS, RECRUIT_SPEED, WEAPONS, bossDps, BOSS_GAP,
   GATE_PER_DAMAGE, GATE_MAX, GATE_FULL_SQUAD, TANK, ZOMBIES, ZOMBIE_ACTIVATE_DIST, ZOMBIE_HOMING, BOSS, BOSS_LATE, BOSS_HIGH,
-  CARDS, MODIFIERS, UPGRADE_TOUGHNESS, PLATOON, DOG,
+  CARDS, MODIFIERS, UPGRADE_TOUGHNESS, PLATOON, DOG, ITEMS,
 } from './config.js';
 import { formationOffsets, formationHalfWidth, formationRadius, platoonOf } from './formation.js';
 import { createRng } from './rng.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const BULLET_SPAWN_AHEAD = 0.3;
-const NO_PERKS = Object.freeze({ damage: 1, rate: 1, soldiers: 0, tankHp: 1 });
+const NO_PERKS = Object.freeze({ damage: 1, rate: 1, soldiers: 0, tankHp: 1, startWeapon: 'rifle', cardTime: 1, threeOptions: false, rareChance: 0 });
 
 // Seconds left on a timed card bonus (0 when it is not active).
 export const buffLeft = (game, id) => Math.max(0, (game.buffs[id] ?? 0) - game.time);
@@ -40,10 +40,14 @@ export function createGame(level, options = {}) {
     bullets: [],
     barrels: [],
     gates: level.gates.map((g) => ({ id: g.id, side: g.side, z: g.z, value: g.value, passed: false })),
-    cards: (level.cards ?? []).map((c) => ({ id: c.id, z: c.z, options: [...c.options], passed: false, picked: null })),
+    cards: (level.cards ?? []).map((c) => ({ id: c.id, z: c.z, options: [...c.options], passed: false, picked: null, pickedAt: null })),
     buffs: {},
     puddles: [],
     perks: { ...NO_PERKS, ...options.perks },
+    // Items this run may use (already capped to the per-run limit) and how many were used.
+    itemsLeft: { ...Object.fromEntries(Object.keys(ITEMS).map((id) => [id, 0])), ...options.items },
+    itemsUsed: 0,
+    peak: 0,
     zombies: [],
     boss: { x: 0, z: level.length + BOSS_GAP, hp: level.boss.hp, maxHp: level.boss.hp, active: false, alive: true, biteTimer: 0, kind: level.boss.kind ?? 'brute', summonTimer: 0 },
     tank: null,
@@ -57,8 +61,49 @@ export function createGame(level, options = {}) {
   game.zombies = level.zombies.map((z) => makeZombie(z.id, z.kind, z.x, z.z, z.hp * game.toughness, false));
   const ids = [...level.barrels, ...level.gates, ...level.zombies, ...(level.cards ?? [])].map((e) => e.id);
   game.nextId = (ids.length ? Math.max(...ids) : 0) + 1;
+  game.squad.weapon = game.perks.startWeapon;
   addSoldiers(game, (level.startSoldiers ?? 1) + game.perks.soldiers);
+  tuneCards(game);
   return game;
+}
+
+// Barracks upgrades on the card choices: a third option, and a chance that one option becomes the rare Elite card.
+function tuneCards(game) {
+  const pool = Object.keys(CARDS).filter((id) => !CARDS[id].rare);
+  for (const c of game.cards) {
+    if (game.perks.threeOptions && c.options.length < 3) c.options.push(game.rng.pick(pool.filter((id) => !c.options.includes(id))));
+    if (game.perks.rareChance > 0 && game.rng.chance(game.perks.rareChance)) c.options[game.rng.int(0, c.options.length - 1)] = 'elite';
+  }
+}
+
+// Uses one item from the run's stock. Returns false when none is left or the run is over.
+export function useItem(game, id) {
+  if (!ITEMS[id] || !(game.itemsLeft[id] > 0) || (game.phase !== 'run' && game.phase !== 'boss')) return false;
+  game.itemsLeft[id]--;
+  game.itemsUsed++;
+  const spec = ITEMS[id], { squad } = game;
+  if (id === 'grenade') {
+    const x = squad.x, z = squad.z + spec.ahead;
+    game.events.push({ type: 'grenade', x, z, r: spec.radius });
+    const count = game.zombies.length;
+    for (let i = 0; i < count; i++) {
+      const zb = game.zombies[i];
+      if (!zb.alive || Math.hypot(zb.x - x, zb.z - z) > spec.radius) continue;
+      killZombie(game, zb, { blast: false });
+      countKill(game);
+    }
+    const boss = game.boss;
+    if (boss.active && boss.alive && Math.hypot(boss.x - x, boss.z - z) <= spec.radius + BOSS.radius) damageBoss(game, boss, boss.maxHp * spec.bossDamage);
+  } else if (id === 'airstrike') {
+    airStrike(game, spec.range);
+  } else if (id === 'medkit') {
+    const lost = Math.max(0, game.peak - game.soldiers.length);
+    const back = Math.min(lost, Math.max(spec.min, Math.round(lost * spec.share)));
+    addSoldiers(game, back, { x: squad.x, z: squad.z });
+    game.events.push({ type: 'medkit', x: squad.x, z: squad.z, count: back });
+  }
+  game.events.push({ type: 'item', item: id });
+  return true;
 }
 
 export function addSoldiers(game, count, at) {
@@ -73,6 +118,7 @@ export function addSoldiers(game, count, at) {
       cooldown: game.rng.range(0, 1 / rate),
     });
   }
+  game.peak = Math.max(game.peak ?? 0, game.soldiers.length);
   return added;
 }
 
@@ -239,6 +285,7 @@ function passCards(game) {
     const lane = clamp(Math.floor(((squad.x + ROAD_HALF) / (2 * ROAD_HALF)) * k), 0, k - 1);
     const id = c.options[lane];
     c.picked = id;
+    c.pickedAt = game.time;
     applyCard(game, id);
     game.events.push({ type: 'card', id: c.id, card: id, x: -ROAD_HALF + (lane + 0.5) * (2 * ROAD_HALF) / k, z: c.z });
   }
@@ -247,22 +294,27 @@ function passCards(game) {
 function applyCard(game, id) {
   const spec = CARDS[id];
   if (spec.seconds) {
-    game.buffs[id] = game.time + spec.seconds;
+    game.buffs[id] = game.time + spec.seconds * game.perks.cardTime;
     // Bullets in flight keep their old stats; soldiers pick up the new rate on their next shot.
     return;
   }
-  if (id === 'reinforce') {
+  if (id === 'reinforce' || id === 'elite') {
     addSoldiers(game, Math.max(spec.min, Math.round(game.soldiers.length * spec.share)), { x: game.squad.x, z: game.squad.z });
   } else if (id === 'airstrike') {
-    const from = game.squad.z, to = game.squad.z + spec.range;
-    game.events.push({ type: 'airStrike', x: game.squad.x, from, to });
-    const count = game.zombies.length;
-    for (let i = 0; i < count; i++) {
-      const zb = game.zombies[i];
-      if (!zb.alive || zb.z <= from || zb.z > to) continue;
-      killZombie(game, zb, { blast: false });
-      countKill(game);
-    }
+    airStrike(game, spec.range);
+  }
+}
+
+// Bombs along the road ahead: every zombie up to `range` in front of the squad dies.
+function airStrike(game, range) {
+  const from = game.squad.z, to = game.squad.z + range;
+  game.events.push({ type: 'airStrike', x: game.squad.x, from, to });
+  const count = game.zombies.length;
+  for (let i = 0; i < count; i++) {
+    const zb = game.zombies[i];
+    if (!zb.alive || zb.z <= from || zb.z > to) continue;
+    killZombie(game, zb, { blast: false });
+    countKill(game);
   }
 }
 
@@ -318,7 +370,7 @@ function runDog(game, zb, dt) {
   if (zb.peeIn <= 0) {
     zb.peeIn = DOG.peeEvery;
     game.puddles.push({ id: game.nextId++, x: zb.x, z: zb.z, r: DOG.puddleRadius, alive: true, bornAt: game.time });
-    game.events.push({ type: 'pee', x: zb.x, z: zb.z });
+    game.events.push({ type: 'pee', id: zb.id, x: zb.x, z: zb.z });
   }
 }
 

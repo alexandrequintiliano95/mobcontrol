@@ -43,6 +43,7 @@
         <div class="new-go">TOQUE PARA CONTINUAR</div>
       </div>
       <div id="hud-countdown" hidden></div>
+      <div id="hud-items"></div>
       <div id="hud-modcard" hidden>
         <div class="new-tag">REGRAS DESTA OPERAÇÃO</div>
         <div id="hud-modcard-list"></div>
@@ -76,6 +77,7 @@
       <h2 id="won-title">OPERAÇÃO 1 CONCLUÍDA!</h2>
       <p class="sub" id="won-detail"></p>
       <div class="coins earned"><span class="coin-icon" aria-hidden="true"></span><span id="won-coins">+0</span></div>
+      <div class="missions-done" id="won-missions"></div>
       <button class="big" data-action="next">PRÓXIMA OPERAÇÃO</button>
       <button class="ghost" data-action="menu">MENU</button>
     </section>
@@ -84,6 +86,7 @@
       <h2>ESQUADRÃO PERDIDO</h2>
       <p class="sub" id="lost-detail"></p>
       <div class="coins earned"><span class="coin-icon" aria-hidden="true"></span><span id="lost-coins">+0</span></div>
+      <div class="missions-done" id="lost-missions"></div>
       <button class="big" data-action="restart">TENTAR DE NOVO</button>
       <button class="ghost" data-action="menu">MENU</button>
     </section>
@@ -91,6 +94,12 @@
     <section id="screen-shop" class="screen" hidden>
       <h2>QUARTEL</h2>
       <div class="coins"><span class="coin-icon" aria-hidden="true"></span><span id="shop-coins">0</span></div>
+      <div class="shop-tabs">
+        <button data-action="tab:upgrades" data-tab="upgrades">MELHORIAS</button>
+        <button data-action="tab:items" data-tab="items">ITENS</button>
+        <button data-action="tab:skins" data-tab="skins">VISUAL</button>
+        <button data-action="tab:missions" data-tab="missions">MISSÕES</button>
+      </div>
       <div id="shop-list"></div>
       <button class="ghost" data-action="menu">VOLTAR</button>
     </section>

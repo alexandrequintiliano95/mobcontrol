@@ -1,5 +1,5 @@
 // Coins and permanent upgrades (the barracks). Pure functions over the save object.
-import { UPGRADES, COINS } from './config.js';
+import { UPGRADES, COINS, ITEMS, SKINS, MISSIONS } from './config.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -35,5 +35,62 @@ export function perksFrom(upgrades = {}) {
     rate: 1 + UPGRADES.rate.step * lv('rate'),
     soldiers: UPGRADES.squad.step * lv('squad'),
     tankHp: 1 + UPGRADES.tank.step * lv('tank'),
+    startWeapon: lv('arsenal') > 0 ? 'smg' : 'rifle',
+    cardTime: 1 + UPGRADES.cardTime.step * lv('cardTime'),
+    threeOptions: lv('cardChoice') > 0,
+    rareChance: UPGRADES.rareCard.step * lv('rareCard'),
   };
+}
+
+// Items: bought one at a time; a run takes at most `perRun` of each from the stock.
+export function buyItem(save, id) {
+  const item = ITEMS[id];
+  if (!item || save.coins < item.cost) return false;
+  save.coins -= item.cost;
+  save.items[id] = (save.items[id] ?? 0) + 1;
+  return true;
+}
+export const runItems = (save) => Object.fromEntries(Object.entries(ITEMS).map(([id, it]) => [id, Math.min(it.perRun, save.items?.[id] ?? 0)]));
+
+// Looks: bought once (and worn right away), then picked for free.
+export function buySkin(save, id) {
+  const skin = SKINS[id];
+  if (!skin || save.skins.includes(id) || save.coins < skin.cost) return false;
+  save.coins -= skin.cost;
+  save.skins.push(id);
+  save.skin = id;
+  return true;
+}
+export function pickSkin(save, id) {
+  if (!save.skins.includes(id)) return false;
+  save.skin = id;
+  return true;
+}
+
+// What one run counts for the missions (built by main.js from the run's events).
+const ONE_RUN = {
+  dry: (r) => r.won && r.hadDog && r.puddleSteps === 0,
+  vet: (r) => r.cleanDogKill,
+  shotgun: (r) => r.won && r.weapon === 'shotgun',
+  untouched: (r) => r.won && r.bossLosses === 0,
+  army: (r) => r.atBoss >= 300,
+};
+
+// Adds a run to the stats and pays every mission it completes (once). Returns the ids completed now.
+export function applyRun(save, r) {
+  const st = save.stats;
+  st.kills += r.kills;
+  st.cards += r.cards;
+  st.items += r.items;
+  if (r.won || r.stars) st.starStreak = r.won && r.stars === 3 ? st.starStreak + 1 : 0;
+  const done = [];
+  for (const [id, m] of Object.entries(MISSIONS)) {
+    if (save.missions.includes(id)) continue;
+    const ok = m.stat ? st[m.stat] >= m.goal : ONE_RUN[id]?.(r);
+    if (!ok) continue;
+    save.missions.push(id);
+    save.coins += m.reward;
+    done.push(id);
+  }
+  return done;
 }

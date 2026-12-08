@@ -1,6 +1,6 @@
 // Entry point: game states (menu → playing ⇄ paused → won | lost), loop, input, HUD and save.
 import { generateLevel } from './level.js';
-import { createGame, stepGame, addSoldiers, buffLeft } from './sim.js';
+import { createGame, stepGame, addSoldiers, buffLeft, useItem } from './sim.js';
 import { autopilot } from './autopilot.js';
 import { createView } from './render/view.js';
 import { createUi } from './ui.js';
@@ -9,7 +9,7 @@ import { loadSave, saveSave, MAX_LEVEL } from './storage.js';
 import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
 import { WEAPONS, CARDS } from './config.js';
-import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom } from './progress.js';
+import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun } from './progress.js';
 import { createAudio, shotSound } from './audio.js';
 import { createHaptics, createWakeLock } from './device.js';
 import { registerServiceWorker, setupInstall } from './pwa.js';
@@ -63,6 +63,8 @@ const FEEDBACK = {
   dogIn: ['bark', 'medium'],
   puddleBurn: ['sizzle', 'medium'],
   airStrike: ['explode', 'heavy'],
+  grenade: ['explode', 'heavy'],
+  medkit: ['recruit', 'medium'],
   won: ['win', 'win'],
   lost: ['lose', 'lose'],
 };
@@ -109,10 +111,20 @@ const clock = { acc: 0 };
 let countdown = 0; // seconds left before the run starts (3, 2, 1, VAI!)
 let shownCount = null;
 let earned = 0, stars = 1; // coins and stars of the run that just ended
+let missionsDone = []; // missions the run that just ended completed
+let shopTab = 'upgrades';
+let carried = {}; // items this run took from the stock
+// What the current run did, for the missions.
+let tally = null;
+const freshTally = () => ({ cards: 0, puddleSteps: 0, peed: new Set(), cleanDogKill: false, bossLosses: 0, atBoss: 0 });
+const testRun = () => DEMO || flags.level !== null || flags.soldiers > 1;
 
 function newGame() {
   // Every try draws new weapons (the demo keeps the default draw).
-  game = createGame(generateLevel(levelNumber, DEMO ? 0 : 1 + Math.floor(Math.random() * 1e6)), { perks: DEMO ? undefined : perksFrom(save.upgrades) });
+  carried = DEMO ? {} : runItems(save);
+  game = createGame(generateLevel(levelNumber, DEMO ? 0 : 1 + Math.floor(Math.random() * 1e6)), { perks: DEMO ? undefined : perksFrom(save.upgrades), items: carried });
+  game.skin = save.skin;
+  tally = freshTally();
   const extra = flags.soldiers - 1;
   if (extra > 0) addSoldiers(game, extra);
   input.reset(0);
@@ -133,11 +145,11 @@ function newGame() {
 function setState(next) {
   state = next;
   if (next === 'menu') ui.show('menu', { level: levelNumber, coins: save.coins });
-  else if (next === 'shop') ui.show('shop', save);
+  else if (next === 'shop') ui.show('shop', { save, tab: shopTab });
   else if (next === 'playing') ui.show(null);
   else if (next === 'paused') ui.show('pause');
-  else if (next === 'won') ui.show('won', { level: game.level.number, soldiers: game.soldiers.length, stars, coins: earned });
-  else if (next === 'lost') ui.show('lost', { level: game.level.number, coins: earned });
+  else if (next === 'won') ui.show('won', { level: game.level.number, soldiers: game.soldiers.length, stars, coins: earned, missions: missionsDone });
+  else if (next === 'lost') ui.show('lost', { level: game.level.number, coins: earned, missions: missionsDone });
   if (next === 'won' || next === 'lost' || next === 'menu') ui.showModCard(false);
   if (next === 'playing') hooks.onStart();
   else hooks.onPause();
@@ -165,9 +177,21 @@ ui.onAction((action) => {
     case 'toggle-sound': save.sound = !save.sound; saveSave(save); ui.setToggles(save); hooks.onSettings?.(save); break;
     case 'toggle-vibe': save.vibe = !save.vibe; saveSave(save); ui.setToggles(save); hooks.onSettings?.(save); break;
     default:
-      if (action.startsWith('buy:')) {
-        if (buyUpgrade(save, action.slice(4))) { saveSave(save); audio.play('recruit'); haptics.buzz('medium'); }
-        ui.show('shop', save);
+      if (action.startsWith('use:')) {
+        // Items only work while the run is going (not during the countdown or a notice).
+        const id = action.slice(4);
+        if (state === 'playing' && countdown <= 0 && announce === null && useItem(game, id)) {
+          save.items[id] = Math.max(0, (save.items[id] ?? 0) - 1);
+          saveSave(save);
+        }
+        return;
+      }
+      const [kind, id] = action.split(':');
+      const buy = { buy: buyUpgrade, 'item-buy': buyItem, 'skin-buy': buySkin, 'skin-pick': pickSkin }[kind];
+      if (kind === 'tab') { shopTab = id; ui.show('shop', { save, tab: shopTab }); }
+      else if (buy) {
+        if (buy(save, id)) { saveSave(save); audio.play('recruit'); haptics.buzz('medium'); }
+        ui.show('shop', { save, tab: shopTab });
       } else hooks.onAction?.(action);
   }
 });
@@ -204,6 +228,13 @@ function afterSteps(events) {
     if (e.type === 'tankDestroyed') ui.toast('TANQUE DESTRUÍDO!', 'bad');
     if (e.type === 'dogIn') ui.toast('CACHORRO ZUMBI!', 'bad');
     if (e.type === 'card') ui.toast(`${CARDS[e.card].label.toUpperCase()}!`, 'good');
+    if (e.type === 'medkit') ui.toast(`+${e.count} SOLDADOS`, 'good');
+    if (e.type === 'card') tally.cards++;
+    if (e.type === 'puddleBurn' && e.killed > 0) tally.puddleSteps++;
+    if (e.type === 'pee') tally.peed.add(e.id);
+    if (e.type === 'zombieKilled' && e.kind === 'dog' && !tally.peed.has(e.id)) tally.cleanDogKill = true;
+    if (e.type === 'soldierKilled' && e.cause === 'boss') tally.bossLosses++;
+    if (e.type === 'bossSpawn') tally.atBoss = game.soldiers.length;
   }
   const fresh = DEMO ? null : newPickupAhead(game, save.seen);
   if (fresh) { save.seen.push(fresh); saveSave(save); ui.announce(fresh); announce = 0.7; hooks.onEvents([{ type: 'newPickup' }], game); }
@@ -216,9 +247,15 @@ function afterSteps(events) {
       save.level = Math.max(save.level, n + 1);
       levelNumber = save.level;
     } else earned = lossCoins(n, game.squad.z / game.level.length);
-    // Test runs (?level, ?soldiers, demo) do not pay.
-    if (DEMO || flags.level !== null || flags.soldiers > 1) earned = 0;
+    // Test runs (?level, ?soldiers, demo) do not pay nor count for missions.
+    if (testRun()) earned = 0;
     save.coins += earned;
+    const won = game.phase === 'won';
+    missionsDone = testRun() ? [] : applyRun(save, {
+      won, stars: won ? stars : 0, kills: game.kills, cards: tally.cards, items: game.itemsUsed,
+      hadDog: game.level.zombies.some((z) => z.kind === 'dog'), puddleSteps: tally.puddleSteps, cleanDogKill: tally.cleanDogKill,
+      weapon: game.squad.weapon, bossLosses: tally.bossLosses, atBoss: tally.atBoss,
+    });
     saveSave(save);
     endTimer = game.phase === 'won' ? 1.2 : 1;
   }
@@ -233,6 +270,7 @@ function updateHud() {
     weapon: game.squad.weapon,
     bossHp: game.phase === 'boss' || (game.phase === 'won' && game.boss.maxHp) ? Math.max(0, game.boss.hp / game.boss.maxHp) : null,
   });
+  ui.items(game.itemsLeft, carried, state === 'playing' && countdown <= 0 && game.phase !== 'won' && game.phase !== 'lost');
   ui.buffs(Object.keys(game.buffs).map((id) => ({ id, left: buffLeft(game, id) })).filter((b) => b.left > 0));
 }
 

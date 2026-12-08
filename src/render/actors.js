@@ -4,7 +4,7 @@ import {
   Object3D, Color, DynamicDrawUsage,
 } from 'three';
 import { soldierGeometry, legGeometry, zombieGeometry, zombieLegGeometry, rocketGeometry, dogGeometry } from './geometry.js';
-import { WEAPONS, PLATOON, ZOMBIES } from '../config.js';
+import { WEAPONS, PLATOON, ZOMBIES, SKINS } from '../config.js';
 import { platoonCount } from '../formation.js';
 import { AdditiveBlending, SphereGeometry } from 'three';
 
@@ -34,10 +34,11 @@ function instanced(geometry, material, count) {
   return m;
 }
 
-export function createActors(scene) {
+export function createActors(scene, skin = 'blue') {
   const lambert = new MeshLambertMaterial({ vertexColors: true });
-  const soldierBodies = instanced(soldierGeometry({ legs: false }), lambert, CAP.soldiers);
-  const soldierLegs = instanced(legGeometry(), lambert, CAP.soldiers * 2);
+  const look = SKINS[skin] ?? SKINS.blue;
+  const soldierBodies = instanced(soldierGeometry({ legs: false, look }), lambert, CAP.soldiers);
+  const soldierLegs = instanced(legGeometry(look.pants), lambert, CAP.soldiers * 2);
   const zombieBodies = instanced(zombieGeometry({ legs: false }), lambert, CAP.zombies);
   const zombieLegs = instanced(zombieLegGeometry(), lambert, CAP.zombies * 2);
   const dogs = instanced(dogGeometry(), lambert, 8);

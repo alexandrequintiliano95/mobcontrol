@@ -1,6 +1,8 @@
 // DOM interface: HUD, menus and toasts. Buttons carry data-action attributes.
-import { WEAPONS, UPGRADES, MODIFIERS, CARDS, COINS } from './config.js';
+import { WEAPONS, UPGRADES, MODIFIERS, CARDS, COINS, ITEMS, SKINS, MISSIONS } from './config.js';
 import { upgradeCost } from './progress.js';
+
+const ITEM_SHORT = { grenade: 'GRANADA', airstrike: 'AÉREO', medkit: 'KIT' };
 
 const NEW_PICKUP = {
   smg: { name: 'Metralhadora', tip: 'Atira o dobro de rápido' },
@@ -41,9 +43,16 @@ export function createUi(doc) {
         $('menu-level').textContent = `Operação ${data.level ?? 1}`;
         $('menu-coins').textContent = String(data.coins ?? 0);
       }
-      if (screen === 'shop') this.shop(data);
+      if (screen === 'shop') this.shop(data.save, data.tab);
       if (screen === 'won') $('won-coins').textContent = `+${data.coins ?? 0}`;
       if (screen === 'lost') $('lost-coins').textContent = `+${data.coins ?? 0}`;
+      if (screen === 'won' || screen === 'lost') {
+        $(`${screen}-missions`).replaceChildren(...(data.missions ?? []).map((id) => {
+          const el = doc.createElement('div');
+          el.textContent = `MISSÃO: ${MISSIONS[id].label.toUpperCase()} +${MISSIONS[id].reward}`;
+          return el;
+        }));
+      }
       if (screen === 'won') {
         $('won-title').textContent = `OPERAÇÃO ${data.level} CONCLUÍDA!`;
         $('won-detail').textContent = `${data.soldiers} soldados sobreviveram`;
@@ -71,33 +80,73 @@ export function createUi(doc) {
       $('hud-boss').hidden = state.bossHp == null;
       if (state.bossHp != null) $('hud-boss-fill').style.width = `${Math.max(0, state.bossHp) * 100}%`;
     },
-    // Barracks: one row per upgrade with its level and the price of the next one.
-    shop({ coins = 0, upgrades = {} }) {
+    // Barracks, one tab at a time: upgrades, items, looks and missions.
+    shop(save, tab = 'upgrades') {
+      const { coins = 0 } = save;
       $('shop-coins').textContent = String(coins);
-      const list = $('shop-list');
-      list.replaceChildren(...Object.entries(UPGRADES).map(([id, u]) => {
-        const level = upgrades[id] ?? 0, cost = upgradeCost(id, level);
-        const row = doc.createElement('div');
-        row.className = 'shop-item';
-        const info = doc.createElement('div');
-        info.className = 'shop-info';
-        const name = doc.createElement('div');
-        name.className = 'shop-name';
-        name.textContent = `${u.label} ${level}/${u.max}`;
-        const tip = doc.createElement('div');
-        tip.className = 'shop-tip';
-        tip.textContent = u.tip;
-        const pips = doc.createElement('div');
-        pips.className = 'shop-pips';
-        for (let i = 0; i < u.max; i++) { const p = doc.createElement('span'); if (i < level) p.className = 'on'; pips.append(p); }
-        info.append(name, tip, pips);
-        const buy = doc.createElement('button');
-        buy.className = 'shop-buy';
-        buy.dataset.action = `buy:${id}`;
-        buy.textContent = cost === null ? 'MÁXIMO' : String(cost);
-        buy.disabled = cost === null || coins < cost;
-        row.append(info, buy);
-        return row;
+      for (const b of doc.querySelectorAll('.shop-tabs button')) b.classList.toggle('on', b.dataset.tab === tab);
+      const el = (tag, cls, text) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+      const row = (name, tip, extra, right, cls = '') => {
+        const r = el('div', `shop-item ${cls}`), info = el('div', 'shop-info');
+        info.append(el('div', 'shop-name', name), el('div', 'shop-tip', tip));
+        if (extra) info.append(extra);
+        r.append(info, right);
+        return r;
+      };
+      const button = (action, text, disabled) => { const b = el('button', 'shop-buy', text); b.dataset.action = action; b.disabled = disabled; return b; };
+      let rows = [];
+      if (tab === 'upgrades') {
+        rows = Object.entries(UPGRADES).map(([id, u]) => {
+          const level = save.upgrades?.[id] ?? 0, cost = upgradeCost(id, level);
+          const pips = el('div', 'shop-pips');
+          for (let i = 0; i < u.max; i++) pips.append(el('span', i < level ? 'on' : ''));
+          return row(`${u.label} ${level}/${u.max}`, u.tip, pips, button(`buy:${id}`, cost === null ? 'MÁXIMO' : String(cost), cost === null || coins < cost));
+        });
+      } else if (tab === 'items') {
+        rows = Object.entries(ITEMS).map(([id, it]) => row(`${it.label} (${save.items?.[id] ?? 0})`, `${it.tip}. Até ${it.perRun} por fase`, null,
+          button(`item-buy:${id}`, String(it.cost), coins < it.cost)));
+      } else if (tab === 'skins') {
+        rows = Object.entries(SKINS).map(([id, sk]) => {
+          const owned = save.skins?.includes(id), worn = save.skin === id;
+          const r = row(sk.label, owned ? (worn ? 'Em uso' : 'Toque para usar') : 'Uniforme do esquadrão', null,
+            owned ? button(`skin-pick:${id}`, worn ? 'EM USO' : 'USAR', worn) : button(`skin-buy:${id}`, String(sk.cost), coins < sk.cost), worn ? 'worn' : '');
+          const sw = el('div', 'shop-swatch');
+          sw.style.background = `#${sk.uniform.toString(16).padStart(6, '0')}`;
+          r.prepend(sw);
+          return r;
+        });
+      } else {
+        rows = Object.entries(MISSIONS).map(([id, m]) => {
+          const done = save.missions?.includes(id);
+          let bar = null;
+          if (m.stat && !done) {
+            bar = el('div', 'shop-bar');
+            const fill = el('span');
+            fill.style.width = `${Math.min(100, (100 * (save.stats?.[m.stat] ?? 0)) / m.goal)}%`;
+            bar.append(fill);
+          }
+          const tip = m.stat && !done ? `${m.tip} (${Math.min(m.goal, save.stats?.[m.stat] ?? 0)}/${m.goal})` : m.tip;
+          return row(m.label, tip, bar, el('div', done ? 'shop-reward got' : 'shop-reward', done ? 'FEITA' : `+${m.reward}`), done ? 'done' : '');
+        });
+      }
+      $('shop-list').replaceChildren(...rows);
+    },
+    // Item buttons during a run: one per item the run carried, with how many are left.
+    items(left, carried, usable = true) {
+      const key = JSON.stringify(left) + JSON.stringify(carried) + usable;
+      if (last.items === key) return;
+      last.items = key;
+      $('hud-items').replaceChildren(...Object.keys(ITEMS).filter((id) => (carried[id] ?? 0) > 0).map((id) => {
+        const b = doc.createElement('button');
+        b.className = 'item-btn';
+        b.dataset.action = `use:${id}`;
+        b.disabled = !usable || !(left[id] > 0);
+        b.textContent = ITEM_SHORT[id];
+        const c = doc.createElement('span');
+        c.className = 'item-count';
+        c.textContent = String(left[id] ?? 0);
+        b.append(c);
+        return b;
       }));
     },
     // Operation rules: a chip in the HUD and, during the countdown, a card that explains them.

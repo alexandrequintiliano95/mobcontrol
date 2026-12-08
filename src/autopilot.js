@@ -64,7 +64,8 @@ function cardValue(game, id) {
   const reach = (spec.seconds ?? 0) * SQUAD_SPEED;
   const bossSoon = game.level.length - squad.z < reach + 10;
   switch (id) {
-    case 'reinforce': return Math.max(spec.min, Math.round(n * spec.share));
+    case 'reinforce':
+    case 'elite': return Math.max(spec.min, Math.round(n * spec.share));
     case 'airstrike': return threat(ahead(spec.range)) * 0.6;
     case 'shield': return threat(ahead(reach + 20)) * 0.5;
     case 'fire': return n * 0.08 + threat(ahead(reach)) * 0.2 + (bossSoon ? n * 0.25 : 0);

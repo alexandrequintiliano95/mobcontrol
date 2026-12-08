@@ -172,6 +172,17 @@ export function createEffects(scene) {
       case 'dogIn':
         burst(e.x, e.z, 16, [0x6f8f45, 0xb6ff3b], 0.8, 0.5);
         break;
+      case 'grenade':
+        burst(e.x, e.z, 60, FIRE, 1.5);
+        burst(e.x, e.z, 14, [0x7a7a7a, 0x4d4d4d], 0.8, 0.4);
+        blast(e.x, e.z, e.r ?? 3.5);
+        fx.shake = Math.max(fx.shake, 0.6);
+        break;
+      case 'medkit':
+        burst(e.x, e.z, 40, [0xffffff, 0xe5484d, 0x7cf29a], 1.1, 0.8);
+        for (let i = 0; i < 3; i++) { if (rings.length >= CAP.rings) rings.shift(); rings.push({ x: e.x + (i - 1) * 0.8, z: -e.z, life: 0.5 }); }
+        if (e.count > 0) floatText(e.x, e.z + 1, `+${e.count}`, '#7cf29a');
+        break;
       case 'airStrike':
         // Bombs fall along the road ahead.
         for (let i = 0; i < 9; i++) {
