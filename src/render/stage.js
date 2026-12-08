@@ -56,8 +56,8 @@ export function createStage(container) {
       // Night modifier: dark sky, dim light and close fog, so zombies show up late.
       sky.intensity = night ? 0.9 : 2.2;
       sun.intensity = night ? 0.6 : 2.2;
-      scene.fog.near = night ? 20 : 45;
-      scene.fog.far = night ? 50 : 120;
+      scene.fog.near = night ? 28 : 45;
+      scene.fog.far = night ? 70 : 120;
       if (night) {
         scene.background = skyTexture('#05070f', '#111a33', '#1c2540');
         scene.fog.color.set('#141b30');
