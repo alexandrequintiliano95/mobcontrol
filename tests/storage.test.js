@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadSave, saveSave, SAVE_KEY } from '../src/storage.js';
+import { loadSave, saveSave, SAVE_KEY, normalizeSave, pickSave } from '../src/storage.js';
 
 const UP = { damage: 0, rate: 0, squad: 0, tank: 0, arsenal: 0, cardTime: 0, cardChoice: 0, rareCard: 0 };
-const EXTRA = { items: { grenade: 0, airstrike: 0, medkit: 0 }, missions: null, skins: ['blue'], skin: 'blue', playerId: null, playerName: null, rank: { stars: 0, missions: 0, coins: 0, week: '', weekWins: 0 } };
+const EXTRA = { items: { grenade: 0, airstrike: 0, medkit: 0 }, missions: null, skins: ['blue'], skin: 'blue', rank: { stars: 0, missions: 0, coins: 0, week: '', weekWins: 0 }, updatedAt: 0 };
 const DEFAULTS = { level: 1, sound: true, vibe: true, seen: ['rifle'], coins: 0, upgrades: UP, ...EXTRA };
 const mem = (data = {}) => ({ data, getItem(k) { return k in this.data ? this.data[k] : null; }, setItem(k, v) { this.data[k] = String(v); } });
 test('a fresh device starts at operation 1 with sound and vibration on', () => assert.deepEqual(loadSave(mem()), DEFAULTS));
-test('progress survives a reload', () => { const s = mem(); saveSave({ level: 4, sound: false, vibe: true, seen: ['rifle', 'smg'] }, s); assert.deepEqual(loadSave(s), { level: 4, sound: false, vibe: true, seen: ['rifle', 'smg'], coins: 0, upgrades: UP, ...EXTRA }); });
+test('progress survives a reload', () => { const s = mem(); saveSave({ level: 4, sound: false, vibe: true, seen: ['rifle', 'smg'] }, s, 0); assert.deepEqual(loadSave(s), { level: 4, sound: false, vibe: true, seen: ['rifle', 'smg'], coins: 0, upgrades: UP, ...EXTRA }); });
 test('a corrupted save falls back to defaults', () => assert.deepEqual(loadSave(mem({ [SAVE_KEY]: '{oops' })), DEFAULTS));
 test('nonsense values are repaired', () => assert.deepEqual(loadSave(mem({ [SAVE_KEY]: '{"level":-3,"sound":"x"}' })), DEFAULTS));
 test('blocked storage (private mode) never throws', () => {
@@ -46,14 +46,30 @@ test('items, missions and looks survive a reload, and nonsense is dropped', () =
   assert.equal(odd.missions, null);
   assert.equal(loadSave(mem({ [SAVE_KEY]: '{"level":2,"skin":"camo"}' })).skin, 'blue', 'a look not owned is not worn');
 });
-test('the ranking nickname, id and totals survive a reload; bad ones are dropped', () => {
+test('the ranking totals survive a reload; bad ones are dropped', () => {
   const s = mem();
   const rank = { stars: 40, missions: 3, coins: 900, week: '2026-W50', weekWins: 4 };
-  saveSave({ level: 9, sound: true, vibe: true, seen: ['rifle'], coins: 5, upgrades: UP, playerId: '7d0f5c1e-2a3b-4c5d-8e9f-0a1b2c3d4e5f', playerName: 'Ana', rank }, s);
-  const l = loadSave(s);
-  assert.equal(l.playerId, '7d0f5c1e-2a3b-4c5d-8e9f-0a1b2c3d4e5f'); assert.equal(l.playerName, 'Ana'); assert.deepEqual(l.rank, rank);
-  const bad = loadSave(mem({ [SAVE_KEY]: '{"level":2,"playerId":"x","playerName":7,"rank":{"stars":-1,"coins":"lots"}}' }));
-  assert.equal(bad.playerId, null); assert.equal(bad.playerName, null);
+  saveSave({ level: 9, sound: true, vibe: true, seen: ['rifle'], coins: 5, upgrades: UP, rank }, s);
+  assert.deepEqual(loadSave(s).rank, rank);
+  const bad = loadSave(mem({ [SAVE_KEY]: '{"level":2,"rank":{"stars":-1,"coins":"lots"}}' }));
   assert.deepEqual(bad.rank, { stars: 0, missions: 0, coins: 0, week: '', weekWins: 0 });
   assert.equal(loadSave(mem({ [SAVE_KEY]: '{"level":50,"coins":700}' })).rank.coins, 700, 'an old save counts its coins as earned');
+});
+test('every save is stamped with when it happened', () => {
+  const s = mem();
+  saveSave({ level: 3, sound: true, vibe: true }, s, 1234);
+  assert.equal(loadSave(s).updatedAt, 1234);
+});
+test('a cloud save is cleaned the same way as a local one', () => {
+  const clean = normalizeSave({ level: 40, coins: -3, upgrades: { damage: 99 }, updatedAt: 50 });
+  assert.equal(clean.level, 40); assert.equal(clean.coins, 0); assert.equal(clean.upgrades.damage, 10); assert.equal(clean.updatedAt, 50);
+  assert.equal(normalizeSave('junk').level, 1);
+});
+test('between two devices, the save further ahead wins; on a tie, the newest', () => {
+  const a = { level: 30, updatedAt: 100 }, b = { level: 25, updatedAt: 900 };
+  assert.equal(pickSave(a, b), a);
+  assert.equal(pickSave(b, a), a);
+  const c = { level: 30, updatedAt: 500 };
+  assert.equal(pickSave(a, c), c);
+  assert.equal(pickSave(a, null), a);
 });

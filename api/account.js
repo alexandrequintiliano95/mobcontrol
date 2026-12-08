@@ -1,0 +1,21 @@
+// POST /api/account { action: signup | login | logout | save | load, username?, password?, token?, save? }.
+import { signUp, logIn, logOut, putSave, getSave } from './_account.js';
+import { redisFromEnv, reply } from './_rank.js';
+
+export default async function handler(req, res) {
+  if (req.method !== 'POST') return reply(res, { status: 405, ok: false });
+  const redis = redisFromEnv();
+  if (!redis) return reply(res, { status: 503, ok: false, error: 'Contas indisponíveis agora.' });
+  try {
+    const b = (typeof req.body === 'string' ? JSON.parse(req.body) : req.body) ?? {};
+    const out = b.action === 'signup' ? await signUp(b, redis)
+      : b.action === 'login' ? await logIn(b, redis)
+      : b.action === 'logout' ? await logOut(b.token, redis)
+      : b.action === 'save' ? await putSave(b.token, b.save, redis)
+      : b.action === 'load' ? await getSave(b.token, redis)
+      : { status: 400, ok: false, error: 'ação desconhecida' };
+    return reply(res, out);
+  } catch {
+    return reply(res, { status: 500, ok: false, error: 'Falha no servidor. Tente de novo.' });
+  }
+}

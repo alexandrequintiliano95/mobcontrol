@@ -58,6 +58,7 @@
       <button class="big" data-action="play">JOGAR</button>
       <button class="ghost" data-action="shop">QUARTEL</button>
       <button class="ghost" data-action="rank">RANKING</button>
+      <button class="ghost" data-action="account" id="btn-account">CONTA</button>
       <button class="ghost" data-action="help">COMO JOGAR</button>
       <p class="tip">Arraste para mover. Destrua barris para resgatar soldados. Fuja dos portões vermelhos.</p>
       <button class="ghost" data-action="install" id="btn-install" hidden>INSTALAR</button>
@@ -118,12 +119,28 @@
         <button data-action="rank-tab:coins" data-tab="coins">MOEDAS</button>
       </div>
       <p class="rank-what" id="rank-what"></p>
-      <div class="rank-name">
-        <input id="rank-input" maxlength="16" placeholder="Seu apelido no ranking" autocomplete="off">
-        <button class="shop-buy" data-action="rank-save">SALVAR</button>
-      </div>
+      <button class="ghost" data-action="account" id="rank-login" hidden>ENTRAR NA CONTA</button>
       <div id="rank-mine"></div>
       <div id="rank-list"></div>
+      <button class="ghost" data-action="menu">VOLTAR</button>
+    </section>
+
+    <section id="screen-account" class="screen" hidden>
+      <h2>CONTA</h2>
+      <div id="acc-out" class="acc-box">
+        <p class="tip">Com uma conta, seu progresso fica salvo na nuvem e você continua de onde parou no celular ou no computador. É ela que aparece no ranking.</p>
+        <input id="acc-user" placeholder="Usuário" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="16">
+        <input id="acc-pass" type="password" placeholder="Senha (mínimo 6 caracteres)" autocomplete="current-password" maxlength="100">
+        <button class="big" data-action="acc-login">ENTRAR</button>
+        <button class="ghost" data-action="acc-signup">CRIAR CONTA</button>
+        <p class="tip small">Guarde bem a senha: não dá para recuperar.</p>
+      </div>
+      <div id="acc-in" class="acc-box" hidden>
+        <p class="sub" id="acc-name"></p>
+        <p class="tip">Seu progresso fica salvo na nuvem. Em outro aparelho, é só entrar com o mesmo usuário e senha.</p>
+        <button class="ghost" data-action="acc-logout">SAIR DA CONTA</button>
+      </div>
+      <p id="acc-msg" class="acc-msg"></p>
       <button class="ghost" data-action="menu">VOLTAR</button>
     </section>
 

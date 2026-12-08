@@ -2,6 +2,7 @@
 // not exposed as functions by Vercel. Scores live in Redis sorted sets, one per board; names in one hash.
 import { weekKey } from '../src/week.js';
 import { cleanName } from '../src/ranking.js';
+import { sessionUser } from './_account.js';
 
 // Board id -> which field of a submitted score it ranks.
 export const BOARDS = { level: 'level', week: 'weekWins', missions: 'missions', stars: 'stars', coins: 'coins' };
@@ -14,18 +15,22 @@ const keyOf = (board, now) => (board === 'week' ? `rank:week:${weekKey(now)}` : 
 
 export { cleanName };
 
-// A score that could really come from the game, or null. Wins from another week count as 0 for this week.
-export function checkScore(s, now = new Date()) {
-  if (!s || typeof s !== 'object' || !ID.test(String(s.id))) return null;
-  const name = cleanName(s.name);
+// A score that could really come from the game, or null. `user` is the account sending it (id and name come from
+// the account, never from the request). Wins from another week count as 0 for this week.
+export function checkScore(s, now = new Date(), user = null) {
+  if (!s || typeof s !== 'object' || !user || !ID.test(String(user.id))) return null;
+  const name = cleanName(user.name);
   const whole = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
   if (!name || !whole(s.level, LIMITS.level) || !whole(s.missions, LIMITS.missions) || !whole(s.coins, LIMITS.coins)) return null;
   if (!whole(s.stars, 3 * s.level) || !whole(s.weekWins, LIMITS.weekWins)) return null;
-  return { id: s.id, name, level: s.level, stars: s.stars, missions: s.missions, coins: s.coins, weekWins: s.week === weekKey(now) ? s.weekWins : 0 };
+  return { id: user.id, name, level: s.level, stars: s.stars, missions: s.missions, coins: s.coins, weekWins: s.week === weekKey(now) ? s.weekWins : 0 };
 }
 
+// Only a signed-in player (body.token) can send a score, and only for their own account.
 export async function submitScore(body, redis, now = new Date()) {
-  const s = checkScore(body, now);
+  const user = await sessionUser(body?.token, redis);
+  if (!user) return { status: 401, ok: false, error: 'Entre na sua conta para aparecer no ranking.' };
+  const s = checkScore(body, now, user);
   if (!s) return { status: 400, ok: false, error: 'pontuação inválida' };
   const [gate] = await redis([['SET', `rank:wait:${s.id}`, '1', 'NX', 'EX', String(SUBMIT_EVERY_S)]]);
   if (gate === null) return { status: 429, ok: false, error: 'aguarde um pouco' };

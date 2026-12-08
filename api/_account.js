@@ -1,0 +1,88 @@
+// Player accounts (username and password) and the cloud save, on the same Upstash Redis as the ranking.
+// Keys: account:<name in lower case> (hash: id, name, salt, hash), session:<token> (JSON {id, name}, expires),
+// fails:<name> (wrong-password counter, expires), save:<id> (the game's save as JSON).
+import { scrypt, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
+
+const hashOf = promisify(scrypt);
+export const LOGIN = { maxFails: 8, lockSeconds: 15 * 60, sessionDays: 180, minPassword: 6, maxPassword: 100, maxSaveBytes: 100_000 };
+
+// 3 to 16 letters (accents too), digits, _ . or -. Accounts are matched without case ("Ana" is "ana").
+export function cleanUsername(name) {
+  const clean = String(name ?? '').trim();
+  return /^[\p{L}\p{N}_.-]{3,16}$/u.test(clean) ? clean : null;
+}
+const keyOf = (name) => `account:${name.toLowerCase()}`;
+const goodPassword = (p) => typeof p === 'string' && p.length >= LOGIN.minPassword && p.length <= LOGIN.maxPassword;
+
+async function newSession(user, redis) {
+  const token = randomBytes(32).toString('base64url');
+  await redis([['SET', `session:${token}`, JSON.stringify(user), 'EX', String(LOGIN.sessionDays * 86400)]]);
+  return token;
+}
+
+export async function signUp({ username, password } = {}, redis) {
+  const name = cleanUsername(username);
+  if (!name) return { status: 400, ok: false, error: 'Usuário precisa de 3 a 16 letras ou números (pode usar _ . -), sem espaço.' };
+  if (!goodPassword(password)) return { status: 400, ok: false, error: `A senha precisa de pelo menos ${LOGIN.minPassword} caracteres.` };
+  const id = randomUUID();
+  const [claimed] = await redis([['HSETNX', keyOf(name), 'id', id]]);
+  if (!claimed) return { status: 409, ok: false, error: 'Esse usuário já existe. Escolha outro.' };
+  const salt = randomBytes(16).toString('hex');
+  const hash = (await hashOf(password, salt, 32)).toString('hex');
+  await redis([['HSET', keyOf(name), 'name', name, 'salt', salt, 'hash', hash]]);
+  const user = { id, name };
+  return { status: 200, ok: true, user, token: await newSession(user, redis) };
+}
+
+export async function logIn({ username, password } = {}, redis) {
+  const name = cleanUsername(username);
+  const wrong = { status: 401, ok: false, error: 'Usuário ou senha incorretos.' };
+  if (!name || typeof password !== 'string') return wrong;
+  const fails = `fails:${name.toLowerCase()}`;
+  const [count] = await redis([['GET', fails]]);
+  if (Number(count ?? 0) >= LOGIN.maxFails) return { status: 429, ok: false, error: 'Muitas tentativas erradas. Tente de novo em alguns minutos.' };
+  const [[id, shown, salt, hash]] = await redis([['HMGET', keyOf(name), 'id', 'name', 'salt', 'hash']]);
+  // A missing account costs the same work as a wrong password, so the answer does not tell which one it was.
+  const typed = await hashOf(password.slice(0, LOGIN.maxPassword), salt ?? 'x'.repeat(32), 32);
+  if (!id || !hash || !timingSafeEqual(typed, Buffer.from(hash, 'hex'))) {
+    await redis([['INCR', fails], ['EXPIRE', fails, String(LOGIN.lockSeconds)]]);
+    return wrong;
+  }
+  await redis([['DEL', fails]]);
+  const user = { id, name: shown };
+  return { status: 200, ok: true, user, token: await newSession(user, redis) };
+}
+
+// The account behind a session token, or null.
+export async function sessionUser(token, redis) {
+  if (typeof token !== 'string' || !/^[\w-]{20,100}$/.test(token)) return null;
+  const [raw] = await redis([['GET', `session:${token}`]]);
+  try { return raw ? JSON.parse(raw) : null; } catch { return null; }
+}
+
+export async function logOut(token, redis) {
+  if (typeof token === 'string') await redis([['DEL', `session:${token}`]]);
+  return { status: 200, ok: true };
+}
+
+const signedOut = { status: 401, ok: false, error: 'Entre na sua conta de novo.' };
+
+export async function putSave(token, save, redis) {
+  const user = await sessionUser(token, redis);
+  if (!user) return signedOut;
+  if (!save || typeof save !== 'object' || Array.isArray(save)) return { status: 400, ok: false, error: 'save inválido' };
+  const json = JSON.stringify(save);
+  if (json.length > LOGIN.maxSaveBytes) return { status: 413, ok: false, error: 'save grande demais' };
+  await redis([['SET', `save:${user.id}`, json]]);
+  return { status: 200, ok: true };
+}
+
+export async function getSave(token, redis) {
+  const user = await sessionUser(token, redis);
+  if (!user) return signedOut;
+  const [raw] = await redis([['GET', `save:${user.id}`]]);
+  let save = null;
+  try { save = raw ? JSON.parse(raw) : null; } catch { save = null; }
+  return { status: 200, ok: true, user, save };
+}

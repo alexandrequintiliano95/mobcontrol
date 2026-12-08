@@ -145,6 +145,6 @@ export function recordRun(save, r, week) {
 
 // What the game sends to the ranking: the highest operation won is the one before the next to play.
 export const rankingScore = (save, week) => ({
-  id: save.playerId, name: save.playerName, level: Math.max(0, save.level - 1), stars: save.rank.stars, missions: save.rank.missions,
+  level: Math.max(0, save.level - 1), stars: save.rank.stars, missions: save.rank.missions,
   coins: save.rank.coins, week, weekWins: save.rank.week === week ? save.rank.weekWins : 0,
 });

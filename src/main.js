@@ -5,12 +5,13 @@ import { autopilot } from './autopilot.js';
 import { createView } from './render/view.js';
 import { createUi } from './ui.js';
 import { createInput } from './input.js';
-import { loadSave, saveSave, MAX_LEVEL } from './storage.js';
+import { loadSave, saveSave, normalizeSave, pickSave, saveData, MAX_LEVEL } from './storage.js';
+import { loadAuth, saveAuth, signUp, logIn, logOut, pushSave, pullSave } from './account.js';
 import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
 import { WEAPONS, CARDS } from './config.js';
 import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore } from './progress.js';
-import { cleanName, sendScore, loadBoard } from './ranking.js';
+import { sendScore, loadBoard } from './ranking.js';
 import { weekKey } from './week.js';
 import { createAudio, shotSound } from './audio.js';
 import { createHaptics, createWakeLock } from './device.js';
@@ -122,19 +123,62 @@ let helpFrom = 'menu';
 let rankTab = 'level';
 let rankAsked = 0; // which board request is the latest (older answers are ignored)
 // Online ranking: a random id per device (made the first time it is needed) and the nickname the player chose.
-const playerId = () => (save.playerId ??= crypto.randomUUID?.() ?? 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16)));
-const shareScore = () => { if (save.playerName && !testRun()) sendScore(rankingScore({ ...save, playerId: playerId() }, weekKey())); };
+// Account: the session on this device (null when signed out). With one, the save also lives in the cloud.
+let auth = loadAuth();
+const userName = () => auth?.user.name ?? null;
+const shareScore = () => { if (auth && !testRun()) sendScore({ ...rankingScore(save, weekKey()), token: auth.token }); };
+
+// Saves on this device and, signed in, sends the save to the account a moment later (several changes, one upload).
+let pushTimer = 0;
+function persist() {
+  saveSave(save);
+  if (!auth) return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => { if (auth) pushSave(auth.token, saveData(save)).then((r) => { if (r.status === 401) signedOut(); }); }, 1500);
+}
+function signedOut() { auth = null; saveAuth(null); if (state === 'menu') setState('menu'); }
+
+// Brings in the account's cloud save when it is further ahead than this device's (or newer, on the same operation).
+async function syncFromCloud() {
+  if (!auth) return;
+  const r = await pullSave(auth.token);
+  if (r.status === 401) { signedOut(); return; }
+  if (!r.ok) return;
+  const remote = r.save ? normalizeSave(r.save) : null;
+  if (remote && pickSave(save, remote) === remote) {
+    for (const k of Object.keys(save)) delete save[k];
+    Object.assign(save, remote);
+    saveSave(save, undefined, remote.updatedAt);
+    levelNumber = flags.level !== null ? levelNumber : save.level;
+    applySettings(save);
+    ui.setToggles(save);
+    if (state === 'menu') { newGame(); setState('menu'); }
+  } else pushSave(auth.token, saveData(save));
+}
+
+async function accountAction(kind) {
+  const { username, password } = ui.accountForm();
+  ui.account({ name: null, busy: true, message: 'Aguarde...' , good: true });
+  const r = kind === 'signup' ? await signUp(username, password) : await logIn(username, password);
+  if (!r.ok) { ui.account({ name: null, message: r.error ?? 'Não foi possível continuar.' }); return; }
+  auth = { token: r.token, user: r.user };
+  saveAuth(auth);
+  await syncFromCloud();
+  shareScore();
+  ui.account({ name: userName(), good: true, message: kind === 'signup' ? 'Conta criada! Seu progresso agora fica salvo na nuvem.' : 'Bem-vindo de volta!' });
+}
+
 async function showRank(tab = rankTab) {
   rankTab = tab;
   const ask = ++rankAsked;
-  ui.show('rank', { tab, name: save.playerName });
-  if (!save.playerName) { ui.rank({ tab, name: '', message: 'Escolha um apelido para entrar no ranking.' }); return; }
-  ui.rank({ tab, name: save.playerName });
+  ui.show('rank', { tab, name: userName() });
+  if (!auth) { ui.rank({ tab, name: null, message: 'Entre na sua conta para aparecer no ranking.' }); }
+  else ui.rank({ tab, name: userName() });
   try {
-    const board = await loadBoard(tab, playerId());
-    if (ask === rankAsked && state === 'rank') ui.rank({ tab, name: save.playerName, board });
+    const board = await loadBoard(tab, auth?.user.id);
+    if (ask === rankAsked && state === 'rank') ui.rank({ tab, name: userName(), board });
   } catch {
-    if (ask === rankAsked && state === 'rank') ui.rank({ tab, name: save.playerName, message: 'Ranking indisponível agora. Tente de novo mais tarde.' });
+    if (ask === rankAsked && state === 'rank') ui.rank({ tab, name: userName(), message: 'Ranking indisponível agora. Tente de novo mais tarde.' });
   }
 }
 let carried = {}; // items this run took from the stock
@@ -170,8 +214,9 @@ function newGame() {
 
 function setState(next) {
   state = next;
-  if (next === 'menu') ui.show('menu', { level: levelNumber, coins: save.coins });
-  else if (next === 'shop') { refreshMissions(save, today()); saveSave(save); ui.show('shop', { save, tab: shopTab }); }
+  if (next === 'menu') ui.show('menu', { level: levelNumber, coins: save.coins, user: userName() });
+  else if (next === 'shop') { refreshMissions(save, today()); persist(); ui.show('shop', { save, tab: shopTab }); }
+  else if (next === 'account') { ui.show('account'); ui.account({ name: userName() }); }
   else if (next === 'help') ui.show('help');
   else if (next === 'rank') showRank();
   else if (next === 'playing') ui.show(null);
@@ -206,26 +251,21 @@ ui.onAction((action) => {
     // Opened from the menu or from the pause screen; "voltar" goes back to where it came from.
     case 'help': helpFrom = state; setState('help'); break;
     case 'rank': setState('rank'); break;
-    case 'rank-save': {
-      const name = cleanName(ui.rankName());
-      if (!name) { ui.rank({ tab: rankTab, name: save.playerName ?? '', message: 'Apelido precisa de 2 a 16 letras ou números.' }); break; }
-      save.playerName = name;
-      playerId();
-      saveSave(save);
-      sendScore(rankingScore(save, weekKey())).then(() => { if (state === 'rank') showRank(); });
-      break;
-    }
+    case 'account': setState('account'); break;
+    case 'acc-login': accountAction('login'); break;
+    case 'acc-signup': accountAction('signup'); break;
+    case 'acc-logout': if (auth) logOut(auth.token); auth = null; saveAuth(null); ui.account({ name: null, good: true, message: 'Você saiu da conta. O progresso continua neste aparelho.' }); break;
     case 'start-op': if (briefing) { briefing = false; ui.showModCard(false); } break;
     case 'help-back': if (helpFrom === 'paused') setState('paused'); else setState('menu'); break;
-    case 'toggle-sound': save.sound = !save.sound; saveSave(save); ui.setToggles(save); hooks.onSettings?.(save); break;
-    case 'toggle-vibe': save.vibe = !save.vibe; saveSave(save); ui.setToggles(save); hooks.onSettings?.(save); break;
+    case 'toggle-sound': save.sound = !save.sound; persist(); ui.setToggles(save); hooks.onSettings?.(save); break;
+    case 'toggle-vibe': save.vibe = !save.vibe; persist(); ui.setToggles(save); hooks.onSettings?.(save); break;
     default:
       if (action.startsWith('use:')) {
         // Items only work while the run is going (not during the countdown or a notice).
         const id = action.slice(4);
         if (state === 'playing' && countdown <= 0 && announce === null && useItem(game, id)) {
           save.items[id] = Math.max(0, (save.items[id] ?? 0) - 1);
-          saveSave(save);
+          persist();
         }
         return;
       }
@@ -234,7 +274,7 @@ ui.onAction((action) => {
       const buy = { buy: buyUpgrade, 'item-buy': buyItem, 'skin-buy': buySkin, 'skin-pick': pickSkin }[kind];
       if (kind === 'tab') { shopTab = id; ui.show('shop', { save, tab: shopTab }); }
       else if (buy) {
-        if (buy(save, id)) { saveSave(save); audio.play('recruit'); haptics.buzz('medium'); }
+        if (buy(save, id)) { persist(); audio.play('recruit'); haptics.buzz('medium'); }
         ui.show('shop', { save, tab: shopTab });
       } else hooks.onAction?.(action);
   }
@@ -282,7 +322,7 @@ function afterSteps(events) {
     if (e.type === 'bossSpawn') tally.atBoss = game.soldiers.length;
   }
   const fresh = DEMO ? null : newPickupAhead(game, save.seen);
-  if (fresh) { save.seen.push(fresh); saveSave(save); ui.announce(fresh); announce = 0.7; hooks.onEvents([{ type: 'newPickup' }], game); }
+  if (fresh) { save.seen.push(fresh); persist(); ui.announce(fresh); announce = 0.7; hooks.onEvents([{ type: 'newPickup' }], game); }
   hooks.onEvents(events, game);
   if ((game.phase === 'won' || game.phase === 'lost') && !endTimer) {
     const n = game.level.number;
@@ -305,7 +345,7 @@ function afterSteps(events) {
     if (!testRun()) {
       recordRun(save, { won, stars: won ? stars : 0, coins: earned + missionsDone.reduce((s, m) => s + m.reward, 0), missions: missionsDone.length }, weekKey());
     }
-    saveSave(save);
+    persist();
     shareScore();
     endTimer = game.phase === 'won' ? 1.2 : 1;
   }
@@ -362,8 +402,8 @@ function frame(now) {
 
 newGame();
 setState('menu');
-// Keep this device's place on the boards current (the totals may have grown offline).
-shareScore();
+// Signed in: bring in the cloud save if it is ahead, and keep this device's place on the boards current.
+syncFromCloud().then(shareScore);
 if (DEMO) play();
 requestAnimationFrame(frame);
 

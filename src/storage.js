@@ -16,14 +16,10 @@ function validMissions(m) {
   const clean = (x) => ({ type: x.type, goal: x.goal, reward: x.reward, progress: x.progress, done: !!x.done });
   return { day: m.day, series: m.series, daily: m.daily.map(clean), long: m.long.map(clean) };
 }
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-// Ranking: nickname, random player id and the totals sent to the boards. Saves from before the ranking count the
-// coins they hold as earned.
+// Ranking totals sent to the boards. Saves from before the ranking count the coins they hold as earned.
 const ranking = (data = {}, coins = 0) => {
   const r = data.rank && typeof data.rank === 'object' ? data.rank : null;
   return {
-    playerId: UUID.test(String(data.playerId)) ? data.playerId : null,
-    playerName: typeof data.playerName === 'string' && data.playerName.trim().length >= 2 ? data.playerName.trim().slice(0, 16) : null,
     rank: {
       stars: count(r?.stars), missions: count(r?.missions), coins: r ? count(r.coins) : coins,
       week: typeof r?.week === 'string' ? r.week : '', weekWins: count(r?.weekWins),
@@ -49,7 +45,12 @@ function defaultStorage() {
 export function loadSave(storage = defaultStorage()) {
   let data = null;
   try { data = JSON.parse(storage?.getItem(SAVE_KEY) ?? 'null'); } catch { data = null; }
-  if (!data || typeof data !== 'object') return { ...DEFAULTS, seen: [...DEFAULTS.seen], upgrades: noUpgrades(), ...extras(), ...ranking() };
+  return normalizeSave(data);
+}
+
+// Any stored or downloaded save, repaired into a valid one (defaults for anything missing or nonsense).
+export function normalizeSave(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return { ...DEFAULTS, seen: [...DEFAULTS.seen], upgrades: noUpgrades(), ...extras(), ...ranking(), updatedAt: 0 };
   const level = Number.isFinite(data.level) && data.level >= 1 ? Math.min(MAX_LEVEL, Math.floor(data.level)) : DEFAULTS.level;
   // Saves from before coins existed get a head start for the operations already cleared.
   const coins = !('coins' in data) ? COINS.oldSavePerLevel * (level - 1)
@@ -68,15 +69,26 @@ export function loadSave(storage = defaultStorage()) {
     upgrades,
     ...extras(data),
     ...ranking(data, coins),
+    updatedAt: count(data.updatedAt),
   };
 }
 
-export function saveSave(save, storage = defaultStorage()) {
-  try {
-    storage?.setItem(SAVE_KEY, JSON.stringify({
-      level: save.level, sound: save.sound, vibe: save.vibe, seen: save.seen ?? [...DEFAULTS.seen], coins: save.coins ?? 0, upgrades: save.upgrades ?? noUpgrades(),
-      items: save.items, missions: save.missions, skins: save.skins, skin: save.skin,
-      playerId: save.playerId, playerName: save.playerName, rank: save.rank,
-    }));
-  } catch { /* ignore */ }
+// Of two saves of the same account (this device and the cloud), the one further ahead; on a tie, the newest.
+export function pickSave(a, b) {
+  if (!b) return a;
+  if (!a) return b;
+  if (a.level !== b.level) return a.level > b.level ? a : b;
+  return (b.updatedAt ?? 0) > (a.updatedAt ?? 0) ? b : a;
+}
+
+// The save as it is stored (and uploaded to the account).
+export const saveData = (save) => ({
+  level: save.level, sound: save.sound, vibe: save.vibe, seen: save.seen ?? [...DEFAULTS.seen], coins: save.coins ?? 0, upgrades: save.upgrades ?? noUpgrades(),
+  items: save.items, missions: save.missions, skins: save.skins, skin: save.skin, rank: save.rank, updatedAt: save.updatedAt ?? 0,
+});
+
+// Stores the save, stamped with when (`now`), so two devices of one account can tell which is newer.
+export function saveSave(save, storage = defaultStorage(), now = Date.now()) {
+  save.updatedAt = now;
+  try { storage?.setItem(SAVE_KEY, JSON.stringify(saveData(save))); } catch { /* ignore */ }
 }

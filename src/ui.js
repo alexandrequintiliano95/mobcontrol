@@ -18,7 +18,7 @@ const NEW_PICKUP = {
 
 export function createUi(doc) {
   const $ = (id) => doc.getElementById(id);
-  const screens = { menu: $('screen-menu'), pause: $('screen-pause'), won: $('screen-won'), lost: $('screen-lost'), shop: $('screen-shop'), help: $('screen-help'), rank: $('screen-rank') };
+  const screens = { menu: $('screen-menu'), pause: $('screen-pause'), won: $('screen-won'), lost: $('screen-lost'), shop: $('screen-shop'), help: $('screen-help'), rank: $('screen-rank'), account: $('screen-account') };
   const hud = $('hud');
   const toastEl = $('hud-toast');
   let toastTimer = 0;
@@ -40,11 +40,12 @@ export function createUi(doc) {
     onAction(fn) { handler = fn; },
     show(screen, data = {}) {
       for (const [name, el] of Object.entries(screens)) el.hidden = name !== screen;
-      hud.hidden = screen === 'menu' || screen === 'shop' || screen === 'help' || screen === 'rank';
+      hud.hidden = screen === 'menu' || screen === 'shop' || screen === 'help' || screen === 'rank' || screen === 'account';
       if (screen === 'help') this.help();
       if (screen === 'menu') {
         $('menu-level').textContent = `Operação ${data.level ?? 1}`;
         $('menu-coins').textContent = String(data.coins ?? 0);
+        $('btn-account').textContent = data.user ? `CONTA: ${data.user.toUpperCase()}` : 'CONTA';
       }
       if (screen === 'shop') this.shop(data.save, data.tab);
       if (screen === 'won') $('won-coins').textContent = `+${data.coins ?? 0}`;
@@ -87,8 +88,7 @@ export function createUi(doc) {
     rank({ tab, name, board, message }) {
       for (const b of doc.querySelectorAll('.rank-tabs button')) b.classList.toggle('on', b.dataset.tab === tab);
       $('rank-what').textContent = BOARD_INFO[tab].what;
-      const input = $('rank-input');
-      if (doc.activeElement !== input) input.value = name ?? '';
+      $('rank-login').hidden = !!name;
       const mine = $('rank-mine'), list = $('rank-list');
       const el = (cls, text) => { const e = doc.createElement('div'); e.className = cls; e.textContent = text; return e; };
       const row = (r) => {
@@ -100,7 +100,17 @@ export function createUi(doc) {
       mine.replaceChildren(board.mine && !board.rows.some((r) => r.me) ? row({ ...board.mine, name: `${name} (você)`, me: true }) : el('', ''));
       list.replaceChildren(...(board.rows.length ? board.rows.map(row) : [el('rank-msg', 'Ninguém no ranking ainda. Seja o primeiro!')]));
     },
-    rankName() { return $('rank-input').value; },
+    // Account screen: signed in as `name`, or the sign-in form; `message` shows under it (`good` in green).
+    account({ name, message = '', good = false, busy = false }) {
+      $('acc-out').hidden = !!name;
+      $('acc-in').hidden = !name;
+      $('acc-name').textContent = name ? `Conectado como ${name}` : '';
+      $('acc-msg').textContent = message;
+      $('acc-msg').className = good ? 'acc-msg good' : 'acc-msg';
+      for (const b of doc.querySelectorAll('#screen-account button')) b.disabled = busy;
+      if (name) $('acc-pass').value = '';
+    },
+    accountForm() { return { username: $('acc-user').value, password: $('acc-pass').value }; },
     // How to play: built once from the game tables, starts at the top.
     help() {
       const list = $('help-list');
