@@ -128,7 +128,7 @@ function choose(game, red) {
   return zombie ? clamp(zombie.x) : 0;
 }
 
-// When the shotgun is offered beside another weapon, the bot always takes the other one (long reach is safer).
+// When the shotgun or the sniper is offered beside another weapon, the bot always takes the other one.
 function isShotgunPick(game, b) {
-  return b.reward.kind === 'weapon' && b.reward.weapon === 'shotgun' && game.barrels.some((o) => o !== b && o.alive && o.z === b.z && o.reward.kind === 'weapon');
+  return b.reward.kind === 'weapon' && (b.reward.weapon === 'shotgun' || b.reward.weapon === 'sniper') && game.barrels.some((o) => o !== b && o.alive && o.z === b.z && o.reward.kind === 'weapon');
 }

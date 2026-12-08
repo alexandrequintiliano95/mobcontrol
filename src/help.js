@@ -1,13 +1,13 @@
 // Contents of the "Como jogar" screen. Built from the game tables, so numbers and names never go out of date.
 import {
   WEAPONS, WEAPON_ORDER, ZOMBIES, CARDS, CARD_FROM_LEVEL, MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, ITEMS, UPGRADES,
-  DOG, TANK, SHOTGUN_FROM_LEVEL, KILL_REWARD, PLATOON, BOSS_KINDS, COINS, DAILY_MISSIONS, LONG_MISSIONS,
+  DOG, TANK, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL, KILL_REWARD, PLATOON, BOSS_KINDS, COINS, DAILY_MISSIONS, LONG_MISSIONS,
 } from './config.js';
 
 const WEAPON_TEXT = {
   rifle: 'A arma do começo. Tiro simples e de longe.',
   smg: 'Atira o dobro de rápido que o fuzil, com dano menor.',
-  sniper: 'Tiro forte e lento que atravessa até 4 zumbis.',
+  sniper: `A caçadora: tiro lento, mas que atravessa a horda inteira, vai mais longe que todas e vale ${WEAPONS.sniper.bossBoost}x no chefão. Fraca em barril e portão. Da Operação ${SNIPER_FROM_LEVEL} em diante, nas fases ímpares, aparece ao lado de outra arma: quebrou uma, a outra some.`,
   bazooka: 'Foguete que explode e acerta vários zumbis de uma vez.',
   ak47: 'Rajada pesada que atravessa 2 zumbis. Aparece a partir da Operação 20.',
   minigun: 'Chuva de balas sem parar. Aparece a partir da Operação 25.',

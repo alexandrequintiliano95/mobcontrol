@@ -35,7 +35,8 @@ test('later operations are longer and harder', () => {
 });
 test('weapon pickups never step down a tier along the road', () => {
   for (let n = 1; n <= 40; n++) {
-    const tiers = generateLevel(n).barrels.filter((b) => b.reward.kind === 'weapon' && b.reward.weapon !== 'shotgun').sort((a, b) => a.z - b.z).map((b) => WEAPON_ORDER.indexOf(b.reward.weapon));
+    // The shotgun and the sniper offered beside a weapon (as a choice) are not part of the tier ladder.
+    const tiers = generateLevel(n).barrels.filter((b) => b.reward.kind === 'weapon' && b.reward.weapon !== 'shotgun' && !(b.choice && b.reward.weapon === 'sniper')).sort((a, b) => a.z - b.z).map((b) => WEAPON_ORDER.indexOf(b.reward.weapon));
     for (let i = 1; i < tiers.length; i++) assert.ok(tiers[i] >= tiers[i - 1]);
   }
 });

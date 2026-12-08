@@ -22,6 +22,7 @@ function deepFreeze(table) {
   return Object.freeze(table);
 }
 export const SHOTGUN_FROM_LEVEL = 6;
+export const SNIPER_FROM_LEVEL = 30;
 export const BARREL_RADIUS = 0.75;
 export const GATE_PER_DAMAGE = 1;
 export const GATE_MAX = 30;
@@ -38,7 +39,9 @@ export const KILL_REWARD = 20;
 export const WEAPONS = deepFreeze({
   rifle: { label: 'Fuzil', damage: 1, rate: 3, pierce: 1, splash: 0 },
   smg: { label: 'Metralhadora', damage: 0.75, rate: 6, pierce: 1, splash: 0 },
-  sniper: { label: 'Sniper', damage: 6, rate: 0.9, pierce: 4, splash: 0, range: 27 },
+  // The hunter: slow, but each round goes through the whole horde, reaches furthest and hits the boss `bossBoost` times
+  // as hard. From SNIPER_FROM_LEVEL it is offered beside the first weapon on odd operations (as the shotgun on even ones).
+  sniper: { label: 'Sniper', damage: 6, rate: 0.9, pierce: 99, splash: 0, range: 32, bossBoost: 3 },
   bazooka: { label: 'Bazuca', damage: 7, rate: 1.5, pierce: 1, splash: 1.6, range: 25 },
   ak47: { label: 'AK-47', damage: 1.6, rate: 7, pierce: 2, splash: 0, range: 27 },
   minigun: { label: 'Minigun', damage: 1.2, rate: 14, pierce: 1, splash: 0, range: 25 },

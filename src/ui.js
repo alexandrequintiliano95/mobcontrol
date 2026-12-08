@@ -8,7 +8,7 @@ const ITEM_SHORT = { grenade: 'GRANADA', airstrike: 'AÉREO', medkit: 'KIT' };
 
 const NEW_PICKUP = {
   smg: { name: 'Metralhadora', tip: 'Atira o dobro de rápido' },
-  sniper: { name: 'Sniper', tip: 'Tiro forte que atravessa 4 zumbis' },
+  sniper: { name: 'Sniper', tip: 'Atravessa a horda inteira e é forte contra o chefão' },
   bazooka: { name: 'Bazuca', tip: 'Explode e acerta vários de uma vez' },
   ak47: { name: 'AK-47', tip: 'Rajada pesada que atravessa 2 zumbis' },
   minigun: { name: 'Minigun', tip: 'Chuva de balas sem parar' },

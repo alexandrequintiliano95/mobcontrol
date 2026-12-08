@@ -523,6 +523,7 @@ function fire(game, dt) {
           x: s.x, z, prevZ: z, weapon: game.squad.weapon, damage: dmg, pierce, splash: w.splash, range: w.range ?? BULLET_RANGE, travelled: 0, hitIds: [],
           // Gates rise by the weapon's own damage, so upgrades and bonuses do not change gate tuning.
           gateDamage: (w.damage / pellets) * (w.gateBoost ?? 1),
+          ...(w.bossBoost && { bossBoost: w.bossBoost }),
           ...(pellets > 1 && { slope: Math.tan(a) }),
         });
       }
@@ -590,7 +591,7 @@ function hitTargets(game, b, targets) {
       }
       return true;
     }
-    damage(game, t, b.damage);
+    damage(game, t, t.kind === 'boss' ? b.damage * (b.bossBoost ?? 1) : b.damage);
     b.pierce--;
     if (b.pierce <= 0) return true;
   }

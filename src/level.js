@@ -1,6 +1,6 @@
 // Procedural level ("Operação N") generator. Deterministic per level number.
 import { createRng } from './rng.js';
-import { ROAD_HALF, WEAPONS, WEAPON_ORDER, ZOMBIES, MAX_SOLDIERS, BOSS_KINDS, TANK, SQUAD_SPEED, BOSS_GAP, BOSS, SHOTGUN_FROM_LEVEL,
+import { ROAD_HALF, WEAPONS, WEAPON_ORDER, ZOMBIES, MAX_SOLDIERS, BOSS_KINDS, TANK, SQUAD_SPEED, BOSS_GAP, BOSS, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL,
   MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, CARDS, CARD_FROM_LEVEL, DOG } from './config.js';
 
 // Difficulty knobs, grouped for tuning.
@@ -158,10 +158,12 @@ export function generateLevel(n, attempt = 0) {
       // Never in the middle lane: a big squad must still be able to steer clear of a weapon it does not want.
       const lane = rng.pick(LANES);
       const side = lane === 0 ? -LANE : lane;
-      if (k === 0 && n >= SHOTGUN_FROM_LEVEL && n % 2 === 0) {
-        // Even operations (city ruins): the first weapon comes with a shotgun on the other side, the player picks one.
+      // Even operations: the first weapon comes with a shotgun on the other side; odd ones from SNIPER_FROM_LEVEL, with
+      // a sniper. The player picks one.
+      const twin = n % 2 === 0 ? (n >= SHOTGUN_FROM_LEVEL ? 'shotgun' : null) : (n >= SNIPER_FROM_LEVEL ? 'sniper' : null);
+      if (k === 0 && twin) {
         addBarrel(side, z, hp, reward);
-        addBarrel(-side, z, hp, { kind: 'weapon', weapon: 'shotgun' });
+        addBarrel(-side, z, hp, { kind: 'weapon', weapon: twin });
         level.barrels.at(-1).choice = level.barrels.at(-2).choice = level.barrels.at(-1).id;
       } else addBarrel(side, z, hp, reward);
       if (reward.kind === 'weapon') expWeapon = weapon;
