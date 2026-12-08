@@ -19,7 +19,7 @@ const ZOMBIE_LOOK = {
   bomber: { scale: 0.95, color: new Color(1.7, 0.75, 0.45) },
   fatty: { scale: 1.45, color: new Color(1.1, 0.8, 1.25) },
   mini: { scale: 0.6, color: new Color(1.25, 1.35, 0.9) },
-  dog: { scale: 1.6, color: new Color(1, 1, 1) },
+  dog: { scale: 2.2, color: new Color(1, 1, 1) },
 };
 const WHITE = new Color(1, 1, 1);
 const GLOW = new Color(1.9, 1.7, 0.6);
@@ -42,6 +42,9 @@ export function createActors(scene, skin = 'blue') {
   const zombieBodies = instanced(zombieGeometry({ legs: false }), lambert, CAP.zombies);
   const zombieLegs = instanced(zombieLegGeometry(), lambert, CAP.zombies * 2);
   const dogs = instanced(dogGeometry(), lambert, 8);
+  // Radioactive glow around the dog (a pulsing halo on the ground and a glowing aura), so it is easy to spot.
+  const dogHalo = instanced(new CircleGeometry(1, 20).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: 0xc6ff3b, transparent: true, opacity: 0.5, blending: AdditiveBlending, depthWrite: false }), 8);
+  const dogAura = instanced(new SphereGeometry(1, 12, 8), new MeshBasicMaterial({ color: 0x9dff2e, transparent: true, opacity: 0.18, blending: AdditiveBlending, depthWrite: false }), 8);
   // Radioactive puddles: a glowing green disc that pulses.
   const puddles = instanced(new CircleGeometry(1, 18).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: 0x9dff2e, transparent: true, opacity: 0.55, blending: AdditiveBlending, depthWrite: false }), 80);
   const shields = instanced(new BoxGeometry(0.7, 0.85, 0.08), new MeshLambertMaterial({ color: 0x9fb4c7 }), CAP.zombies);
@@ -69,7 +72,7 @@ export function createActors(scene, skin = 'blue') {
   barBack.renderOrder = barFill.renderOrder = 5;
   soldierBodies.setColorAt(0, WHITE);
   zombieBodies.setColorAt(0, WHITE);
-  const all = [dogs, puddles, soldierBodies, soldierLegs, zombieBodies, zombieLegs, shields, bullets, trails, trailHeads, rockets, smoke, shells, flashes, shadows, barBack, barFill];
+  const all = [dogs, dogHalo, dogAura, puddles, soldierBodies, soldierLegs, zombieBodies, zombieLegs, shields, bullets, trails, trailHeads, rockets, smoke, shells, flashes, shadows, barBack, barFill];
   for (const m of all) scene.add(m);
 
   const d = new Object3D();
@@ -155,15 +158,25 @@ export function createActors(scene, skin = 'blue') {
         d.rotation.set(0, facing, zb.active ? Math.sin(time * 18 + zb.id) * 0.12 : 0);
         d.scale.set(look.scale, look.scale, look.scale);
         d.updateMatrix();
-        dogs.setMatrixAt(dn++, d.matrix);
+        dogs.setMatrixAt(dn, d.matrix);
+        const glow = 1 + Math.sin(time * 9 + zb.id) * 0.18;
+        d.rotation.set(0, 0, 0);
+        d.position.set(zb.x, 0.04, -zb.z);
+        d.scale.set(1.5 * glow, 1, 1.5 * glow);
+        d.updateMatrix();
+        dogHalo.setMatrixAt(dn, d.matrix);
+        d.position.set(zb.x, 0.9, -zb.z);
+        d.scale.set(1.3 * glow, 1 * glow, 1.6 * glow);
+        d.updateMatrix();
+        dogAura.setMatrixAt(dn++, d.matrix);
         sh = putShadow(sh, zb.x, zb.z, 1.3);
         if (camera) d.quaternion.copy(camera.quaternion);
         if (zb.hp < zb.maxHp && b < CAP.bars && camera) {
           d.scale.set(1, 1, 1);
-          d.position.set(zb.x, 1.3, -zb.z);
+          d.position.set(zb.x, 2.3, -zb.z);
           d.updateMatrix();
           barBack.setMatrixAt(b, d.matrix);
-          d.position.set(zb.x - 0.3, 1.3, -zb.z + 0.01);
+          d.position.set(zb.x - 0.3, 2.3, -zb.z + 0.01);
           d.scale.set(Math.max(0, zb.hp / zb.maxHp), 1, 1);
           d.updateMatrix();
           barFill.setMatrixAt(b, d.matrix);
@@ -200,7 +213,7 @@ export function createActors(scene, skin = 'blue') {
     }
     d.rotation.set(0, 0, 0);
     d.scale.set(1, 1, 1);
-    dogs.count = dn;
+    dogs.count = dogHalo.count = dogAura.count = dn;
     let pd = 0;
     for (const p of game.puddles ?? []) {
       if (!p.alive || p.z < minZ || p.z > maxZ || pd >= 80) continue;
