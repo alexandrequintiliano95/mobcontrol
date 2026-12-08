@@ -1,12 +1,14 @@
 // Barrels (with riders or a weapon on top), gates and the boss.
 import { Group, Mesh, MeshLambertMaterial, MeshBasicMaterial, PlaneGeometry, BoxGeometry, SphereGeometry, DoubleSide, AdditiveBlending } from 'three';
-import { ROAD_HALF, BARREL_RADIUS, CARDS, MODIFIERS } from '../config.js';
+import { ROAD_HALF, BARREL_RADIUS, CARDS, MODIFIERS, WEAPONS } from '../config.js';
 import { barrelGeometry, soldierGeometry, weaponGeometry, gateFrameGeometry, bossGeometry, bossArmGeometry } from './geometry.js';
 import { BOSS } from '../config.js';
 import { createLabel } from './labels.js';
 
 const RED = 0xe5484d, BLUE = 0x3b82f6, GRAY = 0x9aa0a6;
 // Card panel colors.
+// Name tag colors of weapon pickups, so each one reads at a glance.
+const WEAPON_TAG = { smg: '#0ea5e9', sniper: '#7c3aed', bazooka: '#4d7c0f', ak47: '#b45309', minigun: '#dc2626', shotgun: '#be185d', tank: '#3f6212' };
 const CARD_COLOR = { fire: 0xff7a1a, pierce: 0x9b5de5, fury: 0xffd23f, shield: 0x22c55e, airstrike: 0x64748b, reinforce: 0x0ea5e9 };
 const visibleZ = (game, z) => z > game.squad.z - 12 && z < game.squad.z + 80;
 
@@ -48,10 +50,15 @@ export function createProps(scene, game) {
       const wid = b.reward.kind === 'tank' ? 'tank' : b.reward.weapon;
       const geo = (shared.weapons[wid] ??= weaponGeometry(wid));
       const weapon = new Mesh(geo, material);
-      weapon.scale.setScalar(1.5);
-      weapon.position.set(0, 1.75, 0);
+      // Big, and shown from the side so the shape of each gun reads (it only sways, never turns edge-on).
+      weapon.scale.setScalar(wid === 'tank' ? 1.8 : 2.8);
+      weapon.position.set(0, 1.95, 0);
       group.add(weapon);
       group.userData.weapon = weapon;
+      const tag = label({ width: 320, height: 96, worldHeight: 0.85 });
+      tag.set(wid === 'tank' ? 'TANQUE' : WEAPONS[wid].label.toUpperCase(), '#ffffff', WEAPON_TAG[wid] ?? 'rgba(20,24,40,0.9)');
+      tag.sprite.position.set(0, 3.2, 0);
+      group.add(tag.sprite);
     }
     group.position.set(b.x, 0, -b.z);
     root.add(group);
@@ -148,7 +155,7 @@ export function createProps(scene, game) {
       b.body.scale.setScalar(1 + b.pulse);
       b.hp.sprite.scale.set(1.5 * (1 + b.pulse * 4), 0.75 * (1 + b.pulse * 4), 1);
       b.hp.set(String(Math.max(1, Math.ceil(o.hp))), b.pulse > 0 ? '#ffe066' : '#ffffff');
-      if (b.group.userData.weapon) b.group.userData.weapon.rotation.y = time * 2;
+      if (b.group.userData.weapon) b.group.userData.weapon.rotation.y = Math.PI / 2 + Math.sin(time * 1.8 + o.id) * 0.45;
     }
     for (const gt of gates) {
       const o = gt.ref;
