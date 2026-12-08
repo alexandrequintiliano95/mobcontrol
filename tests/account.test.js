@@ -47,3 +47,15 @@ test('the cloud save belongs to the session; logging out ends the session', asyn
   await logOut(token, r);
   assert.equal((await getSave(token, r)).status, 401);
 });
+test('the reset tool gives an account a new password that works', async () => {
+  const { resetCommands } = await import('../tools/reset-password.mjs');
+  const r = fakeRedis();
+  await signUp({ username: 'Ana', password: 'esqueci1' }, r);
+  for (let i = 0; i < LOGIN.maxFails; i++) await logIn({ username: 'ana', password: 'chute999' }, r);
+  const cmds = await resetCommands('Ana', 'novasenha');
+  assert.equal(cmds[0], 'HEXISTS account:ana id');
+  for (const c of cmds.slice(1)) await r([c.split(' ')]);
+  assert.equal((await logIn({ username: 'Ana', password: 'novasenha' }, r)).status, 200);
+  assert.equal((await logIn({ username: 'Ana', password: 'esqueci1' }, r)).status, 401);
+  await assert.rejects(resetCommands('Ana', '123'));
+});

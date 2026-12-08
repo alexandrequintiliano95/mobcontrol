@@ -23,6 +23,12 @@ async function newSession(user, redis) {
   return token;
 }
 
+// Fields to store for a new password (used by sign-up and by tools/reset-password.mjs).
+export async function passwordFields(password) {
+  const salt = randomBytes(16).toString('hex');
+  return { salt, hash: (await hashOf(password, salt, 32)).toString('hex') };
+}
+
 export async function signUp({ username, password } = {}, redis) {
   const name = cleanUsername(username);
   if (!name) return { status: 400, ok: false, error: 'Usuário precisa de 3 a 16 letras ou números (pode usar _ . -), sem espaço.' };
@@ -30,8 +36,7 @@ export async function signUp({ username, password } = {}, redis) {
   const id = randomUUID();
   const [claimed] = await redis([['HSETNX', keyOf(name), 'id', id]]);
   if (!claimed) return { status: 409, ok: false, error: 'Esse usuário já existe. Escolha outro.' };
-  const salt = randomBytes(16).toString('hex');
-  const hash = (await hashOf(password, salt, 32)).toString('hex');
+  const { salt, hash } = await passwordFields(password);
   await redis([['HSET', keyOf(name), 'name', name, 'salt', salt, 'hash', hash]]);
   const user = { id, name };
   return { status: 200, ok: true, user, token: await newSession(user, redis) };
