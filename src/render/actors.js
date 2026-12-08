@@ -238,10 +238,12 @@ export function createActors(scene, skin = 'blue', night = false) {
     let n = 0, sn = 0, tn = 0, rn = 0;
     const rocketCount = game.bullets.reduce((c, bl) => c + (bl.weapon === 'bazooka' ? 1 : 0), 0);
     const puffChance = rocketCount ? Math.min(0.5, 5 / rocketCount) : 0;
-    // Newest bullets first: with a big squad there are more bullets than the cap, and the ones that must show are
-    // those leaving the guns (the oldest are far ahead, about to vanish).
+    // A big squad fires more bullets than the cap: draw an even share of them (every `stride`-th), so the streams
+    // still start at the guns and reach all the way out.
+    const stride = Math.max(1, Math.ceil(game.bullets.length / CAP.bullets));
     for (let i = game.bullets.length - 1; i >= 0; i--) {
       const bl = game.bullets[i];
+      if (stride > 1 && i % stride !== 0 && !bl.tank && bl.weapon !== 'bazooka' && bl.weapon !== 'sniper') continue;
       if (bl.weapon === 'sniper') {
         if (tn >= CAP.trails) continue;
         d.position.set(bl.x, 0.62, -bl.z);
