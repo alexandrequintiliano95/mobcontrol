@@ -89,9 +89,9 @@ test('a run counts toward the missions and pays each one once', () => {
   assert.equal(s.missions.long[0].progress, 1);
   const done = applyRun(s, run({ kills: 250 }), DAY);
   assert.deepEqual(done.map((m) => m.type), ['kills']);
-  assert.equal(s.coins, MISSION_TYPES.kills.daily[1]);
+  assert.equal(s.coins, done[0].paid);
   assert.deepEqual(applyRun(s, run({ kills: 900 }), DAY).map((m) => m.type), []);
-  assert.equal(s.coins, MISSION_TYPES.kills.daily[1]);
+  assert.equal(s.coins, done[0].paid);
 });
 test('when every challenge is done, a new harder series takes their place', () => {
   const s = fresh(); refreshMissions(s, DAY);
@@ -138,4 +138,28 @@ test('the ranking totals add up runs; weekly wins start over in a new week', asy
   assert.deepEqual(s.rank, { stars: 5, missions: 2, coins: 180, week: '2026-W51', weekWins: 1 });
   assert.deepEqual(rankingScore(s, '2026-W51'), { level: 30, stars: 5, missions: 2, coins: 180, week: '2026-W51', weekWins: 1 });
   assert.equal(rankingScore(s, '2026-W52').weekWins, 0);
+});
+
+test('Recrutas and Arsenal can only be bought from operation 20', () => {
+  for (const id of ['squad', 'arsenal']) {
+    assert.equal(UPGRADES[id].from, 20, id);
+    const early = { ...fresh(1e6), level: 19 };
+    assert.equal(buyUpgrade(early, id), false, `${id} before 20`);
+    assert.equal(early.coins, 1e6);
+    assert.equal(buyUpgrade({ ...fresh(1e6), level: 20 }, id), true, `${id} at 20`);
+  }
+  assert.equal(buyUpgrade({ ...fresh(1e6), level: 1 }, 'damage'), true, 'the others are open from the start');
+});
+test('missions pay little at the start and their full reward from about operation 100', async () => {
+  const { missionPay } = await import('../src/progress.js');
+  assert.ok(missionPay(100, 1) <= 25, `${missionPay(100, 1)}`);
+  assert.ok(missionPay(100, 50) > missionPay(100, 5));
+  assert.equal(missionPay(100, 100), 100);
+  assert.equal(missionPay(100, 300), 100);
+  const s = { ...fresh(), level: 5 };
+  refreshMissions(s, DAY);
+  s.missions.daily = [newMission('kills', 'daily')]; s.missions.long = [newMission('wins', 'long', 1)];
+  const [done] = applyRun(s, run({ kills: 1000 }), DAY);
+  assert.equal(done.paid, missionPay(MISSION_TYPES.kills.daily[1], 5));
+  assert.equal(s.coins, done.paid);
 });

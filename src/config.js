@@ -89,13 +89,14 @@ export const BOSS_LATE = deepFreeze({ fromLevel: 50, speed: 4, chargerSpeed: 6, 
 export const BOSS_HIGH = deepFreeze({ fromLevel: 60, punch: 2 });
 
 // Permanent upgrades bought with coins in the barracks. Level L costs cost * growth^L; each level adds `step`.
+// `from`: the operation it can be bought from (Recrutas and Arsenal would make the first operations too easy).
 export const UPGRADES = deepFreeze({
   damage: { label: 'Dano', tip: '+5% de dano por nível', max: 10, cost: 60, growth: 1.35, step: 0.05 },
   rate: { label: 'Cadência', tip: '+3% de tiros por nível', max: 10, cost: 60, growth: 1.35, step: 0.03 },
-  squad: { label: 'Recrutas', tip: '+1 soldado no começo', max: 3, cost: 150, growth: 2, step: 1 },
+  squad: { label: 'Recrutas', tip: '+1 soldado no começo', max: 3, cost: 150, growth: 2, step: 1, from: 20 },
   tank: { label: 'Blindagem', tip: '+10% de vida do tanque', max: 5, cost: 100, growth: 1.5, step: 0.1 },
   // Upgrades that change how a run plays, not just numbers.
-  arsenal: { label: 'Arsenal', tip: 'Começa a fase com Metralhadora em vez de Fuzil', max: 1, cost: 3000, growth: 1, step: 1 },
+  arsenal: { label: 'Arsenal', tip: 'Começa a fase com Metralhadora em vez de Fuzil', max: 1, cost: 3000, growth: 1, step: 1, from: 20 },
   cardTime: { label: 'Cartas duradouras', tip: '+20% de duração dos bônus das cartas', max: 5, cost: 600, growth: 1.5, step: 0.2 },
   cardChoice: { label: 'Mais opções', tip: 'Cartas com 3 opções desde a Operação 8', max: 1, cost: 4000, growth: 1, step: 1 },
   rareCard: { label: 'Carta rara', tip: '+10% de chance de aparecer a carta Elite (+50% de soldados)', max: 3, cost: 1500, growth: 1.6, step: 0.1 },

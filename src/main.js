@@ -354,7 +354,7 @@ function afterSteps(events) {
       atBoss: tally.atBoss, modifiers: game.level.modifiers?.length ?? 0,
     }, today());
     if (!testRun()) {
-      recordRun(save, { won, stars: won ? stars : 0, coins: earned + missionsDone.reduce((s, m) => s + m.reward, 0), missions: missionsDone.length }, weekKey());
+      recordRun(save, { won, stars: won ? stars : 0, coins: earned + missionsDone.reduce((s, m) => s + m.paid, 0), missions: missionsDone.length }, weekKey());
     }
     persist();
     shareScore();

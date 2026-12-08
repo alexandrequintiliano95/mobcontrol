@@ -22,9 +22,12 @@ export function upgradeCost(id, level) {
   return Math.round((u.cost * u.growth ** level) / 5) * 5;
 }
 
+// Upgrades with a `from` are locked until the player reaches that operation.
+export const upgradeLocked = (save, id) => (UPGRADES[id]?.from ?? 0) > (save.level ?? 1);
+
 export function buyUpgrade(save, id) {
   const cost = upgradeCost(id, save.upgrades?.[id] ?? 0);
-  if (cost === null || save.coins < cost) return false;
+  if (cost === null || upgradeLocked(save, id) || save.coins < cost) return false;
   save.coins -= cost;
   save.upgrades[id] = (save.upgrades[id] ?? 0) + 1;
   return true;
@@ -86,6 +89,10 @@ const MEASURE = {
   modWins: (r) => (r.won && r.modifiers >= 2 ? 1 : 0),
 };
 
+// What a mission pays at operation `level`: 15% of its reward at the start, growing to all of it at operation 100
+// (wins pay little early on, so missions must too, or the first operations get flooded with coins).
+export const missionPay = (reward, level) => Math.max(5, Math.round((reward * Math.min(1, 0.15 + (0.85 * (Math.max(1, level) - 1)) / 99)) / 5) * 5);
+
 export const missionText = (m) => {
   const t = MISSION_TYPES[m.type];
   return m.goal === 1 ? t.one : t.many.replace('{n}', m.goal.toLocaleString('pt-BR'));
@@ -126,8 +133,9 @@ export function applyRun(save, r, day) {
     if (x.progress < x.goal) continue;
     x.progress = x.goal;
     x.done = true;
-    save.coins += x.reward;
-    done.push({ ...x });
+    const paid = missionPay(x.reward, save.level ?? 1);
+    save.coins += paid;
+    done.push({ ...x, paid });
   }
   refreshMissions(save, day);
   return done;

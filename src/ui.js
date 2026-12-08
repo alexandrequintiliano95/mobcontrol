@@ -1,6 +1,6 @@
 // DOM interface: HUD, menus and toasts. Buttons carry data-action attributes.
 import { WEAPONS, UPGRADES, MODIFIERS, CARDS, COINS, ITEMS, SKINS } from './config.js';
-import { upgradeCost, missionText } from './progress.js';
+import { upgradeCost, missionText, missionPay, upgradeLocked } from './progress.js';
 import { helpSections } from './help.js';
 import { BOARD_INFO } from './ranking.js';
 
@@ -53,7 +53,7 @@ export function createUi(doc) {
       if (screen === 'won' || screen === 'lost') {
         $(`${screen}-missions`).replaceChildren(...(data.missions ?? []).map((id) => {
           const el = doc.createElement('div');
-          el.textContent = `MISSÃO: ${missionText(id).toUpperCase()} +${id.reward}`;
+          el.textContent = `MISSÃO: ${missionText(id).toUpperCase()} +${id.paid}`;
           return el;
         }));
       }
@@ -158,6 +158,7 @@ export function createUi(doc) {
           const level = save.upgrades?.[id] ?? 0, cost = upgradeCost(id, level);
           const pips = el('div', 'shop-pips');
           for (let i = 0; i < u.max; i++) pips.append(el('span', i < level ? 'on' : ''));
+          if (cost !== null && upgradeLocked(save, id)) return row(`${u.label} ${level}/${u.max}`, `${u.tip}. Libera na Operação ${u.from}.`, pips, button(`buy:${id}`, `OP. ${u.from}`, true));
           return row(`${u.label} ${level}/${u.max}`, u.tip, pips, button(`buy:${id}`, cost === null ? 'MÁXIMO' : String(cost), cost === null || coins < cost));
         });
       } else if (tab === 'items') {
@@ -182,7 +183,7 @@ export function createUi(doc) {
           fill.style.width = `${Math.min(100, (100 * m.progress) / m.goal)}%`;
           bar.append(fill);
           const tip = m.done ? 'Feita' : `${Math.min(m.goal, m.progress).toLocaleString('pt-BR')}/${m.goal.toLocaleString('pt-BR')}`;
-          return row(missionText(m), tip, m.done ? null : bar, el('div', m.done ? 'shop-reward got' : 'shop-reward', m.done ? 'FEITA' : `+${m.reward}`), m.done ? 'done' : '');
+          return row(missionText(m), tip, m.done ? null : bar, el('div', m.done ? 'shop-reward got' : 'shop-reward', m.done ? 'FEITA' : `+${missionPay(m.reward, save.level ?? 1)}`), m.done ? 'done' : '');
         };
         rows = [
           head('DIÁRIAS (novas amanhã)'), ...ms.daily.map(mission),

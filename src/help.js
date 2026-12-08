@@ -66,9 +66,9 @@ export function helpSections() {
     ] },
     { id: 'barracks', title: 'Quartel', entries: [
       { name: 'Moedas', text: 'Toda vitória paga moedas (mais com 3 estrelas e com modificadores). Derrota paga um pouco, pelo caminho feito.' },
-      ...Object.values(UPGRADES).map((u) => ({ name: u.label, text: u.tip })),
+      ...Object.values(UPGRADES).map((u) => ({ name: u.label, text: u.from ? `${u.tip}. Libera na Operação ${u.from}.` : u.tip })),
       { name: 'Visual', text: 'Uniformes novos para o esquadrão. Só muda a aparência.' },
-      { name: 'Missões', text: `Todo dia aparecem ${DAILY_MISSIONS} missões diárias novas. Os ${LONG_MISSIONS} desafios são mais difíceis e pagam bem mais; ficam até serem feitos, e quando acabam todos vem uma série nova, mais difícil. Veja na aba Missões do Quartel.` },
+      { name: 'Missões', text: `Todo dia aparecem ${DAILY_MISSIONS} missões diárias novas. O prêmio cresce com a sua operação: pequeno no começo, cheio a partir da 100. Os ${LONG_MISSIONS} desafios são mais difíceis e pagam bem mais; ficam até serem feitos, e quando acabam todos vem uma série nova, mais difícil. Veja na aba Missões do Quartel.` },
     ] },
   ];
 }
