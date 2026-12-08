@@ -82,10 +82,10 @@ export const UPGRADES = deepFreeze({
   squad: { label: 'Recrutas', tip: '+1 soldado no começo', max: 3, cost: 150, growth: 2, step: 1 },
   tank: { label: 'Blindagem', tip: '+10% de vida do tanque', max: 5, cost: 100, growth: 1.5, step: 0.1 },
   // Upgrades that change how a run plays, not just numbers.
-  arsenal: { label: 'Arsenal', tip: 'Começa a fase com Metralhadora em vez de Fuzil', max: 1, cost: 1500, growth: 1, step: 1 },
-  cardTime: { label: 'Cartas duradouras', tip: '+20% de duração dos bônus das cartas', max: 5, cost: 300, growth: 1.5, step: 0.2 },
-  cardChoice: { label: 'Mais opções', tip: 'Cartas com 3 opções desde a Operação 8', max: 1, cost: 2000, growth: 1, step: 1 },
-  rareCard: { label: 'Carta rara', tip: '+10% de chance de aparecer a carta Elite (+50% de soldados)', max: 3, cost: 800, growth: 1.6, step: 0.1 },
+  arsenal: { label: 'Arsenal', tip: 'Começa a fase com Metralhadora em vez de Fuzil', max: 1, cost: 3000, growth: 1, step: 1 },
+  cardTime: { label: 'Cartas duradouras', tip: '+20% de duração dos bônus das cartas', max: 5, cost: 600, growth: 1.5, step: 0.2 },
+  cardChoice: { label: 'Mais opções', tip: 'Cartas com 3 opções desde a Operação 8', max: 1, cost: 4000, growth: 1, step: 1 },
+  rareCard: { label: 'Carta rara', tip: '+10% de chance de aparecer a carta Elite (+50% de soldados)', max: 3, cost: 1500, growth: 1.6, step: 0.1 },
 });
 // Barrels, zombies and the boss get (damage x rate upgrades) ^ UPGRADE_TOUGHNESS tougher: upgrades still pay off, only less.
 export const UPGRADE_TOUGHNESS = 0.9;
@@ -141,9 +141,9 @@ export const MISSIONS = deepFreeze({
 // Squad looks bought in the barracks (pure decoration).
 export const SKINS = deepFreeze({
   blue: { label: 'Azul', cost: 0, uniform: 0x2f6fde, pants: 0x23407a, helmet: 0x1d3f7a, pack: 0x274f9e },
-  camo: { label: 'Camuflado', cost: 500, uniform: 0x5b6b34, pants: 0x3f4a24, helmet: 0x4a5a2a, pack: 0x6b5a34 },
-  desert: { label: 'Deserto', cost: 500, uniform: 0xc8a46a, pants: 0x9c7c4a, helmet: 0xb08d55, pack: 0x8a6d40 },
-  black: { label: 'Forças especiais', cost: 800, uniform: 0x2a2d33, pants: 0x1b1d21, helmet: 0x15171b, pack: 0x33373f },
-  red: { label: 'Vermelho', cost: 800, uniform: 0xc0392b, pants: 0x7a2018, helmet: 0x8e2a20, pack: 0x9c2f24 },
-  gold: { label: 'Dourado', cost: 3000, uniform: 0xe0b23a, pants: 0x9c7a1f, helmet: 0xf2c94c, pack: 0xb8901f },
+  camo: { label: 'Camuflado', cost: 1000, uniform: 0x5b6b34, pants: 0x3f4a24, helmet: 0x4a5a2a, pack: 0x6b5a34 },
+  desert: { label: 'Deserto', cost: 1000, uniform: 0xc8a46a, pants: 0x9c7c4a, helmet: 0xb08d55, pack: 0x8a6d40 },
+  black: { label: 'Forças especiais', cost: 1600, uniform: 0x2a2d33, pants: 0x1b1d21, helmet: 0x15171b, pack: 0x33373f },
+  red: { label: 'Vermelho', cost: 1600, uniform: 0xc0392b, pants: 0x7a2018, helmet: 0x8e2a20, pack: 0x9c2f24 },
+  gold: { label: 'Dourado', cost: 6000, uniform: 0xe0b23a, pants: 0x9c7a1f, helmet: 0xf2c94c, pack: 0xb8901f },
 });
