@@ -99,7 +99,7 @@ export const COINS = deepFreeze({ base: 10, perLevel: 0.4, stars: [0, 1, 1.5, 2]
 export const MODIFIER_FROM_LEVEL = 30;
 export const MODIFIER_TWO_FROM = 80;
 export const MODIFIERS = deepFreeze({
-  night: { label: 'Noite', tip: 'Escuro e neblina: o cenário some ao longe, mas os zumbis brilham em neon' },
+  night: { label: 'Noite', tip: 'Escuro e neblina: os zumbis brilham em neon, mas somem ao longe' },
   doubleHorde: { label: 'Horda dupla', tip: 'Hordas com o dobro de zumbis, barris com o dobro de soldados', horde: 2, soldiers: 2 },
   runners: { label: 'Corredores', tip: 'Todos os zumbis comuns correm, mas as hordas são menores', horde: 0.6 },
   bombers: { label: 'Explosivos', tip: 'Zumbis-bomba em toda horda', share: 0.1 },
