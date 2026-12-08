@@ -396,7 +396,9 @@ function runDog(game, zb, dt) {
     zb.vx = dir * DOG.sideSpeed * game.rng.range(0.6, 1.2);
   }
   zb.x = clamp(zb.x + zb.vx * dt, -edge, edge);
-  zb.peeIn = (zb.peeIn ?? DOG.peeEvery * 0.5) - dt;
+  // Out of the guns' reach it just runs; within it, the first puddle comes a little later.
+  if (zb.z - game.squad.z > DOG.peeFrom) return;
+  zb.peeIn = (zb.peeIn ?? DOG.peeEvery) - dt;
   if (zb.peeIn <= 0) {
     zb.peeIn = DOG.peeEvery;
     game.puddles.push({ id: game.nextId++, x: zb.x, z: zb.z, r: DOG.puddleRadius, alive: true, bornAt: game.time });
@@ -640,7 +642,7 @@ function countKill(game) {
 
 function killZombie(game, zb, { blast = true } = {}) {
   zb.alive = false;
-  game.events.push({ type: 'zombieKilled', id: zb.id, kind: zb.kind, x: zb.x, z: zb.z });
+  game.events.push({ type: 'zombieKilled', id: zb.id, kind: zb.kind, x: zb.x, z: zb.z, ...(zb.rush && { rush: true }) });
   const spec = ZOMBIES[zb.kind];
   if (spec.blast && blast) explode(game, zb);
   if (spec.splits) {

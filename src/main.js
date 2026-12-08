@@ -339,7 +339,8 @@ function afterSteps(events) {
     if (e.type === 'card') tally.cards++;
     if (e.type === 'puddleBurn' && e.killed > 0) tally.puddleSteps++;
     if (e.type === 'pee') tally.peed.add(e.id);
-    if (e.type === 'zombieKilled' && e.kind === 'dog') { tally.dogKills++; if (!tally.peed.has(e.id)) tally.cleanDogKills++; }
+    // The boss's dogs never pee, so only road dogs count for "before it pees".
+    if (e.type === 'zombieKilled' && e.kind === 'dog') { tally.dogKills++; if (!e.rush && !tally.peed.has(e.id)) tally.cleanDogKills++; }
     if (e.type === 'soldierKilled' && e.cause === 'boss') tally.bossLosses++;
     if (e.type === 'bossSpawn') tally.atBoss = game.soldiers.length;
   }

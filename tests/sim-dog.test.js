@@ -32,7 +32,7 @@ test('the dog zigzags across the road', () => {
 });
 test('the dog leaves radioactive puddles where it runs', () => {
   const g = createGame(emptyLevel({ zombies: [dog(40)] }));
-  run(g, 3, { targetX: -5 });
+  run(g, 4.5, { targetX: -5 });
   assert.ok(g.puddles.length >= 2, `${g.puddles.length}`);
   assert.ok(eventsOf(g, 'pee').length >= 2);
   const p = g.puddles[0], at = [p.x, p.z];
@@ -115,4 +115,23 @@ test('a boss dog has the plain dog hp, not more for a big squad', () => {
   addSoldiers(g, 199); run(g, DOG.bossEvery + 0.2);
   const dog = g.zombies.find((z) => z.kind === 'dog');
   assert.ok(dog.maxHp <= 12 * g.toughness + 1e-9, `${dog.maxHp}`);
+});
+test('the dog only starts peeing once it is within reach of the guns, and waits a moment first', () => {
+  const g = createGame(emptyLevel({ zombies: [dog(60)] }));
+  let firstPeeGap = null, reached = null;
+  for (let i = 0; i < 60 * 8; i++) {
+    run(g, 1 / 60, { targetX: -5 });
+    const d = g.zombies[0], gap = d.z - g.squad.z;
+    if (reached === null && d.active && gap <= DOG.peeFrom) reached = g.time;
+    if (firstPeeGap === null && eventsOf(g, 'pee').length) firstPeeGap = { gap, after: g.time - reached };
+  }
+  assert.ok(DOG.peeFrom <= 26, 'inside the reach of every gun but the shotgun');
+  assert.ok(firstPeeGap && firstPeeGap.gap <= DOG.peeFrom, JSON.stringify(firstPeeGap));
+  assert.ok(firstPeeGap.after >= DOG.peeEvery * 0.9, JSON.stringify(firstPeeGap));
+});
+test('the kill event tells whether the dog was one the boss sent', () => {
+  const g = createGame(emptyLevel({ length: 1, boss: { hp: 1e9, kind: 'brute', dogs: 1, dogHp: 1 } }));
+  addSoldiers(g, 49); run(g, DOG.bossEvery + 2);
+  const kill = eventsOf(g, 'zombieKilled').find((e) => e.kind === 'dog');
+  assert.equal(kill.rush, true);
 });

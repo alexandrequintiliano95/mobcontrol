@@ -74,6 +74,9 @@ export const ZOMBIES = deepFreeze({
 // is `enterDist` away, then runs in zigzagging (`sideSpeed`, turning every `turnEvery` seconds) and leaves a puddle
 // every `peeEvery` seconds. Stepping on a puddle costs `puddleKills` soldiers (all of them, if fewer) and uses it up.
 export const DOG = deepFreeze({ fromLevel: 12, chance: 0.5, twoFrom: 60, enterDist: 42, sideSpeed: 5, turnEvery: [0.3, 0.9], peeEvery: 1.2, puddleRadius: 0.8, puddleLife: 60, puddleKills: 30,
+  // It only starts peeing once it is `peeFrom` from the squad (inside the guns' reach), the first time `peeEvery` later,
+  // so a quick shot can stop it before the first puddle.
+  peeFrom: 26,
   // Some bosses (from `bossFrom`, `bossChance` of them) let 2 to `bossMax` dogs loose during the fight, one every `bossEvery` s.
   bossFrom: 20, bossChance: 0.4, bossMax: 3, bossEvery: 5 });
 // What a boss sends at the squad (the summoner's zombies and the boss dogs): they come out `ahead` of the boss and
