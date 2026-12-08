@@ -39,7 +39,8 @@ const NEON = [new Color(2, 1.9, 0.25), new Color(2.2, 1.1, 0.15), new Color(1.3,
 
 export function createActors(scene, skin = 'blue', night = false) {
   const lambert = new MeshLambertMaterial({ vertexColors: true });
-  const zombieMat = night ? new MeshBasicMaterial({ vertexColors: true }) : lambert;
+  // The neon zombies shine through the night fog (the road and scenery fade, they do not).
+  const zombieMat = night ? new MeshBasicMaterial({ vertexColors: true, fog: false }) : lambert;
   const look = SKINS[skin] ?? SKINS.blue;
   const soldierBodies = instanced(soldierGeometry({ legs: false, look }), lambert, CAP.soldiers);
   const soldierLegs = instanced(legGeometry(look.pants), lambert, CAP.soldiers * 2);
