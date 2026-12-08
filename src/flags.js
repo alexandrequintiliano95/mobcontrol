@@ -5,6 +5,8 @@ export function readFlags(loc = location) {
   const params = new URLSearchParams(local ? loc.search : '');
   const level = Math.floor(Number(params.get('level')));
   return {
+    // This computer (npm run serve): there is no account server here, so the game opens without a login.
+    local,
     debug: params.has('debug'),
     demo: params.has('demo'),
     level: params.has('level') ? level || 1 : null,

@@ -120,12 +120,15 @@ let earned = 0, stars = 1; // coins and stars of the run that just ended
 let missionsDone = []; // missions the run that just ended completed
 let shopTab = 'upgrades';
 let helpFrom = 'menu';
+let gate = false; // the login screen is the required one (no way back to the menu without logging in)
 let rankTab = 'level';
 let rankAsked = 0; // which board request is the latest (older answers are ignored)
 // Online ranking: a random id per device (made the first time it is needed) and the nickname the player chose.
 // Account: the session on this device (null when signed out). With one, the save also lives in the cloud.
 let auth = loadAuth();
 const userName = () => auth?.user.name ?? null;
+// A login is required to play (except on the development computer, which has no account server, and in the demo).
+const mustLogIn = () => !auth && !flags.local && !DEMO;
 const shareScore = () => { if (auth && !testRun()) sendScore({ ...rankingScore(save, weekKey()), token: auth.token }); };
 
 // Saves on this device and, signed in, sends the save to the account a moment later (several changes, one upload).
@@ -166,6 +169,8 @@ async function accountAction(kind) {
   await syncFromCloud();
   shareScore();
   ui.account({ name: userName(), good: true, message: kind === 'signup' ? 'Conta criada! Seu progresso agora fica salvo na nuvem.' : 'Bem-vindo de volta!' });
+  // Coming from the required login: straight on to the menu.
+  if (gate) { gate = false; setState('menu'); }
 }
 
 async function showRank(tab = rankTab) {
@@ -213,10 +218,11 @@ function newGame() {
 }
 
 function setState(next) {
+  if (next === 'menu' && mustLogIn()) next = 'account';
   state = next;
   if (next === 'menu') ui.show('menu', { level: levelNumber, coins: save.coins, user: userName() });
   else if (next === 'shop') { refreshMissions(save, today()); persist(); ui.show('shop', { save, tab: shopTab }); }
-  else if (next === 'account') { ui.show('account'); ui.account({ name: userName() }); }
+  else if (next === 'account') { gate = mustLogIn(); ui.show('account'); ui.account({ name: userName(), gate }); }
   else if (next === 'help') ui.show('help');
   else if (next === 'rank') showRank();
   else if (next === 'playing') ui.show(null);
@@ -254,7 +260,12 @@ ui.onAction((action) => {
     case 'account': setState('account'); break;
     case 'acc-login': accountAction('login'); break;
     case 'acc-signup': accountAction('signup'); break;
-    case 'acc-logout': if (auth) logOut(auth.token); auth = null; saveAuth(null); ui.account({ name: null, good: true, message: 'Você saiu. O progresso continua neste aparelho.' }); break;
+    case 'acc-logout':
+      if (auth) logOut(auth.token);
+      auth = null; saveAuth(null);
+      gate = mustLogIn();
+      ui.account({ name: null, gate, good: true, message: 'Você saiu. O progresso continua neste aparelho.' });
+      break;
     case 'start-op': if (briefing) { briefing = false; ui.showModCard(false); } break;
     case 'help-back': if (helpFrom === 'paused') setState('paused'); else setState('menu'); break;
     case 'toggle-sound': save.sound = !save.sound; persist(); ui.setToggles(save); hooks.onSettings?.(save); break;

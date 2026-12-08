@@ -101,7 +101,10 @@ export function createUi(doc) {
       list.replaceChildren(...(board.rows.length ? board.rows.map(row) : [el('rank-msg', 'Ninguém no ranking ainda. Seja o primeiro!')]));
     },
     // Account screen: signed in as `name`, or the sign-in form; `message` shows under it (`good` in green).
-    account({ name, message = '', good = false, busy = false }) {
+    account({ name, message = '', good = false, busy = false, gate = false }) {
+      // Required login: no way back, and a word on why.
+      $('acc-back').hidden = gate;
+      $('acc-why').textContent = gate ? 'Para jogar, crie uma conta ou entre com a sua.' : '';
       $('acc-out').hidden = !!name;
       $('acc-in').hidden = !name;
       $('acc-name').textContent = name ? `Conectado como ${name}` : '';
