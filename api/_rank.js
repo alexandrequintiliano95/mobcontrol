@@ -57,9 +57,21 @@ export async function readBoard(board, me, redis, now = new Date()) {
   return { status: 200, ok: true, rows, mine };
 }
 
-// Redis over Upstash's REST API (the Vercel integration sets KV_REST_API_URL/TOKEN or UPSTASH_REDIS_REST_URL/TOKEN).
+// Redis over Upstash's REST API. The Vercel integration names the variables after the prefix chosen when connecting
+// (KV_REST_API_URL/TOKEN, STORAGE_KV_REST_API_URL/TOKEN, ...) or UPSTASH_REDIS_REST_URL/TOKEN: any of them works.
+export function findRedisEnv(env) {
+  const names = Object.keys(env).sort((a, b) => a.length - b.length);
+  for (const [urlEnd, tokenEnd] of [['KV_REST_API_URL', 'KV_REST_API_TOKEN'], ['REDIS_REST_URL', 'REDIS_REST_TOKEN']]) {
+    for (const u of names.filter((n) => n.endsWith(urlEnd) && env[n])) {
+      const token = env[u.slice(0, -urlEnd.length) + tokenEnd];
+      if (token) return { url: env[u], token };
+    }
+  }
+  return null;
+}
+
 export function redisFromEnv(env = process.env, fetchFn = fetch) {
-  const url = env.KV_REST_API_URL ?? env.UPSTASH_REDIS_REST_URL, token = env.KV_REST_API_TOKEN ?? env.UPSTASH_REDIS_REST_TOKEN;
+  const { url, token } = findRedisEnv(env) ?? {};
   if (!url || !token) return null;
   return async (cmds) => {
     const res = await fetchFn(`${url}/pipeline`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(cmds) });

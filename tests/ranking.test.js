@@ -61,3 +61,10 @@ test('the weekly board starts over every week', () => {
   assert.notEqual(weekKey(new Date(2026, 11, 13)), weekKey(new Date(2026, 11, 14)));
   assert.equal(weekKey(new Date(2026, 0, 1)), '2026-W01');
 });
+test('the database keys are found whatever prefix the Vercel integration used', async () => {
+  const { findRedisEnv } = await import('../api/_rank.js');
+  assert.deepEqual(findRedisEnv({ KV_REST_API_URL: 'u', KV_REST_API_TOKEN: 't' }), { url: 'u', token: 't' });
+  assert.deepEqual(findRedisEnv({ STORAGE_KV_REST_API_URL: 'u2', STORAGE_KV_REST_API_TOKEN: 't2', STORAGE_URL: 'redis://x' }), { url: 'u2', token: 't2' });
+  assert.deepEqual(findRedisEnv({ UPSTASH_REDIS_REST_URL: 'u3', UPSTASH_REDIS_REST_TOKEN: 't3' }), { url: 'u3', token: 't3' });
+  assert.equal(findRedisEnv({ REDIS_URL: 'redis://x' }), null);
+});
