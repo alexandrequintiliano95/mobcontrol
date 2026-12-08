@@ -45,7 +45,7 @@ export function createUi(doc) {
       if (screen === 'menu') {
         $('menu-level').textContent = `Operação ${data.level ?? 1}`;
         $('menu-coins').textContent = String(data.coins ?? 0);
-        $('btn-account').textContent = data.user ? `CONTA: ${data.user.toUpperCase()}` : 'CONTA';
+        $('btn-account').textContent = data.user ? `LOGIN: ${data.user.toUpperCase()}` : 'LOGIN';
       }
       if (screen === 'shop') this.shop(data.save, data.tab);
       if (screen === 'won') $('won-coins').textContent = `+${data.coins ?? 0}`;

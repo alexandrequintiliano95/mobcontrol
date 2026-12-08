@@ -172,7 +172,7 @@ async function showRank(tab = rankTab) {
   rankTab = tab;
   const ask = ++rankAsked;
   ui.show('rank', { tab, name: userName() });
-  if (!auth) { ui.rank({ tab, name: null, message: 'Entre na sua conta para aparecer no ranking.' }); }
+  if (!auth) { ui.rank({ tab, name: null, message: 'Faça login para aparecer no ranking.' }); }
   else ui.rank({ tab, name: userName() });
   try {
     const board = await loadBoard(tab, auth?.user.id);
@@ -254,7 +254,7 @@ ui.onAction((action) => {
     case 'account': setState('account'); break;
     case 'acc-login': accountAction('login'); break;
     case 'acc-signup': accountAction('signup'); break;
-    case 'acc-logout': if (auth) logOut(auth.token); auth = null; saveAuth(null); ui.account({ name: null, good: true, message: 'Você saiu da conta. O progresso continua neste aparelho.' }); break;
+    case 'acc-logout': if (auth) logOut(auth.token); auth = null; saveAuth(null); ui.account({ name: null, good: true, message: 'Você saiu. O progresso continua neste aparelho.' }); break;
     case 'start-op': if (briefing) { briefing = false; ui.showModCard(false); } break;
     case 'help-back': if (helpFrom === 'paused') setState('paused'); else setState('menu'); break;
     case 'toggle-sound': save.sound = !save.sound; persist(); ui.setToggles(save); hooks.onSettings?.(save); break;
