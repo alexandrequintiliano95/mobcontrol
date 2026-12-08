@@ -50,6 +50,7 @@ export function helpSections() {
     { id: 'boss', title: 'Chefão', entries: [
       { name: 'No fim da estrada', text: 'O chefão vem até o esquadrão e soca. Arraste para cima e para baixo para recuar e ganhar tempo atirando.' },
       ...BOSS_KINDS.map((id) => ({ name: BOSS_TEXT[id][0], text: BOSS_TEXT[id][1] })),
+      { name: 'Chefão com cachorros', text: `A partir da Operação ${DOG.bossFrom}, alguns chefões soltam até ${DOG.bossMax} cachorros zumbi durante a luta, um a cada ${DOG.bossEvery} segundos. Mate os cachorros e desvie das poças.` },
     ] },
     { id: 'cards', title: `Cartas (a partir da Operação ${CARD_FROM_LEVEL})`, entries: [
       { name: 'Como pegar', text: 'Um portão colorido dividido em painéis: passe pelo painel da carta que você quer.' },

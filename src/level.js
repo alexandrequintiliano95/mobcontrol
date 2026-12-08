@@ -243,6 +243,12 @@ export function generateLevel(n, attempt = 0) {
   addGate(Math.min(spaced('gate', length - 16), length - 2), true);
 
   level.boss.kind = BOSS_KINDS[Math.floor((n - 1) / 5) % BOSS_KINDS.length];
+  // Some bosses bring zombie dogs to the fight (own random stream, so nothing else on the road changes).
+  const bossDogRng = createRng(n * 1931 + 3);
+  if (n >= DOG.bossFrom && bossDogRng.chance(DOG.bossChance)) {
+    level.boss.dogs = bossDogRng.int(2, DOG.bossMax);
+    level.boss.dogHp = ZOMBIES.dog.hp * (1 + D.zombieHpPerLevel * Math.min(n - 1, 15) + 0.05 * Math.max(0, n - 16));
+  }
   if (!late) {
     level.boss.hp = Math.max(300 * n, Math.round(expDps() * (D.bossSeconds + n)));
   } else {

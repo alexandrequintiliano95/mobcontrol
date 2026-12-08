@@ -169,6 +169,7 @@ export function createEffects(scene) {
         if (e.killed > 0) floatText(e.x, e.z - 1, `-${e.killed}`, '#b6ff3b');
         fx.shake = Math.max(fx.shake, 0.2);
         break;
+      case 'bossDog':
       case 'dogIn':
         burst(e.x, e.z, 16, [0x6f8f45, 0xb6ff3b], 0.8, 0.5);
         break;

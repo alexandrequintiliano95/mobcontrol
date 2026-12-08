@@ -49,7 +49,7 @@ export function createGame(level, options = {}) {
     itemsUsed: 0,
     peak: 0,
     zombies: [],
-    boss: { x: 0, z: level.length + BOSS_GAP, hp: level.boss.hp, maxHp: level.boss.hp, active: false, alive: true, biteTimer: 0, kind: level.boss.kind ?? 'brute', summonTimer: 0 },
+    boss: { x: 0, z: level.length + BOSS_GAP, hp: level.boss.hp, maxHp: level.boss.hp, active: false, alive: true, biteTimer: 0, kind: level.boss.kind ?? 'brute', summonTimer: 0, dogsLeft: level.boss.dogs ?? 0, dogHp: level.boss.dogHp ?? ZOMBIES.dog.hp, dogTimer: 0 },
     tank: null,
     tankShots: 0,
     kills: 0,
@@ -169,6 +169,20 @@ function moveBoss(game, dt) {
         game.zombies.push(makeZombie(game.nextId++, 'walker', x, boss.z - 1.5, ZOMBIES.walker.hp * (1 + game.level.number * 0.25) * game.toughness, true));
       }
       game.events.push({ type: 'bossSummon', x: boss.x, z: boss.z });
+    }
+  }
+  // Some bosses let zombie dogs loose during the fight, one every DOG.bossEvery seconds.
+  if (boss.dogsLeft > 0) {
+    boss.dogTimer += dt;
+    if (boss.dogTimer >= DOG.bossEvery) {
+      boss.dogTimer = 0;
+      boss.dogsLeft--;
+      const squadFire = game.soldiers.length * bossDps(WEAPONS[game.squad.weapon]) * fireDamage(game) * game.perks.rate * DOG.bossHold;
+      // It jumps out beside the boss (not into the stream of bullets aimed at it) and runs in from there.
+      const side = boss.x > 0 ? -1 : 1;
+      const dog = makeZombie(game.nextId++, 'dog', clamp(boss.x + side * (BOSS.radius + 2), -ROAD_HALF + 0.5, ROAD_HALF - 0.5), boss.z, Math.max(boss.dogHp * game.toughness, squadFire), true);
+      game.zombies.push(dog);
+      game.events.push({ type: 'bossDog', x: dog.x, z: dog.z, t: game.time });
     }
   }
   if (touching) boss.engaged = true;

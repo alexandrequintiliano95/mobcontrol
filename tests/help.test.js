@@ -21,5 +21,5 @@ test('every weapon, zombie, card, modifier, item, upgrade and boss is explained'
   for (const u of Object.values(UPGRADES)) assert.ok(all.includes(u.label), u.label);
   const zombies = helpSections().find((s) => s.id === 'zombies').entries;
   assert.equal(zombies.length, Object.keys(ZOMBIES).length);
-  assert.equal(helpSections().find((s) => s.id === 'boss').entries.length, BOSS_KINDS.length + 1);
+  assert.equal(helpSections().find((s) => s.id === 'boss').entries.length, BOSS_KINDS.length + 2);
 });

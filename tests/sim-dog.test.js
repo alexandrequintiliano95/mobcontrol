@@ -72,3 +72,31 @@ test('a dog shot down stops peeing', () => {
   const n = g.puddles.length; run(g, 2);
   assert.equal(g.puddles.length <= n, true);
 });
+
+test('from its operation on, some bosses (not all) bring zombie dogs', () => {
+  const dogs = (n) => generateLevel(n).boss.dogs ?? 0;
+  for (const n of range(1, DOG.bossFrom - 1)) assert.equal(dogs(n), 0, `op ${n}`);
+  const late = range(DOG.bossFrom, 150).map(dogs);
+  assert.ok(late.some((d) => d > 0) && late.some((d) => d === 0));
+  assert.ok(late.every((d) => d <= DOG.bossMax));
+  assert.equal(dogs(97), generateLevel(97, 3).boss.dogs ?? 0);
+});
+test('during the fight such a boss lets its dogs loose one at a time, up to its count', () => {
+  const g = createGame(emptyLevel({ length: 1, boss: { hp: 1e9, kind: 'brute', dogs: 2, dogHp: 1e9 } }));
+  addSoldiers(g, 299); run(g, 1);
+  assert.equal(g.zombies.filter((z) => z.kind === 'dog').length, 0, 'not before the boss is close');
+  run(g, DOG.bossEvery * 4);
+  const loosed = eventsOf(g, 'bossDog');
+  assert.equal(loosed.length, 2);
+  assert.ok(loosed[1].t - loosed[0].t >= DOG.bossEvery - 1e-6);
+  assert.ok(g.zombies.filter((z) => z.kind === 'dog').every((z) => z.active));
+  const plain = createGame(emptyLevel({ length: 1, boss: { hp: 1e9, kind: 'brute' } }));
+  addSoldiers(plain, 299); run(plain, DOG.bossEvery * 4);
+  assert.equal(eventsOf(plain, 'bossDog').length, 0);
+});
+test('a boss dog stands up to a big squad for a moment', () => {
+  const g = createGame(emptyLevel({ length: 1, boss: { hp: 1e9, kind: 'brute', dogs: 1, dogHp: 1 } }));
+  addSoldiers(g, 199); run(g, DOG.bossEvery + 0.5);
+  const dog = g.zombies.find((z) => z.kind === 'dog');
+  assert.ok(dog.maxHp >= 200 * 3 * DOG.bossHold * 0.95, `${dog.maxHp}`);
+});

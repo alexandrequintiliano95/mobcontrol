@@ -61,6 +61,7 @@ const FEEDBACK = {
   bossSummon: ['bossRoar'],
   card: ['weapon', 'medium'],
   dogIn: ['bark', 'medium'],
+  bossDog: ['bark', 'heavy'],
   puddleBurn: ['sizzle', 'medium'],
   airStrike: ['explode', 'heavy'],
   grenade: ['explode', 'heavy'],
@@ -236,6 +237,7 @@ function afterSteps(events) {
     if (e.type === 'tankJoined') ui.toast('TANQUE! ZUMBIS MAIS RÁPIDOS!', 'info');
     if (e.type === 'tankDestroyed') ui.toast('TANQUE DESTRUÍDO!', 'bad');
     if (e.type === 'dogIn') ui.toast('CACHORRO ZUMBI!', 'bad');
+    if (e.type === 'bossDog') ui.toast('O CHEFÃO SOLTOU UM CACHORRO!', 'bad');
     if (e.type === 'card') ui.toast(`${CARDS[e.card].label.toUpperCase()}!`, 'good');
     if (e.type === 'medkit') ui.toast(`+${e.count} SOLDADOS`, 'good');
     if (e.type === 'card') tally.cards++;

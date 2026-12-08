@@ -66,7 +66,11 @@ export const ZOMBIES = deepFreeze({
 // Zombie dog: from `fromLevel`, `chance` of one per operation (a second one from `twoFrom`). It waits until the squad
 // is `enterDist` away, then runs in zigzagging (`sideSpeed`, turning every `turnEvery` seconds) and leaves a puddle
 // every `peeEvery` seconds. Stepping on a puddle costs `puddleKills` soldiers (all of them, if fewer) and uses it up.
-export const DOG = deepFreeze({ fromLevel: 12, chance: 0.5, twoFrom: 60, enterDist: 42, sideSpeed: 5, turnEvery: [0.3, 0.9], peeEvery: 1.2, puddleRadius: 0.8, puddleLife: 60, puddleKills: 30 });
+export const DOG = deepFreeze({ fromLevel: 12, chance: 0.5, twoFrom: 60, enterDist: 42, sideSpeed: 5, turnEvery: [0.3, 0.9], peeEvery: 1.2, puddleRadius: 0.8, puddleLife: 60, puddleKills: 30,
+  // Some bosses (from `bossFrom`, `bossChance` of them) let 2 to `bossMax` dogs loose during the fight, one every `bossEvery` s.
+  bossFrom: 20, bossChance: 0.4, bossMax: 3, bossEvery: 5,
+  // A boss dog takes at least `bossHold` seconds of the squad's full fire, so a big squad does not erase it at once.
+  bossHold: 0.8 });
 // Weapon barrels: when one comes within `sizeAt` of the squad, it toughens up to `holdSeconds` of the squad's
 // full fire (the number on it never goes down), so a big squad does not grab a weapon it did not aim at.
 export const WEAPON_BARREL = deepFreeze({ sizeAt: 35, holdSeconds: 1.5 });

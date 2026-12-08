@@ -116,8 +116,12 @@ function choose(game, red) {
   const blue = game.gates.find((g) => !g.passed && Math.round(g.value) > 0 && ahead(g.z, 16));
   if (blue) return clamp(blue.side * edge);
 
-  // 5. Shoot the boss, lined up with it (stepping sideways only costs hits: it follows anyway).
-  if (game.phase === 'boss' && game.boss.alive) return clamp(game.boss.x);
+  // 5. Shoot the boss, lined up with it (stepping sideways only costs hits: it follows anyway); a dog it let
+  // loose comes first, before it pees all over the place.
+  if (game.phase === 'boss' && game.boss.alive) {
+    const dog = game.zombies.find((z) => z.alive && z.active && z.kind === 'dog' && z.z > squad.z);
+    return clamp(dog ? dog.x : game.boss.x);
+  }
   // 6. Shoot zombies; bombers first while they are still far enough to blow up harmlessly.
   const zombie = game.zombies.filter((z) => z.alive && z.active && z.z > squad.z)
     .sort((a, b) => a.z - priority(a) - (b.z - priority(b)))[0];
