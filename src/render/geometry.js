@@ -112,6 +112,31 @@ export function zombieGeometry({ legs = true, skin = ZOMBIE.skin, shirt = ZOMBIE
   return mergeColored(parts);
 }
 
+// Zombie dog: a scrawny, rotting hound facing -z, with red eyes, bare ribs and a glowing radioactive collar.
+export function dogGeometry() {
+  const fur = 0x6f8f45, dark = 0x4d6630, bone = 0xd9d2c5, eye = 0xff3b30, glow = 0xb6ff3b;
+  return mergeColored([
+    part(box(0.34, 0.3, 0.8), fur, 0, 0.48, 0),
+    part(box(0.36, 0.1, 0.5), dark, 0, 0.62, 0.05),
+    part(box(0.02, 0.04, 0.34), bone, 0.18, 0.46, 0.02),
+    part(box(0.02, 0.04, 0.34), bone, 0.18, 0.4, 0.02),
+    part(box(0.02, 0.04, 0.34), bone, -0.18, 0.43, 0.02),
+    part(box(0.28, 0.26, 0.3), fur, 0, 0.66, -0.48),
+    part(box(0.18, 0.14, 0.2), dark, 0, 0.6, -0.68),
+    part(box(0.16, 0.04, 0.16), 0x7a2020, 0, 0.53, -0.68),
+    part(box(0.05, 0.04, 0.03), eye, -0.08, 0.72, -0.64),
+    part(box(0.05, 0.04, 0.03), eye, 0.08, 0.72, -0.64),
+    part(box(0.07, 0.16, 0.05), dark, -0.1, 0.85, -0.42, 0, 0, 0.3),
+    part(box(0.07, 0.16, 0.05), dark, 0.1, 0.85, -0.42, 0, 0, -0.3),
+    part(box(0.3, 0.06, 0.06), glow, 0, 0.58, -0.32),
+    part(box(0.06, 0.06, 0.3), fur, 0, 0.66, 0.5, -0.7),
+    part(box(0.09, 0.34, 0.09), dark, -0.12, 0.17, -0.28),
+    part(box(0.09, 0.34, 0.09), dark, 0.12, 0.17, -0.28),
+    part(box(0.09, 0.34, 0.09), dark, -0.12, 0.17, 0.3),
+    part(box(0.09, 0.34, 0.09), dark, 0.12, 0.17, 0.3),
+  ]);
+}
+
 export function zombieLegGeometry() {
   return legGeometry(ZOMBIE.pants, ZOMBIE.shoes);
 }

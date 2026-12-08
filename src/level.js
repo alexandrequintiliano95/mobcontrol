@@ -1,7 +1,7 @@
 // Procedural level ("Operação N") generator. Deterministic per level number.
 import { createRng } from './rng.js';
 import { ROAD_HALF, WEAPONS, WEAPON_ORDER, ZOMBIES, MAX_SOLDIERS, BOSS_KINDS, TANK, SQUAD_SPEED, BOSS_GAP, BOSS, SHOTGUN_FROM_LEVEL,
-  MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, CARDS, CARD_FROM_LEVEL } from './config.js';
+  MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, CARDS, CARD_FROM_LEVEL, DOG } from './config.js';
 
 // Difficulty knobs, grouped for tuning.
 export const DIFFICULTY = {
@@ -226,6 +226,18 @@ export function generateLevel(n, attempt = 0) {
     }
     expN = clamp(expN, 1, MAX_SOLDIERS);
   });
+
+  // Zombie dogs: own random stream, so they never shift the rest of the road. They wait somewhere between 30% and
+  // 85% of the road and run in when the squad comes close.
+  const dogRng = createRng(n * 3571 + 7);
+  if (n >= DOG.fromLevel && dogRng.chance(DOG.chance)) {
+    const count = n >= DOG.twoFrom && dogRng.chance(0.5) ? 2 : 1;
+    const dogHp = ZOMBIES.dog.hp * (1 + D.zombieHpPerLevel * Math.min(n - 1, 15) + 0.05 * Math.max(0, n - 16));
+    for (let k = 0; k < count; k++) {
+      const z = length * dogRng.range(0.3 + k * 0.3, 0.55 + k * 0.3);
+      level.zombies.push({ id: nextId++, kind: 'dog', hp: dogHp, x: dogRng.pick([-ZOMBIE_X, ZOMBIE_X]), z });
+    }
+  }
 
   // Every operation ends with a blue (bonus) gate right before the boss.
   addGate(Math.min(spaced('gate', length - 16), length - 2), true);

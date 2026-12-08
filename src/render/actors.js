@@ -3,8 +3,8 @@ import {
   InstancedMesh, MeshLambertMaterial, MeshBasicMaterial, BoxGeometry, CircleGeometry, PlaneGeometry,
   Object3D, Color, DynamicDrawUsage,
 } from 'three';
-import { soldierGeometry, legGeometry, zombieGeometry, zombieLegGeometry, rocketGeometry } from './geometry.js';
-import { WEAPONS, PLATOON } from '../config.js';
+import { soldierGeometry, legGeometry, zombieGeometry, zombieLegGeometry, rocketGeometry, dogGeometry } from './geometry.js';
+import { WEAPONS, PLATOON, ZOMBIES } from '../config.js';
 import { platoonCount } from '../formation.js';
 import { AdditiveBlending, SphereGeometry } from 'three';
 
@@ -19,6 +19,7 @@ const ZOMBIE_LOOK = {
   bomber: { scale: 0.95, color: new Color(1.7, 0.75, 0.45) },
   fatty: { scale: 1.45, color: new Color(1.1, 0.8, 1.25) },
   mini: { scale: 0.6, color: new Color(1.25, 1.35, 0.9) },
+  dog: { scale: 1.6, color: new Color(1, 1, 1) },
 };
 const WHITE = new Color(1, 1, 1);
 const GLOW = new Color(1.9, 1.7, 0.6);
@@ -39,6 +40,9 @@ export function createActors(scene) {
   const soldierLegs = instanced(legGeometry(), lambert, CAP.soldiers * 2);
   const zombieBodies = instanced(zombieGeometry({ legs: false }), lambert, CAP.zombies);
   const zombieLegs = instanced(zombieLegGeometry(), lambert, CAP.zombies * 2);
+  const dogs = instanced(dogGeometry(), lambert, 8);
+  // Radioactive puddles: a glowing green disc that pulses.
+  const puddles = instanced(new CircleGeometry(1, 18).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: 0x9dff2e, transparent: true, opacity: 0.55, blending: AdditiveBlending, depthWrite: false }), 80);
   const shields = instanced(new BoxGeometry(0.7, 0.85, 0.08), new MeshLambertMaterial({ color: 0x9fb4c7 }), CAP.zombies);
   const bullets = instanced(new BoxGeometry(0.09, 0.09, 0.9), new MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.95, blending: AdditiveBlending, depthWrite: false }), CAP.bullets);
   // Tank shells: a big glowing round so the cannon reads clearly.
@@ -64,7 +68,7 @@ export function createActors(scene) {
   barBack.renderOrder = barFill.renderOrder = 5;
   soldierBodies.setColorAt(0, WHITE);
   zombieBodies.setColorAt(0, WHITE);
-  const all = [soldierBodies, soldierLegs, zombieBodies, zombieLegs, shields, bullets, trails, trailHeads, rockets, smoke, shells, flashes, shadows, barBack, barFill];
+  const all = [dogs, puddles, soldierBodies, soldierLegs, zombieBodies, zombieLegs, shields, bullets, trails, trailHeads, rockets, smoke, shells, flashes, shadows, barBack, barFill];
   for (const m of all) scene.add(m);
 
   const d = new Object3D();
@@ -138,9 +142,34 @@ export function createActors(scene) {
 
     let z = 0, b = 0, sz = 0;
     if (camera) d.quaternion.copy(camera.quaternion);
+    let dn = 0;
     for (const zb of game.zombies) {
       if (!zb.alive || zb.z < minZ || zb.z > maxZ || z >= CAP.zombies) continue;
       const look = ZOMBIE_LOOK[zb.kind];
+      if (zb.kind === 'dog') {
+        if (dn >= 8) continue;
+        // Runs the way it is going, bouncing and wobbling like a mad dog.
+        const facing = zb.active ? Math.atan2(-(zb.vx ?? 0), ZOMBIES.dog.speed) : 0;
+        d.position.set(zb.x, Math.abs(Math.sin(time * 18 + zb.id)) * (zb.active ? 0.18 : 0.02), -zb.z);
+        d.rotation.set(0, facing, zb.active ? Math.sin(time * 18 + zb.id) * 0.12 : 0);
+        d.scale.set(look.scale, look.scale, look.scale);
+        d.updateMatrix();
+        dogs.setMatrixAt(dn++, d.matrix);
+        sh = putShadow(sh, zb.x, zb.z, 1.3);
+        if (camera) d.quaternion.copy(camera.quaternion);
+        if (zb.hp < zb.maxHp && b < CAP.bars && camera) {
+          d.scale.set(1, 1, 1);
+          d.position.set(zb.x, 1.3, -zb.z);
+          d.updateMatrix();
+          barBack.setMatrixAt(b, d.matrix);
+          d.position.set(zb.x - 0.3, 1.3, -zb.z + 0.01);
+          d.scale.set(Math.max(0, zb.hp / zb.maxHp), 1, 1);
+          d.updateMatrix();
+          barFill.setMatrixAt(b, d.matrix);
+          b++;
+        }
+        continue;
+      }
       const speed = zb.active ? (zb.kind === 'runner' ? 1.4 : 0.8) : 0.15;
       putFigure(zombieBodies, zombieLegs, z, zb.x, zb.z, look.scale, time * 7 + zb.id * 1.7, speed, Math.PI, 0.38);
       zombieBodies.setColorAt(z, zb.kind === 'bomber' && Math.sin(time * 14 + zb.id) > 0 ? GLOW : look.color);
@@ -169,6 +198,19 @@ export function createActors(scene) {
       }
     }
     d.rotation.set(0, 0, 0);
+    d.scale.set(1, 1, 1);
+    dogs.count = dn;
+    let pd = 0;
+    for (const p of game.puddles ?? []) {
+      if (!p.alive || p.z < minZ || p.z > maxZ || pd >= 80) continue;
+      const pulse = 1 + Math.sin(time * 6 + p.id) * 0.08;
+      d.position.set(p.x, 0.03, -p.z);
+      d.rotation.set(0, 0, 0);
+      d.scale.set(p.r * pulse, 1, p.r * pulse * 0.85);
+      d.updateMatrix();
+      puddles.setMatrixAt(pd++, d.matrix);
+    }
+    puddles.count = pd;
     d.scale.set(1, 1, 1);
     zombieBodies.count = z;
     zombieLegs.count = z * 2;

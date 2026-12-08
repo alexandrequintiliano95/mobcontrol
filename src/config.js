@@ -59,7 +59,13 @@ export const ZOMBIES = deepFreeze({
   bomber: { hp: 2, speed: 2.4, radius: 0.35, kills: 0, blast: 1.4 },
   fatty: { hp: 12, speed: 0.9, radius: 0.55, kills: 2, splits: 4 },
   mini: { hp: 1, speed: 3.2, radius: 0.25, kills: 1 },
+  // Zombie dog: waits out of sight, runs in zigzagging and pees radioactive puddles (see DOG).
+  dog: { hp: 8, speed: 2.4, radius: 0.4, kills: 1 },
 });
+// Zombie dog: from `fromLevel`, `chance` of one per operation (a second one from `twoFrom`). It waits until the squad
+// is `enterDist` away, then runs in zigzagging (`sideSpeed`, turning every `turnEvery` seconds) and leaves a puddle
+// every `peeEvery` seconds. Stepping on a puddle kills the soldiers in it (a platoon loses at most PLATOON.areaKills).
+export const DOG = deepFreeze({ fromLevel: 12, chance: 0.5, twoFrom: 60, enterDist: 42, sideSpeed: 5, turnEvery: [0.3, 0.9], peeEvery: 0.4, puddleRadius: 0.8, puddleLife: 60 });
 export const BOSS_KINDS = deepFreeze(['brute', 'summoner', 'charger']);
 
 export const BOSS = deepFreeze({ radius: 1.6, speed: 2.4, killRate: 8, reach: 0.8, retreat: 10, advance: 4, stepSpeed: 9, chase: 2, minSeconds: 6, summonEvery: 2.5, summonCount: 3, chargerSpeed: 3.6, tankPunch: 0.6, punch: 1 });

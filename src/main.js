@@ -60,6 +60,8 @@ const FEEDBACK = {
   shieldBroken: ['hit'],
   bossSummon: ['bossRoar'],
   card: ['weapon', 'medium'],
+  dogIn: ['bark', 'medium'],
+  puddleBurn: ['sizzle', 'medium'],
   airStrike: ['explode', 'heavy'],
   won: ['win', 'win'],
   lost: ['lose', 'lose'],
@@ -200,6 +202,7 @@ function afterSteps(events) {
     if (e.type === 'bossSpawn') { input.resetForward(); ui.toast('CHEFÃO! ARRASTE ↑↓ PARA DESVIAR', 'bad'); }
     if (e.type === 'tankJoined') ui.toast('TANQUE! ZUMBIS MAIS RÁPIDOS!', 'info');
     if (e.type === 'tankDestroyed') ui.toast('TANQUE DESTRUÍDO!', 'bad');
+    if (e.type === 'dogIn') ui.toast('CACHORRO ZUMBI!', 'bad');
     if (e.type === 'card') ui.toast(`${CARDS[e.card].label.toUpperCase()}!`, 'good');
   }
   const fresh = DEMO ? null : newPickupAhead(game, save.seen);

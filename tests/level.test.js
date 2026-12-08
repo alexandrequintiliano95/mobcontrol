@@ -87,7 +87,8 @@ test('every operation ends with a blue gate', () => {
 test('zombies never meet the squad right after a gate', () => {
   for (let n = 1; n <= 60; n++) {
     const l = generateLevel(n);
-    for (const zb of l.zombies) {
+    // Dogs wait and run in on their own schedule (see tests/sim-dog.test.js).
+    for (const zb of l.zombies.filter((z) => z.kind !== 'dog')) {
       const meet = zb.z * SQUAD_SPEED / (SQUAD_SPEED + ZOMBIES[zb.kind].speed);
       for (const g of l.gates) assert.ok(meet < g.z - 8 || meet > g.z + 14, `op ${n}: zumbi encontra em ${meet.toFixed(1)}, portão em ${g.z.toFixed(1)}`);
     }

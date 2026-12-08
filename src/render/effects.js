@@ -160,6 +160,18 @@ export function createEffects(scene) {
         rings.push({ x: e.x, z: -e.z, life: 0.5 });
         fx.shake = Math.max(fx.shake, 0.15);
         break;
+      case 'pee':
+        // A little radioactive splash where the dog lifts its leg.
+        burst(e.x, e.z, 5, [0xd8ff3b, 0x9dff2e, 0xfff27a], 0.35, 0.3);
+        break;
+      case 'puddleBurn':
+        burst(e.x, e.z, 26, [0x9dff2e, 0xd8ff3b, 0x2f6fde, 0xffffff], 1, 0.4);
+        if (e.killed > 0) floatText(e.x, e.z - 1, `-${e.killed}`, '#b6ff3b');
+        fx.shake = Math.max(fx.shake, 0.2);
+        break;
+      case 'dogIn':
+        burst(e.x, e.z, 16, [0x6f8f45, 0xb6ff3b], 0.8, 0.5);
+        break;
       case 'airStrike':
         // Bombs fall along the road ahead.
         for (let i = 0; i < 9; i++) {

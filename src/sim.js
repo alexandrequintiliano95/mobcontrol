@@ -3,7 +3,7 @@ import {
   ROAD_HALF, SQUAD_SPEED, STEER_SPEED, SOLDIER_RADIUS, SOLDIER_FOLLOW, MAX_SOLDIERS,
   BULLET_SPEED, BULLET_RANGE, KILL_REWARD, BARREL_RADIUS, RECRUIT_SPEED, WEAPONS, bossDps, BOSS_GAP,
   GATE_PER_DAMAGE, GATE_MAX, GATE_FULL_SQUAD, TANK, ZOMBIES, ZOMBIE_ACTIVATE_DIST, ZOMBIE_HOMING, BOSS, BOSS_LATE, BOSS_HIGH,
-  CARDS, MODIFIERS, UPGRADE_TOUGHNESS, PLATOON,
+  CARDS, MODIFIERS, UPGRADE_TOUGHNESS, PLATOON, DOG,
 } from './config.js';
 import { formationOffsets, formationHalfWidth, formationRadius, platoonOf } from './formation.js';
 import { createRng } from './rng.js';
@@ -42,6 +42,7 @@ export function createGame(level, options = {}) {
     gates: level.gates.map((g) => ({ id: g.id, side: g.side, z: g.z, value: g.value, passed: false })),
     cards: (level.cards ?? []).map((c) => ({ id: c.id, z: c.z, options: [...c.options], passed: false, picked: null })),
     buffs: {},
+    puddles: [],
     perks: { ...NO_PERKS, ...options.perks },
     zombies: [],
     boss: { x: 0, z: level.length + BOSS_GAP, hp: level.boss.hp, maxHp: level.boss.hp, active: false, alive: true, biteTimer: 0, kind: level.boss.kind ?? 'brute', summonTimer: 0 },
@@ -87,6 +88,7 @@ export function stepGame(game, dt, input) {
   passGates(game);
   passCards(game);
   moveZombies(game, dt);
+  stepOnPuddles(game);
   crashBarrels(game);
   moveBoss(game, dt);
   checkLost(game);
@@ -271,13 +273,16 @@ function moveZombies(game, dt) {
     const zb = game.zombies[zi];
     if (!zb.alive) continue;
     if (!zb.active) {
-      if (zb.z - squad.z < ZOMBIE_ACTIVATE_DIST) zb.active = true;
-      else continue;
+      if (zb.z - squad.z < (zb.kind === 'dog' ? DOG.enterDist : ZOMBIE_ACTIVATE_DIST)) {
+        zb.active = true;
+        if (zb.kind === 'dog') game.events.push({ type: 'dogIn', x: zb.x, z: zb.z });
+      } else continue;
     }
     const spec = ZOMBIES[zb.kind];
     const tankUp = game.tank?.alive;
     zb.z -= spec.speed * (tankUp ? TANK.zombieSpeedup : 1) * dt;
     zb.x += clamp(squad.x - zb.x, -1, 1) * ZOMBIE_HOMING * spec.speed * dt;
+    if (zb.kind === 'dog') runDog(game, zb, dt);
     if (zb.z < squad.z - 8) { zb.alive = false; continue; }
     if (tankUp && Math.hypot(game.tank.x - zb.x, game.tank.z - zb.z) < spec.radius + TANK.radius) {
       damageTank(game, spec.blast ? 5 : Math.max(1, spec.kills));
@@ -296,6 +301,41 @@ function moveZombies(game, dt) {
       killZombie(game, zb);
     }
   }
+}
+
+// The dog runs wild across the road and pees radioactive puddles as it goes.
+function runDog(game, zb, dt) {
+  const edge = ROAD_HALF - 0.4;
+  zb.turnIn = (zb.turnIn ?? 0) - dt;
+  if (zb.turnIn <= 0 || Math.abs(zb.x) >= edge) {
+    zb.turnIn = game.rng.range(DOG.turnEvery[0], DOG.turnEvery[1]);
+    // At the edge it turns back; otherwise it picks a side at random.
+    const dir = Math.abs(zb.x) >= edge ? -Math.sign(zb.x) : game.rng.chance(0.5) ? 1 : -1;
+    zb.vx = dir * DOG.sideSpeed * game.rng.range(0.6, 1.2);
+  }
+  zb.x = clamp(zb.x + zb.vx * dt, -edge, edge);
+  zb.peeIn = (zb.peeIn ?? DOG.peeEvery * 0.5) - dt;
+  if (zb.peeIn <= 0) {
+    zb.peeIn = DOG.peeEvery;
+    game.puddles.push({ id: game.nextId++, x: zb.x, z: zb.z, r: DOG.puddleRadius, alive: true, bornAt: game.time });
+    game.events.push({ type: 'pee', x: zb.x, z: zb.z });
+  }
+}
+
+// Soldiers that step on a puddle die (a platoon loses at most a few); the puddle is used up. The shield card
+// keeps everyone safe and the puddle just dries out.
+function stepOnPuddles(game) {
+  const { squad } = game;
+  for (const p of game.puddles) {
+    if (!p.alive) continue;
+    if (p.z < squad.z - 12 || game.time - p.bornAt > DOG.puddleLife) { p.alive = false; continue; }
+    const reach = p.r + SOLDIER_RADIUS;
+    if (Math.abs(p.z - squad.z) > 12 || !game.soldiers.some((s) => Math.hypot(s.x - p.x, s.z - p.z) < reach)) continue;
+    p.alive = false;
+    const killed = buffOn(game, 'shield') ? 0 : killInArea(game, (s) => Math.hypot(s.x - p.x, s.z - p.z) < reach, 'pee');
+    game.events.push({ type: 'puddleBurn', x: p.x, z: p.z, killed });
+  }
+  if (game.puddles.length > 60) game.puddles = game.puddles.filter((p) => p.alive);
 }
 
 function crashBarrels(game) {

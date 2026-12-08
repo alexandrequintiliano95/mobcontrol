@@ -1,6 +1,6 @@
 // Bot that plays the game like a careful player: used by the balance tests and the ?demo mode.
 // It aims at barrels it can break, swerves around the others, avoids red gates, takes blue gates, shoots bombers
-// early and steps aside from close ones, picks the card that fits the moment and backs off from the boss's fists.
+// early and steps aside from close ones, shoots the dog and keeps off its puddles, picks the card that fits the moment and backs off from the boss's fists.
 import { ROAD_HALF, BARREL_RADIUS, SOLDIER_RADIUS, SQUAD_SPEED, BULLET_RANGE, WEAPONS, weaponDps, ZOMBIES, BOSS, CARDS } from './config.js';
 import { formationHalfWidth, formationRadius } from './formation.js';
 
@@ -24,13 +24,17 @@ export function autopilot(game) {
   // On the wide road a long sideways move takes time: never cut across a barrel that is about to be reached.
   const reach = BARREL_RADIUS + halfW + SOLDIER_RADIUS + 0.15;
   const crosses = (x) => blockers.some((b) => b.z - squad.z < 6 && (x - b.x) * (squad.x - b.x) < 0);
-  const safe = (x) =>
+  // Radioactive puddles just ahead: keep the whole squad clear of them when there is room.
+  const puddles = (game.puddles ?? []).filter((p) => p.alive && p.z > squad.z - 1 && p.z - squad.z < formationRadius(n) + 7);
+  const dry = (x) => puddles.every((p) => Math.abs(x - p.x) >= halfW + p.r + SOLDIER_RADIUS + 0.1);
+  const clear = (x) =>
     !(red && onSide(red, x)) && !crosses(x) && blockers.every((b) => Math.abs(x - b.x) >= reach);
+  const safe = (x) => clear(x) && dry(x);
   // Closest safe lateral position to where we want to be (never on a red gate, never into a barrel we cannot break).
   const candidates = [];
   for (let x = -limit; x <= limit + 1e-9; x += 0.1) candidates.push(x);
   candidates.sort((a, b) => Math.abs(a - wanted) - Math.abs(b - wanted));
-  const pick = candidates.find(safe);
+  const pick = candidates.find(safe) ?? candidates.find(clear);
   return { targetX: clamp(pick ?? wanted), targetDz: bossStep(game) };
 }
 
@@ -46,6 +50,9 @@ function bossStep(game) {
   if (gap > range - 3) return Math.min(BOSS.advance, squad.z - end + 2);
   return squad.z - end;
 }
+
+// Shoot these first: bombers while they are far, and the dog before it pees all over the road.
+const priority = (z) => (ZOMBIES[z.kind].blast ? 8 : z.kind === 'dog' ? 12 : 0);
 
 // How much a card is worth right now, in soldiers (roughly).
 function cardValue(game, id) {
@@ -112,7 +119,7 @@ function choose(game, red) {
   if (game.phase === 'boss' && game.boss.alive) return clamp(game.boss.x);
   // 6. Shoot zombies; bombers first while they are still far enough to blow up harmlessly.
   const zombie = game.zombies.filter((z) => z.alive && z.active && z.z > squad.z)
-    .sort((a, b) => a.z - (ZOMBIES[a.kind].blast ? 8 : 0) - (b.z - (ZOMBIES[b.kind].blast ? 8 : 0)))[0];
+    .sort((a, b) => a.z - priority(a) - (b.z - priority(b)))[0];
   return zombie ? clamp(zombie.x) : 0;
 }
 

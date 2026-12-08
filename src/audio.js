@@ -120,6 +120,10 @@ export function createAudio() {
     win: () => [523, 659, 784, 1046, 1318].forEach((f, i) => tone('triangle', f, f, 0.18, 0.12, i * 0.12)),
     lose: () => [392, 330, 262, 196].forEach((f, i) => tone('sawtooth', f, f * 0.97, 0.25, 0.1, i * 0.18)),
     click: () => tone('square', 700, 700, 0.03, 0.05),
+    // Zombie dog: two hoarse barks.
+    bark: () => { [0, 0.18].forEach((t) => { tone('sawtooth', 420, 180, 0.1, 0.16, t); noise(0.08, 0.12, 1200, 2, t); }); },
+    // Stepping on a radioactive puddle: a sizzling hiss.
+    sizzle: () => { noise(0.35, 0.2, 5000, 0.6); tone('sine', 900, 1400, 0.2, 0.05); },
   };
 
   audio.play = (name) => {
