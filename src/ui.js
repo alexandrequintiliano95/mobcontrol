@@ -87,9 +87,10 @@ export function createUi(doc) {
       const list = $('help-list');
       if (!list.childElementCount) {
         list.replaceChildren(...helpSections().map((sec) => {
-          const box = doc.createElement('div');
+          // Each section opens and closes on a tap (all closed at first), so only what you want to read shows.
+          const box = doc.createElement('details');
           box.className = 'help-section';
-          const h = doc.createElement('h3');
+          const h = doc.createElement('summary');
           h.textContent = sec.title;
           box.append(h, ...sec.entries.map((e) => {
             const row = doc.createElement('div');
