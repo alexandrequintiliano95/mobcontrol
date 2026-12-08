@@ -13,6 +13,7 @@ import { WEAPONS, CARDS } from './config.js';
 import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore } from './progress.js';
 import { sendScore, loadBoard } from './ranking.js';
 import { weekKey } from './week.js';
+import { needsUpdate, applyUpdate } from './update.js';
 import { createAudio, shotSound } from './audio.js';
 import { createHaptics, createWakeLock } from './device.js';
 import { registerServiceWorker, setupInstall } from './pwa.js';
@@ -217,7 +218,17 @@ function newGame() {
   if (DEBUG) window.__game = game;
 }
 
+// A new version waiting for the player to be back on the menu (never reload in the middle of a run).
+let updateWaiting = false;
+async function checkUpdate() {
+  if (flags.local || DEMO || updateWaiting) return;
+  if (!(await needsUpdate())) return;
+  updateWaiting = true;
+  if (state === 'menu' || state === 'account') applyUpdate();
+}
+
 function setState(next) {
+  if (next === 'menu' && updateWaiting) { applyUpdate(); return; }
   if (next === 'menu' && mustLogIn()) next = 'account';
   state = next;
   if (next === 'menu') ui.show('menu', { level: levelNumber, coins: save.coins, user: userName() });
@@ -415,6 +426,10 @@ newGame();
 setState('menu');
 // Signed in: bring in the cloud save if it is ahead, and keep this device's place on the boards current.
 syncFromCloud().then(shareScore);
+// New versions: checked now, whenever the game comes back to the screen, and every 5 minutes while it is open.
+checkUpdate();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
+setInterval(checkUpdate, 5 * 60 * 1000);
 if (DEMO) play();
 requestAnimationFrame(frame);
 

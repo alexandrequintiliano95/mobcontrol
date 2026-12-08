@@ -38,6 +38,7 @@ const ASSETS = [
   './src/storage.js',
   './src/discovery.js',
   './src/ui.js',
+  './src/update.js',
   './src/week.js',
   './vendor/three.module.min.js',
 ];

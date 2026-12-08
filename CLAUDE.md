@@ -27,7 +27,7 @@ O dono do projeto fala português e pede ajustes de jogabilidade em linguagem in
 | HUD, menus, contagem regressiva, estrelas | `index.html`, `css/style.css`, `src/ui.js`, `src/main.js` |
 | Tela Como jogar (ajuda) | `src/help.js` (montada a partir das tabelas do `config.js`; o teste exige que toda arma, zumbi, carta, modificador, item e melhoria esteja explicado) |
 | Som e vibração | `src/audio.js`, `src/device.js`, mapa `FEEDBACK` em `src/main.js` |
-| PWA (offline, instalação) | `sw.js`, `manifest.webmanifest`, `src/pwa.js` |
+| PWA (offline, instalação, atualização sozinha) | `sw.js`, `manifest.webmanifest`, `src/pwa.js`, `src/update.js` + `api/version.js` (o jogo compara a versão publicada com a que viu por último; versão nova recarrega no menu, nunca no meio da partida) |
 | Ranking online | `api/_rank.js` (regras, validação, Redis), `api/score.js` e `api/top.js` (funções da Vercel), `src/ranking.js` (cliente), `recordRun`/`rankingScore` em `src/progress.js` |
 | Contas e progresso na nuvem | `api/_account.js` (cadastro, login, sessão, save), `api/account.js` (função da Vercel), `src/account.js` (cliente), `persist`/`syncFromCloud` em `src/main.js`, `pickSave`/`normalizeSave` em `src/storage.js` |
 
