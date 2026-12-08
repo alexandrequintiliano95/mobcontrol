@@ -22,7 +22,7 @@ const withMod = (mod) => range(30, 200).find((n) => generateLevel(n).modifiers.i
 test('runners: hordes have no walkers', () => assert.ok(!generateLevel(withMod('runners')).zombies.some((z) => z.kind === 'walker')));
 test('explosives: every horde brings bombers', () => {
   const l = generateLevel(withMod('bombers'));
-  assert.ok(l.zombies.filter((z) => z.kind === 'bomber').length >= 8);
+  assert.ok(l.zombies.filter((z) => z.kind === 'bomber').length >= 5);
 });
 test('no help: only the final gate is blue', () => {
   const l = generateLevel(withMod('noBlue'));

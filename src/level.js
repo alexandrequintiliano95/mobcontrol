@@ -9,7 +9,7 @@ export const DIFFICULTY = {
   firstSlotZ: 18, slotGap: [11, 16], firstBarrelHp: 4, warmupSlots: 5,
   weaponSlots: [0.45, 0.75], weaponHpSeconds: 3,
   weights: { barrels: 0.4, gate: 0.15, horde: 0.45 },
-  accuracy: 0.6, barrelWindow: 2.4, rewardMin: 2, rewardMax: 4, rewardPerSoldiers: 10, expGain: 0.45, lateFrom: 50, lateExpGain: 0.3, lateHorde: 0.55, lateBossPerLevel: 100, lateWeaponHp: 0.6, baitChance: 0.15, baitHp: 2.5,
+  accuracy: 0.6, barrelWindow: 2.4, rewardMin: 2, rewardMax: 4, rewardPerSoldiers: 10, expGain: 0.45, lateFrom: 50, lateExpGain: 0.3, lateHorde: 0.65, lateBossPerLevel: 100, lateWeaponHp: 0.6, baitChance: 0.15, baitHp: 2.5,
   blueGateChance: 0.3, gateBarrelGap: 17, gateHordeGap: 15, hordeGateGap: 10, hordeSeconds: 3.0, maxHorde: 45, maxZombies: 1500,
   zombieHpPerLevel: 0.2, bossSeconds: 30,
   // Card choices: where on the road (share of its length), and from which operation a second one and three options show up.

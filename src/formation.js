@@ -1,8 +1,10 @@
 // Squad formation: points of a hexagonal lattice, nearest-to-center first, kept inside the road.
-import { ROAD_HALF, SOLDIER_RADIUS, FORMATION_SPACING, MAX_SOLDIERS } from './config.js';
+import { ROAD_HALF, SOLDIER_RADIUS, FORMATION_SPACING, FORMATION_MAX_HALF, MAX_SOLDIERS } from './config.js';
 
+// A big squad never spreads wider than FORMATION_MAX_HALF: it grows into a longer column instead, so it can still
+// steer to one side of the road (gates, card lanes).
 const SLOTS = (() => {
-  const s = FORMATION_SPACING, rowH = (s * Math.sqrt(3)) / 2, limit = ROAD_HALF - SOLDIER_RADIUS;
+  const s = FORMATION_SPACING, rowH = (s * Math.sqrt(3)) / 2, limit = Math.min(ROAD_HALF - SOLDIER_RADIUS, FORMATION_MAX_HALF);
   const pts = [];
   for (let j = -80; j <= 80; j++) {
     const shift = Math.abs(j) % 2 === 1 ? s / 2 : 0;

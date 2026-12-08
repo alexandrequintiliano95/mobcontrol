@@ -4,7 +4,9 @@ export const SQUAD_SPEED = 7;
 export const STEER_SPEED = 20;
 export const SOLDIER_RADIUS = 0.28;
 export const SOLDIER_FOLLOW = 10;
-export const FORMATION_SPACING = 0.62;
+export const FORMATION_SPACING = 0.55;
+// Widest a squad gets (center to the outermost soldier); past that it grows longer.
+export const FORMATION_MAX_HALF = 2.5;
 export const MAX_SOLDIERS = 300;
 export const BULLET_SPEED = 34;
 export const BULLET_RANGE = 30;
@@ -55,7 +57,7 @@ export const BOSS_KINDS = deepFreeze(['brute', 'summoner', 'charger']);
 
 export const BOSS = deepFreeze({ radius: 1.6, speed: 2.4, killRate: 8, reach: 0.8, retreat: 10, advance: 4, stepSpeed: 9, chase: 2, minSeconds: 6, summonEvery: 2.5, summonCount: 3, chargerSpeed: 3.6, tankPunch: 0.6, punch: 1 });
 // From operation 50 on the boss walks in faster, chases harder and punches faster.
-export const BOSS_LATE = deepFreeze({ fromLevel: 50, speed: 4, chargerSpeed: 6, chase: 4, killRate: 10, lossShare: 0.5, efficiency: 0.35 });
+export const BOSS_LATE = deepFreeze({ fromLevel: 50, speed: 4, chargerSpeed: 6, chase: 4, killRate: 10, lossShare: 0.5, efficiency: 0.5 });
 // From operation 60 on each punch hits twice as hard (two soldiers, or double damage on the tank).
 export const BOSS_HIGH = deepFreeze({ fromLevel: 60, punch: 2 });
 
@@ -67,7 +69,7 @@ export const UPGRADES = deepFreeze({
   tank: { label: 'Blindagem', tip: '+10% de vida do tanque', max: 5, cost: 100, growth: 1.5, step: 0.1 },
 });
 // Barrels, zombies and the boss get (damage x rate upgrades) ^ UPGRADE_TOUGHNESS tougher: upgrades still pay off, only less.
-export const UPGRADE_TOUGHNESS = 0.75;
+export const UPGRADE_TOUGHNESS = 0.9;
 // Coins: a win pays (base + operation) times the star multiplier, plus `modifierBonus` per active modifier.
 export const COINS = deepFreeze({ base: 15, stars: [0, 1, 1.5, 2], modifierBonus: 0.3, lossShare: 0.25, oldSavePerLevel: 10 });
 
@@ -78,7 +80,7 @@ export const MODIFIERS = deepFreeze({
   night: { label: 'Noite', tip: 'Escuro e neblina: os zumbis aparecem só de perto' },
   doubleHorde: { label: 'Horda dupla', tip: 'Hordas com o dobro de zumbis, barris com o dobro de soldados', horde: 2, soldiers: 2 },
   runners: { label: 'Corredores', tip: 'Todos os zumbis comuns correm, mas as hordas são menores', horde: 0.6 },
-  bombers: { label: 'Explosivos', tip: 'Zumbis-bomba em toda horda', share: 0.2 },
+  bombers: { label: 'Explosivos', tip: 'Zumbis-bomba em toda horda', share: 0.1 },
   noBlue: { label: 'Sem ajuda', tip: 'Só o último portão é azul' },
   giantBoss: { label: 'Chefão gigante', tip: 'Chefão maior, com 30% a mais de vida, mas soca mais devagar', bossHp: 1.3, killRate: 0.6, scale: 1.3 },
 });
@@ -91,5 +93,5 @@ export const CARDS = deepFreeze({
   fury: { label: 'Fúria', tip: '+50% de tiros por 12s', seconds: 12, rate: 1.5 },
   shield: { label: 'Escudo', tip: 'Zumbis não matam ninguém por 8s', seconds: 8 },
   airstrike: { label: 'Bombardeio', tip: 'Destrói os zumbis à frente', range: 40 },
-  reinforce: { label: 'Reforços', tip: '+25% de soldados', share: 0.25, min: 5 },
+  reinforce: { label: 'Reforços', tip: '+15% de soldados', share: 0.15, min: 3 },
 });

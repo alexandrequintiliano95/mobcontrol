@@ -27,3 +27,8 @@ test('counts outside 0..MAX_SOLDIERS are clamped', () => {
   assert.deepEqual(formationOffsets(0), []);
   assert.equal(formationOffsets(MAX_SOLDIERS + 50).length, MAX_SOLDIERS);
 });
+test('a full squad stays narrow enough to reach the side lanes of a three-way card', () => {
+  const limit = ROAD_HALF - formationHalfWidth(MAX_SOLDIERS) - SOLDIER_RADIUS;
+  assert.ok(limit > (2 * ROAD_HALF) / 3 - ROAD_HALF + 1, `the squad center only reaches x=${limit}`);
+  assert.ok(formationRadius(MAX_SOLDIERS) < 10);
+});

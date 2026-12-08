@@ -39,6 +39,7 @@ O dono do projeto fala português e pede ajustes de jogabilidade em linguagem in
 - Cenário alterna entre deserto (fases ímpares) e cidade em ruínas (fases pares).
 - Contagem 3-2-1-VAI antes de cada partida; porcentagem do caminho no HUD.
 - Moedas: vitória paga (15 + operação) x estrelas (1, 1,5 ou 2), +30% por modificador; derrota paga um pouco pelo caminho feito. Saves antigos ganham 10 moedas por operação já vencida. Rodadas com `?level`, `?soldiers` ou `?demo` não pagam.
-- Quartel: Dano, Cadência, Recrutas e Blindagem do tanque. Para os upgrades não deixarem tudo fácil, barris, zumbis e chefão ficam (dano x cadência)^0,75 mais fortes (`UPGRADE_TOUGHNESS`).
+- Quartel: Dano, Cadência, Recrutas e Blindagem do tanque. Para os upgrades não deixarem tudo fácil, barris, zumbis e chefão ficam (dano x cadência)^0,9 mais fortes (`UPGRADE_TOUGHNESS`).
 - Modificadores: um por operação a partir da 30, dois a partir da 80 (Noite, Horda dupla, Corredores, Explosivos, Sem ajuda, Chefão gigante), mostrados num cartão antes do 3-2-1.
+- Formação: o esquadrão nunca passa de `FORMATION_MAX_HALF` de largura; cresce em coluna, para conseguir ir para um lado da pista mesmo com 300 soldados.
 - Cartas: escolha na pista (passa pelo painel da faixa) a partir da 8; duas por fase a partir da 30; três opções a partir da 50. Fogo, Perfurante, Fúria, Escudo, Bombardeio, Reforços.
