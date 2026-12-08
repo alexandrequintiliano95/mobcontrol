@@ -9,24 +9,28 @@ const mem = (data = {}) => ({ data, getItem(k) { return k in this.data ? this.da
 test('a fresh device starts at operation 1 with sound and vibration on', () => assert.deepEqual(loadSave(mem()), DEFAULTS));
 test('progress survives a reload', () => { const s = mem(); saveSave({ level: 4, sound: false, vibe: true, seen: ['rifle', 'smg'] }, s, 0); assert.deepEqual(loadSave(s), { level: 4, sound: false, vibe: true, seen: ['rifle', 'smg'], coins: 0, upgrades: UP, ...EXTRA }); });
 test('a corrupted save falls back to defaults', () => assert.deepEqual(loadSave(mem({ [SAVE_KEY]: '{oops' })), DEFAULTS));
-test('nonsense values are repaired', () => assert.deepEqual(loadSave(mem({ [SAVE_KEY]: '{"level":-3,"sound":"x"}' })), DEFAULTS));
+test('nonsense values are repaired', () => assert.deepEqual(loadSave(mem({ [SAVE_KEY]: '{"season":2,"level":-3,"sound":"x"}' })), DEFAULTS));
 test('blocked storage (private mode) never throws', () => {
   const blocked = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('denied'); } };
   assert.deepEqual(loadSave(blocked), DEFAULTS); assert.doesNotThrow(() => saveSave({ level: 2, sound: true, vibe: true }, blocked));
   assert.deepEqual(loadSave(undefined), DEFAULTS);
 });
-test('an absurd saved level is clamped so the game stays winnable', () => assert.equal(loadSave(mem({ [SAVE_KEY]: '{"level":1e300}' })).level, 9999));
-test('unknown pickup names in the save are dropped', () => assert.deepEqual(loadSave(mem({ [SAVE_KEY]: '{"seen":["smg","laser",3]}' })).seen, ['rifle', 'smg']));
+test('an absurd saved level is clamped so the game stays winnable', () => assert.equal(loadSave(mem({ [SAVE_KEY]: '{"season":2,"level":1e300}' })).level, 9999));
+test('unknown pickup names in the save are dropped', () => assert.deepEqual(loadSave(mem({ [SAVE_KEY]: '{"season":2,"seen":["smg","laser",3]}' })).seen, ['rifle', 'smg']));
 test('the shotgun is remembered as seen', () => { const s = mem(); saveSave({ level: 6, sound: true, vibe: true, seen: ['rifle', 'shotgun'] }, s); assert.deepEqual(loadSave(s).seen, ['rifle', 'shotgun']); });
 test('coins and upgrades survive a reload', () => {
   const s = mem(); saveSave({ level: 9, sound: true, vibe: true, seen: ['rifle'], coins: 321, upgrades: { damage: 2, rate: 0, squad: 3, tank: 1 } }, s);
   const l = loadSave(s); assert.equal(l.coins, 321); assert.deepEqual(l.upgrades, { ...UP, damage: 2, squad: 3, tank: 1 });
 });
-test('a save from before coins existed gets coins for the operations already cleared', () => {
-  assert.equal(loadSave(mem({ [SAVE_KEY]: '{"level":111}' })).coins, 1100);
+test('a save from an earlier season starts over from operation 1, keeping only sound and vibration', () => {
+  const old = loadSave(mem({ [SAVE_KEY]: '{"level":147,"coins":1239,"sound":false,"vibe":false,"skins":["blue","camo"],"skin":"camo","upgrades":{"damage":10}}' }));
+  assert.deepEqual(old, { ...DEFAULTS, sound: false, vibe: false });
+  assert.equal(loadSave(mem({ [SAVE_KEY]: '{"season":1,"level":40}' })).level, 1);
+  const s = mem(); saveSave({ level: 7, sound: true, vibe: true }, s);
+  assert.equal(loadSave(s).level, 7, 'a save of this season is kept');
 });
 test('bad coins and upgrade levels are repaired', () => {
-  const l = loadSave(mem({ [SAVE_KEY]: '{"level":3,"coins":-5,"upgrades":{"damage":99,"rate":"x","laser":3,"squad":2.7}}' }));
+  const l = loadSave(mem({ [SAVE_KEY]: '{"season":2,"level":3,"coins":-5,"upgrades":{"damage":99,"rate":"x","laser":3,"squad":2.7}}' }));
   assert.equal(l.coins, 0); assert.deepEqual(l.upgrades, { ...UP, damage: 10, squad: 2 });
 });
 test('items, missions and looks survive a reload, and nonsense is dropped', () => {
@@ -37,23 +41,22 @@ test('items, missions and looks survive a reload, and nonsense is dropped', () =
   assert.deepEqual(l.items, { grenade: 4, airstrike: 0, medkit: 1 });
   assert.deepEqual(l.missions, missions);
   assert.deepEqual(l.skins, ['blue', 'camo']); assert.equal(l.skin, 'camo');
-  const bad = loadSave(mem({ [SAVE_KEY]: '{"level":2,"coins":1,"items":{"grenade":-2,"nuke":5},"missions":["kills1k"],"skins":["gold"],"skin":"gold"}' }));
+  const bad = loadSave(mem({ [SAVE_KEY]: '{"season":2,"level":2,"coins":1,"items":{"grenade":-2,"nuke":5},"missions":["kills1k"],"skins":["gold"],"skin":"gold"}' }));
   assert.deepEqual(bad.items, { grenade: 0, airstrike: 0, medkit: 0 });
   assert.equal(bad.missions, null, 'old or broken missions are dropped (new ones are drawn)');
   assert.deepEqual(bad.skins, ['blue', 'gold']);
   assert.equal(bad.skin, 'gold');
-  const odd = loadSave(mem({ [SAVE_KEY]: JSON.stringify({ level: 2, missions: { ...missions, daily: [{ type: 'laser', goal: 1, reward: 1e9, progress: 0 }] } }) }));
+  const odd = loadSave(mem({ [SAVE_KEY]: JSON.stringify({ season: 2, level: 2, missions: { ...missions, daily: [{ type: 'laser', goal: 1, reward: 1e9, progress: 0 }] } }) }));
   assert.equal(odd.missions, null);
-  assert.equal(loadSave(mem({ [SAVE_KEY]: '{"level":2,"skin":"camo"}' })).skin, 'blue', 'a look not owned is not worn');
+  assert.equal(loadSave(mem({ [SAVE_KEY]: '{"season":2,"level":2,"skin":"camo"}' })).skin, 'blue', 'a look not owned is not worn');
 });
 test('the ranking totals survive a reload; bad ones are dropped', () => {
   const s = mem();
   const rank = { stars: 40, missions: 3, coins: 900, week: '2026-W50', weekWins: 4 };
   saveSave({ level: 9, sound: true, vibe: true, seen: ['rifle'], coins: 5, upgrades: UP, rank }, s);
   assert.deepEqual(loadSave(s).rank, rank);
-  const bad = loadSave(mem({ [SAVE_KEY]: '{"level":2,"rank":{"stars":-1,"coins":"lots"}}' }));
+  const bad = loadSave(mem({ [SAVE_KEY]: '{"season":2,"level":2,"rank":{"stars":-1,"coins":"lots"}}' }));
   assert.deepEqual(bad.rank, { stars: 0, missions: 0, coins: 0, week: '', weekWins: 0 });
-  assert.equal(loadSave(mem({ [SAVE_KEY]: '{"level":50,"coins":700}' })).rank.coins, 700, 'an old save counts its coins as earned');
 });
 test('every save is stamped with when it happened', () => {
   const s = mem();
@@ -61,7 +64,7 @@ test('every save is stamped with when it happened', () => {
   assert.equal(loadSave(s).updatedAt, 1234);
 });
 test('a cloud save is cleaned the same way as a local one', () => {
-  const clean = normalizeSave({ level: 40, coins: -3, upgrades: { damage: 99 }, updatedAt: 50 });
+  const clean = normalizeSave({ season: 2, level: 40, coins: -3, upgrades: { damage: 99 }, updatedAt: 50 });
   assert.equal(clean.level, 40); assert.equal(clean.coins, 0); assert.equal(clean.upgrades.damage, 10); assert.equal(clean.updatedAt, 50);
   assert.equal(normalizeSave('junk').level, 1);
 });

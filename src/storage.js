@@ -1,5 +1,5 @@
 // Progress and settings saved on the device. Never throws (private mode, blocked storage).
-import { UPGRADES, COINS, ITEMS, MISSION_TYPES, SKINS } from './config.js';
+import { UPGRADES, COINS, ITEMS, MISSION_TYPES, SKINS, SEASON } from './config.js';
 
 export const SAVE_KEY = 'esquadrao-z/save/v1';
 export const MAX_LEVEL = 9999;
@@ -50,7 +50,12 @@ export function loadSave(storage = defaultStorage()) {
 
 // Any stored or downloaded save, repaired into a valid one (defaults for anything missing or nonsense).
 export function normalizeSave(data) {
-  if (!data || typeof data !== 'object' || Array.isArray(data)) return { ...DEFAULTS, seen: [...DEFAULTS.seen], upgrades: noUpgrades(), ...extras(), ...ranking(), updatedAt: 0 };
+  const fresh = () => ({ ...DEFAULTS, seen: [...DEFAULTS.seen], upgrades: noUpgrades(), ...extras(), ...ranking(), updatedAt: 0 });
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return fresh();
+  // A save from another season starts over; only the sound and vibration settings carry on.
+  if (data.season !== SEASON) {
+    return { ...fresh(), sound: typeof data.sound === 'boolean' ? data.sound : DEFAULTS.sound, vibe: typeof data.vibe === 'boolean' ? data.vibe : DEFAULTS.vibe };
+  }
   const level = Number.isFinite(data.level) && data.level >= 1 ? Math.min(MAX_LEVEL, Math.floor(data.level)) : DEFAULTS.level;
   // Saves from before coins existed get a head start for the operations already cleared.
   const coins = !('coins' in data) ? COINS.oldSavePerLevel * (level - 1)
@@ -83,7 +88,7 @@ export function pickSave(a, b) {
 
 // The save as it is stored (and uploaded to the account).
 export const saveData = (save) => ({
-  level: save.level, sound: save.sound, vibe: save.vibe, seen: save.seen ?? [...DEFAULTS.seen], coins: save.coins ?? 0, upgrades: save.upgrades ?? noUpgrades(),
+  season: SEASON, level: save.level, sound: save.sound, vibe: save.vibe, seen: save.seen ?? [...DEFAULTS.seen], coins: save.coins ?? 0, upgrades: save.upgrades ?? noUpgrades(),
   items: save.items, missions: save.missions, skins: save.skins, skin: save.skin, rank: save.rank, updatedAt: save.updatedAt ?? 0,
 });
 

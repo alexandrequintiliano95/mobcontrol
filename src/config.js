@@ -1,4 +1,7 @@
 // Tunable game constants (frozen, so they cannot be changed from the browser console). Simulation units: x is lateral, z is forward distance.
+// Season of the game: saves and ranking boards from another season are not used (everyone starts over).
+// Season 2 started on 2026-12-08, when the owner reset everybody's progress (logins were kept).
+export const SEASON = 2;
 export const ROAD_HALF = 6;
 export const SQUAD_SPEED = 7;
 export const STEER_SPEED = 20;

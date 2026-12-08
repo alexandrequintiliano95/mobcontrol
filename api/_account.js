@@ -1,8 +1,10 @@
 // Player accounts (username and password) and the cloud save, on the same Upstash Redis as the ranking.
 // Keys: account:<name in lower case> (hash: id, name, salt, hash), session:<token> (JSON {id, name}, expires),
-// fails:<name> (wrong-password counter, expires), save:<id> (the game's save as JSON).
+// fails:<name> (wrong-password counter, expires), save:s<season>:<id> (the game's save as JSON; one per season, so an
+// older season's saves stay untouched).
 import { scrypt, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
+import { SEASON } from '../src/config.js';
 
 const hashOf = promisify(scrypt);
 export const LOGIN = { maxFails: 8, lockSeconds: 15 * 60, sessionDays: 180, minPassword: 6, maxPassword: 100, maxSaveBytes: 100_000 };
@@ -74,14 +76,14 @@ export async function putSave(token, save, redis) {
   if (!save || typeof save !== 'object' || Array.isArray(save)) return { status: 400, ok: false, error: 'save inválido' };
   const json = JSON.stringify(save);
   if (json.length > LOGIN.maxSaveBytes) return { status: 413, ok: false, error: 'save grande demais' };
-  await redis([['SET', `save:${user.id}`, json]]);
+  await redis([['SET', `save:s${SEASON}:${user.id}`, json]]);
   return { status: 200, ok: true };
 }
 
 export async function getSave(token, redis) {
   const user = await sessionUser(token, redis);
   if (!user) return signedOut;
-  const [raw] = await redis([['GET', `save:${user.id}`]]);
+  const [raw] = await redis([['GET', `save:s${SEASON}:${user.id}`]]);
   let save = null;
   try { save = raw ? JSON.parse(raw) : null; } catch { save = null; }
   return { status: 200, ok: true, user, save };

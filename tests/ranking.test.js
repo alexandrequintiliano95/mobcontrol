@@ -68,3 +68,11 @@ test('the database keys are found whatever prefix the Vercel integration used', 
   assert.deepEqual(findRedisEnv({ UPSTASH_REDIS_REST_URL: 'u3', UPSTASH_REDIS_REST_TOKEN: 't3' }), { url: 'u3', token: 't3' });
   assert.equal(findRedisEnv({ REDIS_URL: 'redis://x' }), null);
 });
+test('each season has its own boards', async () => {
+  const { SEASON } = await import('../src/config.js');
+  const redis = fakeRedis();
+  const { token, user } = await signUp({ username: 'Ana', password: 'segredo1' }, redis);
+  await submitScore(score({ token }), redis, NOW);
+  const zkeys = (await redis([['ZREVRANGE', `rank:s${SEASON}:level`, '0', '9', 'WITHSCORES']]))[0];
+  assert.deepEqual(zkeys, [user.id, '120']);
+});

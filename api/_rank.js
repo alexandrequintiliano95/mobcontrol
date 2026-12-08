@@ -2,6 +2,7 @@
 // not exposed as functions by Vercel. Scores live in Redis sorted sets, one per board; names in one hash.
 import { weekKey } from '../src/week.js';
 import { cleanName } from '../src/ranking.js';
+import { SEASON } from '../src/config.js';
 import { sessionUser } from './_account.js';
 
 // Board id -> which field of a submitted score it ranks.
@@ -11,7 +12,8 @@ const SUBMIT_EVERY_S = 5;
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const LIMITS = { level: 9999, missions: 1e5, coins: 1e8, weekWins: 5000 };
 
-const keyOf = (board, now) => (board === 'week' ? `rank:week:${weekKey(now)}` : `rank:${board}`);
+// One set of boards per season (see SEASON in config.js).
+const keyOf = (board, now) => (board === 'week' ? `rank:s${SEASON}:week:${weekKey(now)}` : `rank:s${SEASON}:${board}`);
 
 export { cleanName };
 
