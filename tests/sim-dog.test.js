@@ -132,7 +132,7 @@ test('the dog only starts peeing once it is within reach of the guns, and waits 
 });
 test('the kill event tells whether the dog was one the boss sent', () => {
   const g = createGame(emptyLevel({ length: 1, boss: { hp: 1e9, kind: 'brute', dogs: 1, dogHp: 1 } }));
-  addSoldiers(g, 49); run(g, DOG.bossEvery + 8);
+  addSoldiers(g, 199); g.squad.weapon = 'minigun'; run(g, DOG.bossEvery + 8);
   const kill = eventsOf(g, 'zombieKilled').find((e) => e.kind === 'dog');
   assert.equal(kill.rush, true);
 });

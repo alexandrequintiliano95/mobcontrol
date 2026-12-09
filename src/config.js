@@ -87,7 +87,7 @@ export const DOG = deepFreeze({ fromLevel: 12, chance: 0.5, twoFrom: 60, enterDi
 // A rushing dog does not pee; it bites `dogBite` soldiers on contact.
 // A boss dog comes out in the middle of the squad's fire: it takes at least `dogHold` seconds of that fire. It always
 // gets one bite in (shots cannot kill it before), then keeps biting every `biteEvery` seconds until shot down.
-export const BOSS_MINIONS = deepFreeze({ speed: 6, turn: 4, ahead: 2.5, dogBite: 3, dogHold: 0.3, clear: 4, biteEvery: 0.8 });
+export const BOSS_MINIONS = deepFreeze({ speed: 6, turn: 4, ahead: 2.5, dogBite: 3, dogHold: 1, clear: 4, biteEvery: 0.3 });
 // Weapon barrels: when one comes within `sizeAt` of the squad, it toughens up to `holdSeconds` of the squad's
 // full fire (the number on it never goes down), so a big squad does not grab a weapon it did not aim at.
 export const WEAPON_BARREL = deepFreeze({ sizeAt: 35, holdSeconds: 1.5 });
