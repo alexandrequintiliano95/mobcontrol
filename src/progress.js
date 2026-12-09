@@ -1,5 +1,5 @@
 // Coins and permanent upgrades (the barracks). Pure functions over the save object.
-import { UPGRADES, COINS, ITEMS, SKINS, MISSION_TYPES, DAILY_MISSIONS, LONG_MISSIONS, MISSION_SERIES, STREAK, TRAINING, RANKS } from './config.js';
+import { UPGRADES, COINS, ITEMS, SKINS, MISSION_TYPES, DAILY_MISSIONS, LONG_MISSIONS, MISSION_SERIES, STREAK, TRAINING, RANKS, BONUS } from './config.js';
 import { createRng } from './rng.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -14,6 +14,15 @@ export const winCoins = (n, stars, modifiers = 0) =>
   Math.round(basePay(n) * COINS.stars[clamp(stars, 1, 3)] * (1 + COINS.modifierBonus * modifiers));
 
 export const lossCoins = (n, progress) => Math.floor(basePay(n) * COINS.lossShare * clamp(progress, 0, 1));
+
+// River stage (see BONUS): the latest one opened by the operations won (15, 25, 35...), or null when it was played.
+export function bonusFor(save) {
+  const won = (save.level ?? 1) - 1;
+  if (won < BONUS.first) return null;
+  const op = BONUS.first + Math.floor((won - BONUS.first) / BONUS.every) * BONUS.every;
+  return op > (save.bonusDone ?? 0) ? op : null;
+}
+export const bonusCoins = (n, stars) => BONUS.pay * winCoins(n, stars);
 
 // Price of the next level of an upgrade that is at `level`; null when it is maxed (or unknown).
 export function upgradeCost(id, level) {

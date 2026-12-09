@@ -2,7 +2,7 @@
 import {
   WEAPONS, WEAPON_ORDER, ZOMBIES, CARDS, CARD_FROM_LEVEL, MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, ITEMS, UPGRADES,
   DOG, TANK, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL, BOSS_MINIONS, KILL_REWARD, PLATOON, BOSS_KINDS, COINS, DAILY_MISSIONS, LONG_MISSIONS,
-  TRAINING, RANKS, STREAK,
+  TRAINING, RANKS, STREAK, BONUS,
 } from './config.js';
 
 const WEAPON_TEXT = {
@@ -36,6 +36,7 @@ export function helpSections() {
     { id: 'basics', title: 'O básico', entries: [
       { name: 'Mover', text: 'Arraste o dedo para os lados. O esquadrão corre e atira sozinho.' },
       { name: 'Objetivo', text: 'Chegue ao fim da estrada com o maior esquadrão possível e derrote o chefão.' },
+      { name: 'Fase bônus no rio', text: `Depois das Operações ${BONUS.first}, ${BONUS.first + BONUS.every}, ${BONUS.first + 2 * BONUS.every} e assim por diante, aparece uma fase extra no rio (botão no menu e na tela de vitória). Não tem chefão: chegou ao fim, venceu. Uma correnteza empurra o esquadrão para um lado e depois para o outro, então arraste contra ela. Os zumbis são mais fracos, e a vitória paga ${BONUS.pay} vezes o que a operação pagaria. É uma tentativa só.` },
       { name: 'Estrelas', text: 'Comparam os soldados que chegam vivos ao fim com o maior esquadrão que você teve na fase: 70% ou mais dá 3 estrelas, 35% ou mais dá 2, menos que isso dá 1. Mais estrelas, mais moedas.' },
       { name: 'Soldado de graça', text: `A cada ${KILL_REWARD} zumbis abatidos, um soldado novo entra no esquadrão.` },
       { name: 'Pelotões', text: `Com muitos soldados, cada ${PLATOON.size} viram um soldado grande. Ele vale e atira como ${PLATOON.size}. Zumbi tira um soldado por vez, barril até ${PLATOON.areaKills}, e explosão mais no centro dela e menos na borda.` },

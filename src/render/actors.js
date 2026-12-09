@@ -39,7 +39,10 @@ export function createActors(scene, skin = 'blue') {
   const lambert = new MeshLambertMaterial({ vertexColors: true });
   const zombieMat = lambert;
   const look = SKINS[skin] ?? SKINS.blue;
-  const soldierBodies = instanced(soldierGeometry({ legs: false, look }), lambert, CAP.soldiers);
+  // The golden uniform shines (a warm glow that pulses); the others use the plain material.
+  const gold = skin === 'gold';
+  const soldierMat = gold ? new MeshLambertMaterial({ vertexColors: true, emissive: 0x8a6400, emissiveIntensity: 0.6 }) : lambert;
+  const soldierBodies = instanced(soldierGeometry({ legs: false, look }), soldierMat, CAP.soldiers);
   const soldierLegs = instanced(legGeometry(look.pants), lambert, CAP.soldiers * 2);
   const zombieBodies = instanced(zombieGeometry({ legs: false }), zombieMat, CAP.zombies);
   const zombieLegs = instanced(zombieLegGeometry(), zombieMat, CAP.zombies * 2);
@@ -109,6 +112,7 @@ export function createActors(scene, skin = 'blue') {
   }
 
   function sync(game, time, camera) {
+    if (gold) soldierMat.emissiveIntensity = 0.45 + 0.3 * Math.sin(time * 4);
     const minZ = game.squad.z - 12, maxZ = game.squad.z + 80;
     const running = game.phase === 'run' ? 1 : 0.5;
     let s = 0, sh = 0, f = 0;
@@ -321,6 +325,7 @@ export function createActors(scene, skin = 'blue') {
     sync,
     dispose() {
       for (const m of all) { scene.remove(m); m.geometry.dispose(); m.dispose(); }
+      if (gold) soldierMat.dispose();
     },
   };
 }

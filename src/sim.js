@@ -484,7 +484,13 @@ function moveSquad(game, dt, input) {
   const { squad } = game;
   if (game.phase === 'run') {
     squad.z += SQUAD_SPEED * dt;
-    if (squad.z >= game.level.length) {
+    // River stage: the end of the road is the finish line (no boss).
+    if (game.level.bonus && squad.z >= game.level.length) {
+      squad.z = game.level.length;
+      game.boss.alive = false;
+      game.phase = 'won';
+      game.events.push({ type: 'won' });
+    } else if (squad.z >= game.level.length) {
       squad.z = game.level.length;
       game.phase = 'boss';
       game.boss.active = true;
@@ -511,7 +517,15 @@ function moveSquad(game, dt, input) {
     squad.z = clamp(squad.z + clamp(want - squad.z, -BOSS.stepSpeed * dt, BOSS.stepSpeed * dt), end - BOSS.retreat, end + BOSS.advance);
   }
   const limit = Math.max(0, ROAD_HALF - formationHalfWidth(game.soldiers.length) - SOLDIER_RADIUS);
-  const step = clamp((input?.targetX ?? 0) - squad.x, -STEER_SPEED * dt, STEER_SPEED * dt);
+  // River stage: the current carries the squad to one side, then the other (`drift` adds up while it pushes one way),
+  // so where the player drags is not where the squad goes: they have to steer against it.
+  const cur = game.level.current;
+  if (cur && game.phase === 'run') {
+    const dir = Math.floor(game.time / cur.period) % 2 ? -1 : 1;
+    if (dir !== game.currentDir) { game.currentDir = dir; game.events.push({ type: 'current', dir }); }
+    game.drift = clamp((game.drift ?? 0) + cur.push * dir * dt, -ROAD_HALF, ROAD_HALF);
+  }
+  const step = clamp((input?.targetX ?? 0) + (game.drift ?? 0) - squad.x, -STEER_SPEED * dt, STEER_SPEED * dt);
   squad.x = clamp(squad.x + step, -limit, limit);
 }
 

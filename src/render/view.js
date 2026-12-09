@@ -22,7 +22,7 @@ export function createView(container) {
     actors?.dispose();
     for (const e of extras) e.dispose?.();
     world = buildWorld(scene, game.level);
-    stage.setTheme(game.level.number % 2 === 0 ? 'city' : 'desert', (game.level.modifiers ?? []).includes('night'));
+    stage.setTheme(game.level.bonus ? 'river' : game.level.number % 2 === 0 ? 'city' : 'desert', (game.level.modifiers ?? []).includes('night'));
     actors = createActors(scene, game.skin);
     extras = view.extraFactories.map((make) => make(scene, game));
     camX = game.squad.x * 0.4;
@@ -56,6 +56,7 @@ export function createView(container) {
     time += dt;
     watchFps(dt);
     placeCamera(game, dt);
+    world?.tick?.(dt);
     actors?.sync(game, time, camera);
     for (const e of extras) {
       for (const ev of events) e.handle?.(ev);

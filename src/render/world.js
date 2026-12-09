@@ -30,6 +30,24 @@ function roadTexture() {
   return t;
 }
 
+// River stage: blue water with light ripples (scrolled by tick() so it flows).
+function waterTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#2f7fc4';
+  ctx.fillRect(0, 0, 128, 128);
+  const rng = createRng(11);
+  for (let i = 0; i < 60; i++) {
+    ctx.fillStyle = rng.chance(0.5) ? 'rgba(255,255,255,0.35)' : 'rgba(20,70,130,0.5)';
+    ctx.fillRect(rng.next() * 128, rng.next() * 128, 6 + rng.next() * 18, 1.5);
+  }
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  t.wrapS = t.wrapT = RepeatWrapping;
+  return t;
+}
+
 function checkerTexture() {
   const c = document.createElement('canvas');
   c.width = 64; c.height = 16;
@@ -47,18 +65,19 @@ export function buildWorld(scene, level) {
   const group = new Group();
   // Odd operations run through the desert, even ones through a ruined city.
   const city = level.number % 2 === 0;
+  const river = !!level.bonus;
   const start = -30, end = level.length + 60, len = end - start;
   const disposables = [];
   const track = (o) => { disposables.push(o); return o; };
 
-  const roadTex = track(roadTexture());
+  const roadTex = track(river ? waterTexture() : roadTexture());
   roadTex.repeat.set(1, len / 7);
   const road = new Mesh(track(new PlaneGeometry(ROAD_HALF * 2 + 0.4, len)), track(new MeshLambertMaterial({ map: roadTex })));
   road.rotation.x = -Math.PI / 2;
   road.position.set(0, 0, -(start + len / 2));
   group.add(road);
 
-  const sand = new Mesh(track(new PlaneGeometry(240, len + 120)), track(new MeshLambertMaterial({ color: city ? 0x8b8780 : 0xe0b872 })));
+  const sand = new Mesh(track(new PlaneGeometry(240, len + 120)), track(new MeshLambertMaterial({ color: river ? 0x5f9e4a : city ? 0x8b8780 : 0xe0b872 })));
   sand.rotation.x = -Math.PI / 2;
   sand.position.set(0, -0.02, -(start + len / 2));
   group.add(sand);
@@ -89,7 +108,12 @@ export function buildWorld(scene, level) {
 
   // Decorations scattered on the sand.
   const rng = createRng(level.number * 31 + 3);
-  const kinds = city
+  const kinds = river
+    ? [
+      { geometry: rockGeometry(), every: 3, scale: [0.6, 2.4] },
+      { geometry: rockGeometry(), every: 9, scale: [2.5, 4], far: true },
+    ]
+    : city
     ? [
       { geometry: ruinGeometry(), every: 4.5, scale: [1.2, 2.6], far: true },
       { geometry: rubbleGeometry(), every: 3, scale: [0.8, 1.8] },
@@ -119,6 +143,8 @@ export function buildWorld(scene, level) {
 
   scene.add(group);
   return {
+    // The river flows toward the camera.
+    tick(dt) { if (river) roadTex.offset.y -= dt * 0.6; },
     dispose() {
       scene.remove(group);
       for (const d of disposables) d.dispose?.();

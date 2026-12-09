@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { loadSave, saveSave, SAVE_KEY, normalizeSave, pickSave } from '../src/storage.js';
 
 const UP = { damage: 0, rate: 0, squad: 0, tank: 0, arsenal: 0, cardTime: 0, cardChoice: 0, rareCard: 0 };
-const EXTRA = { items: { grenade: 0, airstrike: 0, medkit: 0 }, missions: null, skins: ['blue'], skin: 'blue', rank: { stars: 0, missions: 0, coins: 0, week: '', weekWins: 0 }, updatedAt: 0, prankSeen: 0, streak: { day: '', count: 0 }, training: { damage: 0, rate: 0, tank: 0, cardTime: 0 } };
+const EXTRA = { items: { grenade: 0, airstrike: 0, medkit: 0 }, missions: null, skins: ['blue'], skin: 'blue', rank: { stars: 0, missions: 0, coins: 0, week: '', weekWins: 0 }, updatedAt: 0, prankSeen: 0, streak: { day: '', count: 0 }, training: { damage: 0, rate: 0, tank: 0, cardTime: 0 }, bonusDone: 0 };
 const DEFAULTS = { level: 1, sound: true, vibe: true, seen: ['rifle'], coins: 0, upgrades: UP, ...EXTRA };
 const mem = (data = {}) => ({ data, getItem(k) { return k in this.data ? this.data[k] : null; }, setItem(k, v) { this.data[k] = String(v); } });
 test('a fresh device starts at operation 1 with sound and vibration on', () => assert.deepEqual(loadSave(mem()), DEFAULTS));

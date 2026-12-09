@@ -1,5 +1,5 @@
 // Entry point: game states (menu → playing ⇄ paused → won | lost), loop, input, HUD and save.
-import { generateLevel } from './level.js';
+import { generateLevel, generateBonus } from './level.js';
 import { createGame, stepGame, addSoldiers, buffLeft, useItem } from './sim.js';
 import { autopilot } from './autopilot.js';
 import { createView } from './render/view.js';
@@ -10,7 +10,7 @@ import { loadAuth, saveAuth, signUp, logIn, logOut, pushSave, pullSave } from '.
 import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
 import { WEAPONS, CARDS } from './config.js';
-import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf } from './progress.js';
+import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins } from './progress.js';
 import { NEWS, newsPending, markNewsSeen } from './news.js';
 import { sendScore, loadBoard } from './ranking.js';
 import { weekKey } from './week.js';
@@ -204,10 +204,13 @@ const freshTally = () => ({ cards: 0, puddleSteps: 0, peed: new Set(), dogKills:
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const testRun = () => DEMO || flags.level !== null || flags.soldiers > 1;
 
+// The river stage being played (its operation number), or null in a normal operation.
+let bonusOp = null;
 function newGame() {
   // Every try draws new weapons (the demo keeps the default draw).
   carried = DEMO ? {} : runItems(save);
-  game = createGame(generateLevel(levelNumber, DEMO ? 0 : 1 + Math.floor(Math.random() * 1e6)), { perks: DEMO ? undefined : perksFrom(save.upgrades, save.training), items: carried });
+  const attempt = DEMO ? 0 : 1 + Math.floor(Math.random() * 1e6);
+  game = createGame(bonusOp ? generateBonus(bonusOp, attempt) : generateLevel(levelNumber, attempt), { perks: DEMO ? undefined : perksFrom(save.upgrades, save.training), items: carried });
   game.skin = save.skin;
   tally = freshTally();
   const extra = flags.soldiers - 1;
@@ -232,7 +235,7 @@ function newGame() {
 let ready = Promise.resolve();
 let popupOpen = false;
 function storageOrNull() { try { return localStorage; } catch { return null; } }
-const menuData = () => ({ level: levelNumber, coins: save.coins, user: userName(), rank: rankOf(meritOf(save)) });
+const menuData = () => ({ level: levelNumber, coins: save.coins, user: userName(), rank: rankOf(meritOf(save)), bonus: DEMO ? null : bonusFor(save) });
 function menuPopups() {
   if (state !== 'menu' || popupOpen || DEMO) return;
   if (newsPending(storageOrNull(), save.level <= 1 && !auth)) { popupOpen = true; ui.news(NEWS); return; }
@@ -266,14 +269,15 @@ function setState(next) {
   else if (next === 'rank') showRank();
   else if (next === 'playing') ui.show(null);
   else if (next === 'paused') ui.show('pause');
-  else if (next === 'won') ui.show('won', { level: game.level.number, soldiers: game.soldiers.length, stars, coins: earned, missions: missionsDone, invite: inviteLogin(game.level.number) });
-  else if (next === 'lost') ui.show('lost', { level: game.level.number, coins: earned, missions: missionsDone });
+  else if (next === 'won') ui.show('won', { level: game.level.number, soldiers: game.soldiers.length, stars, coins: earned, missions: missionsDone, invite: !bonusOp && inviteLogin(game.level.number), bonus: bonusOp, nextBonus: bonusOp || DEMO ? null : bonusFor(save) });
+  else if (next === 'lost') ui.show('lost', { level: game.level.number, coins: earned, missions: missionsDone, bonus: bonusOp, progress: game.squad.z / game.level.length });
   if (next === 'won' || next === 'lost' || next === 'menu') ui.showModCard(false);
   if (next === 'playing') hooks.onStart();
   else hooks.onPause();
 }
 
-function play() {
+function play(bonus = null) {
+  bonusOp = bonus;
   newGame();
   countdown = DEMO ? 0 : 3.6;
   shownCount = null;
@@ -287,11 +291,13 @@ ui.onAction((action) => {
   audio.play('click');
   switch (action) {
     case 'play': play(); break;
+    case 'bonus': { const op = bonusFor(save); if (op) { levelNumber = save.level; play(op); } break; }
     case 'pause': if (state === 'playing') setState('paused'); break;
     case 'resume': if (state === 'paused') setState('playing'); break;
-    case 'restart': play(); break;
+    // A river stage has one try: after it, "try again" goes on to the next operation.
+    case 'restart': play(state === 'paused' ? bonusOp : null); break;
     case 'next': levelNumber = save.level; play(); break;
-    case 'menu': levelNumber = save.level; newGame(); setState('menu'); break;
+    case 'menu': levelNumber = save.level; bonusOp = null; newGame(); setState('menu'); break;
     case 'shop': setState('shop'); break;
     // Opened from the menu or from the pause screen; "voltar" goes back to where it came from.
     case 'help': helpFrom = state; setState('help'); break;
@@ -389,6 +395,7 @@ function afterSteps(events) {
     if (e.type === 'bossDog') ui.toast('O CHEFÃO SOLTOU UM CACHORRO!', 'bad');
     if (e.type === 'card') ui.toast(`${CARDS[e.card].label.toUpperCase()}!`, 'good');
     if (e.type === 'medkit') ui.toast(`+${e.count} SOLDADOS`, 'good');
+    if (e.type === 'current') ui.toast(e.dir > 0 ? 'CORRENTEZA →' : '← CORRENTEZA', 'info');
     if (e.type === 'card') tally.cards++;
     if (e.type === 'puddleBurn' && e.killed > 0) tally.puddleSteps++;
     if (e.type === 'pee') tally.peed.add(e.id);
@@ -402,6 +409,19 @@ function afterSteps(events) {
   hooks.onEvents(events, game);
   if ((game.phase === 'won' || game.phase === 'lost') && !endTimer) {
     const n = game.level.number;
+    if (bonusOp) {
+      // River stage: one try; pays about three times the operation when won, and never changes the operation.
+      stars = game.phase === 'won' ? starsFor(game.soldiers.length, peak) : 0;
+      earned = testRun() ? 0 : game.phase === 'won' ? bonusCoins(n, stars) : lossCoins(n, game.squad.z / game.level.length);
+      save.coins += earned;
+      save.bonusDone = Math.max(save.bonusDone ?? 0, n);
+      missionsDone = [];
+      if (!testRun()) recordRun(save, { won: false, stars: 0, coins: earned, missions: 0 }, weekKey());
+      persist();
+      shareScore();
+      endTimer = game.phase === 'won' ? 1.2 : 1;
+      return;
+    }
     if (game.phase === 'won') {
       stars = starsFor(game.soldiers.length, peak);
       earned = winCoins(n, stars, game.level.modifiers?.length ?? 0);
@@ -432,6 +452,7 @@ function updateHud() {
   ui.hud({
     count: game.soldiers.length,
     level: game.level.number,
+    label: game.level.bonus ? 'Fase bônus: rio' : null,
     progress: game.phase === 'run' ? game.squad.z / game.level.length : 1,
     weapon: game.squad.weapon,
     bossHp: game.phase === 'boss' || (game.phase === 'won' && game.boss.maxHp) ? Math.max(0, game.boss.hp / game.boss.maxHp) : null,
@@ -458,7 +479,7 @@ function frame(now) {
     if (countdown <= 0) {
       ui.countdown(null);
       // Only on the first try of that operation (saved, so another device does not show it again either).
-      const joke = testRun() || game.level.number <= (save.prankSeen ?? 0) ? null : prankFor(userName(), game.level.number);
+      const joke = testRun() || bonusOp || game.level.number <= (save.prankSeen ?? 0) ? null : prankFor(userName(), game.level.number);
       if (joke) { ui.prank(joke, PRANK.seconds); save.prankSeen = game.level.number; persist(); }
     }
     updateHud();

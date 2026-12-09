@@ -50,6 +50,7 @@ export function createUi(doc) {
         $('menu-level').textContent = `Operação ${data.level ?? 1}`;
         $('menu-coins').textContent = String(data.coins ?? 0);
         $('btn-account').textContent = data.user ? `LOGIN: ${data.user.toUpperCase()}` : 'LOGIN';
+        $('btn-bonus').hidden = !data.bonus;
         $('menu-rank').textContent = data.rank && data.rank.index > 0 ? `PATENTE: ${rankText(data.rank)}` : '';
       }
       if (screen === 'shop') this.shop(data.save, data.tab);
@@ -71,8 +72,20 @@ export function createUi(doc) {
         void stars.offsetWidth;
         stars.classList.add('show');
       }
-      if (screen === 'won') $('won-invite').hidden = !data.invite;
-      if (screen === 'lost') $('lost-detail').textContent = `Operação ${data.level}`;
+      if (screen === 'won') {
+        $('won-invite').hidden = !data.invite;
+        $('won-bonus').hidden = !data.nextBonus;
+        if (data.bonus) {
+          $('won-title').textContent = 'FASE BÔNUS CONCLUÍDA!';
+          $('won-detail').textContent = `${data.soldiers} soldados chegaram ao fim do rio`;
+        }
+      }
+      if (screen === 'lost') {
+        $('lost-detail').textContent = `Operação ${data.level}`;
+        $('lost-retry').textContent = data.bonus ? 'PRÓXIMA OPERAÇÃO' : 'TENTAR DE NOVO';
+        $('lost-retry').dataset.action = data.bonus ? 'next' : 'restart';
+        if (data.bonus) $('lost-detail').textContent = `Fase bônus: chegou a ${Math.round(Math.min(1, data.progress ?? 0) * 100)}% do rio`;
+      }
     },
     hud(state) {
       if (last.count !== undefined && state.count !== last.count) {
@@ -83,7 +96,7 @@ export function createUi(doc) {
       }
       last.count = state.count;
       setText('hud-count', String(state.count));
-      setText('hud-level', `Operação ${state.level}`);
+      setText('hud-level', state.label ?? `Operação ${state.level}`);
       setText('hud-weapon', WEAPONS[state.weapon]?.label ?? '');
       const pct = `${Math.round(Math.max(0, Math.min(1, state.progress)) * 100)}%`;
       if (last.progress !== pct) { last.progress = pct; $('hud-progress').style.width = pct; $('hud-progress-text').textContent = pct; }

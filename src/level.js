@@ -1,7 +1,7 @@
 // Procedural level ("Operação N") generator. Deterministic per level number.
 import { createRng } from './rng.js';
 import { ROAD_HALF, WEAPONS, WEAPON_ORDER, ZOMBIES, MAX_SOLDIERS, BOSS_KINDS, TANK, SQUAD_SPEED, BOSS_GAP, BOSS, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL,
-  MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, CARDS, CARD_FROM_LEVEL, DOG } from './config.js';
+  MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, CARDS, CARD_FROM_LEVEL, DOG, BONUS } from './config.js';
 
 // Difficulty knobs, grouped for tuning.
 export const DIFFICULTY = {
@@ -44,7 +44,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 // `attempt` only changes which weapons show up (a new draw on every try). The road, hordes and barrels are always
 // tuned for the default draw (attempt 0), so a lucky or unlucky draw makes that try easier or harder.
-export function generateLevel(n, attempt = 0) {
+export function generateLevel(n, attempt = 0, { plain = false } = {}) {
   const D = DIFFICULTY;
   // From operation 50 on: softer barrels and a boss sized to what the squad can beat (lower operations keep their tuning).
   const late = n >= D.lateFrom;
@@ -54,7 +54,7 @@ export function generateLevel(n, attempt = 0) {
   const length = D.baseLength + D.lengthPerLevel * Math.min(n - 1, D.maxLengthSteps);
   // From operation 9 the squad starts bigger, so the opening is not a death trap.
   const startSoldiers = Math.min(8, 1 + Math.floor(Math.max(0, n - 10) / 4));
-  const modifiers = pickModifiers(n);
+  const modifiers = plain ? [] : pickModifiers(n);
   const mod = (id) => modifiers.includes(id);
   const pressure = pressureOf(n);
   const level = { number: n, length, startSoldiers, modifiers, pressure, barrels: [], gates: [], zombies: [], cards: [], boss: { hp: 0 } };
@@ -277,5 +277,19 @@ export function generateLevel(n, attempt = 0) {
     // this is only the floor for a small squad.
     level.boss.hp = D.lateBossPerLevel * n;
   }
+  return level;
+}
+
+// River stage of operation n (see BONUS): that operation's road with no rules, cards, dogs nor tank, softer hordes and a
+// current; no boss (the end of the road is the finish).
+export function generateBonus(n, attempt = 0) {
+  const level = generateLevel(n, attempt, { plain: true });
+  level.bonus = true;
+  level.current = { ...BONUS.current };
+  level.cards = [];
+  level.zombies = level.zombies.filter((z) => z.kind !== 'dog').map((z) => ({ ...z, hp: z.hp * BONUS.hordeHp }));
+  level.barrels = level.barrels.filter((b) => b.reward.kind !== 'tank');
+  level.gates = level.gates.map((g) => (g.value < 0 ? { ...g, value: Math.min(-1, Math.round(g.value * BONUS.redGate)) } : g));
+  level.boss = { hp: 1, kind: level.boss.kind };
   return level;
 }

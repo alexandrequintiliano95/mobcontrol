@@ -61,6 +61,9 @@ export function createStage(container) {
       if (night) {
         scene.background = skyTexture('#05070f', '#111a33', '#1c2540');
         scene.fog.color.set('#141b30');
+      } else if (theme === 'river') {
+        scene.background = skyTexture('#6fb6ff', '#bfe3ff', '#e6f4ff');
+        scene.fog.color.set('#d6ecff');
       } else if (theme === 'city') {
         scene.background = skyTexture('#6f86a8', '#b9a7a0', '#d9b99a');
         scene.fog.color.set('#c9b4a0');

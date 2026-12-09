@@ -35,7 +35,8 @@ export function autopilot(game) {
   for (let x = -limit; x <= limit + 1e-9; x += 0.1) candidates.push(x);
   candidates.sort((a, b) => Math.abs(a - wanted) - Math.abs(b - wanted));
   const pick = candidates.find(safe) ?? candidates.find(clear);
-  return { targetX: clamp(pick ?? wanted), targetDz: bossStep(game) };
+  // River stage: the current moves the squad by `drift`, so aim that much the other way.
+  return { targetX: clamp(pick ?? wanted) - (game.drift ?? 0), targetDz: bossStep(game) };
 }
 
 // Boss fight: keep shooting from a distance and step back when its fists get close (it buys a few free seconds).
