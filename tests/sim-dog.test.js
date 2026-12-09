@@ -110,11 +110,12 @@ test('a boss dog rushes straight at the soldiers, ahead of the boss, and bites o
   assert.equal(eventsOf(g, 'pee').length, 0, 'no puddles while rushing');
   assert.ok(BOSS_MINIONS.dogBite >= 2 && g.time - t0 > 0);
 });
-test('a boss dog has the plain dog hp, not more for a big squad', () => {
+test('a boss dog stands up to a big squad for a moment (it comes out right in its fire)', async () => {
+  const { BOSS_MINIONS } = await import('../src/config.js');
   const g = createGame(emptyLevel({ length: 1, boss: { hp: 1e9, kind: 'brute', dogs: 1, dogHp: 12 } }));
   addSoldiers(g, 199); run(g, DOG.bossEvery + 0.2);
   const dog = g.zombies.find((z) => z.kind === 'dog');
-  assert.ok(dog.maxHp <= 12 * g.toughness + 1e-9, `${dog.maxHp}`);
+  assert.ok(dog.maxHp >= 200 * 3 * BOSS_MINIONS.dogHold * 0.95, `${dog.maxHp}`);
 });
 test('the dog only starts peeing once it is within reach of the guns, and waits a moment first', () => {
   const g = createGame(emptyLevel({ zombies: [dog(60)] }));

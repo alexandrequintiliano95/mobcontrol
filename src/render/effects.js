@@ -83,8 +83,7 @@ export function createEffects(scene) {
         break;
       case 'zombieKilled':
         burst(e.x, e.z, 6, GOO, 0.6);
-        if (goo.length >= CAP.goo) goo.shift();
-        goo.push({ x: e.x + (Math.random() - 0.5) * 0.3, z: -e.z, s: 0.6 + Math.random() * 0.7, life: 6, color: GOO[Math.floor(Math.random() * GOO.length)], rot: Math.random() * 3 });
+        // No goo stain left on the road (the owner asked to remove it): only the quick splash above.
         break;
       case 'zombieExploded':
         burst(e.x, e.z, 40, FIRE, 1.2);

@@ -167,8 +167,8 @@ function moveBoss(game, dt) {
     if (boss.summonTimer >= BOSS.summonEvery) {
       boss.summonTimer = 0;
       for (let i = 0; i < BOSS.summonCount; i++) {
-        const x = clamp(boss.x + (i - 1) * 1.2, -ROAD_HALF + 0.35, ROAD_HALF - 0.35);
-        const zb = makeZombie(game.nextId++, 'walker', x, boss.z - BOSS.radius - BOSS_MINIONS.ahead, ZOMBIES.walker.hp * (1 + game.level.number * 0.25) * game.toughness, true);
+        const at = minionSpot(game, boss, i % 2 ? 1 : -1, i);
+        const zb = makeZombie(game.nextId++, 'walker', at.x, at.z, ZOMBIES.walker.hp * (1 + game.level.number * 0.25) * game.toughness, true);
         zb.rush = true;
         game.zombies.push(zb);
       }
@@ -181,9 +181,10 @@ function moveBoss(game, dt) {
     if (boss.dogTimer >= DOG.bossEvery) {
       boss.dogTimer = 0;
       boss.dogsLeft--;
-      // It jumps out in front of the boss, to one side, and rushes at the soldiers.
-      const side = boss.x > 0 ? -1 : 1;
-      const dog = makeZombie(game.nextId++, 'dog', clamp(boss.x + side * BOSS.radius, -ROAD_HALF + 0.5, ROAD_HALF - 0.5), boss.z - BOSS.radius - BOSS_MINIONS.ahead, boss.dogHp * game.toughness, true);
+      // It jumps out beside the boss and rushes at the soldiers.
+      const at = minionSpot(game, boss, boss.x > 0 ? -1 : 1, 0);
+      const fire = game.soldiers.length * bossDps(WEAPONS[game.squad.weapon]) * fireDamage(game) * game.perks.rate * BOSS_MINIONS.dogHold;
+      const dog = makeZombie(game.nextId++, 'dog', at.x, at.z, Math.max(boss.dogHp * game.toughness, fire), true);
       dog.rush = true;
       game.zombies.push(dog);
       game.events.push({ type: 'bossDog', x: dog.x, z: dog.z, t: game.time });
@@ -234,6 +235,14 @@ function moveBoss(game, dt) {
       killSoldier(game, j, 'boss');
     }
   }
+}
+
+// Where something the boss sends comes out: beside the boss (out of its shadow, so it can be shot), ahead of it,
+// but never inside the squad (a boss standing on the squad would otherwise drop it right into the soldiers).
+function minionSpot(game, boss, side, i) {
+  const x = clamp(boss.x + side * (BOSS.radius + 1.2 + 0.8 * Math.floor(i / 2)), -ROAD_HALF + 0.4, ROAD_HALF - 0.4);
+  const front = game.soldiers.reduce((m, s) => Math.max(m, s.z), game.squad.z);
+  return { x, z: Math.max(boss.z - BOSS.radius - BOSS_MINIONS.ahead, front + BOSS_MINIONS.clear) };
 }
 
 const onGateSide = (gate, x) => (gate.side === 1 ? x >= 0 : x < 0);

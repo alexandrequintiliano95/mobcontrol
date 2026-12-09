@@ -50,13 +50,20 @@ test('the summoner boss calls zombies while it walks', () => {
   assert.ok(g.zombies.length >= 3, `zombies ${g.zombies.length}`);
 });
 
-test('summoned zombies come out in front of the boss and rush at the soldiers', () => {
+test('summoned zombies come out beside the boss, clear of the squad, and rush at the soldiers', () => {
   const g = createGame(emptyLevel({ length: 1, boss: { hp: 1e9, kind: 'summoner' } }));
   addSoldiers(g, 9);
   let checked = 0;
+  const seen = new Set();
   for (let i = 0; i < 60 * 12; i++) {
     run(g, 1 / 60);
-    for (const zb of g.zombies) if (zb.alive && zb.rush && g.boss.alive) { assert.ok(zb.z < g.boss.z, 'never behind the boss'); checked++; }
+    for (const zb of g.zombies) {
+      if (!zb.alive || !zb.rush || seen.has(zb.id)) continue;
+      seen.add(zb.id); checked++;
+      // Comes out clear of the soldiers and out of the boss's shadow.
+      assert.ok(g.soldiers.every((s) => Math.hypot(s.x - zb.x, s.z - zb.z) > 2), 'not inside the squad');
+      assert.ok(Math.abs(zb.x - g.boss.x) > 1.6 || zb.z < g.boss.z - 1.6, 'not behind the boss');
+    }
   }
   assert.ok(checked > 0, 'some summoned zombies were seen');
   assert.ok(g.zombies.every((zb) => zb.rush));

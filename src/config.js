@@ -81,10 +81,13 @@ export const DOG = deepFreeze({ fromLevel: 12, chance: 0.5, twoFrom: 60, enterDi
   hold: 0.2,
   // Some bosses (from `bossFrom`, `bossChance` of them) let 2 to `bossMax` dogs loose during the fight, one every `bossEvery` s.
   bossFrom: 20, bossChance: 0.4, bossMax: 3, bossEvery: 5 });
-// What a boss sends at the squad (the summoner's zombies and the boss dogs): they come out `ahead` of the boss and
+// What a boss sends at the squad (the summoner's zombies and the boss dogs): they come out beside the boss, `ahead` of
+// it but at least `clear` in front of the squad, and
 // rush straight at the soldiers at `speed` (faster than the boss, so it never shields them), steering `turn` per s.
 // A rushing dog does not pee; it bites `dogBite` soldiers on contact.
-export const BOSS_MINIONS = deepFreeze({ speed: 6, turn: 4, ahead: 2.5, dogBite: 3 });
+// A boss dog comes out in the middle of the squad's fire: it takes at least `dogHold` seconds of that fire, or it would
+// die the moment it appears.
+export const BOSS_MINIONS = deepFreeze({ speed: 6, turn: 4, ahead: 2.5, dogBite: 3, dogHold: 1, clear: 4 });
 // Weapon barrels: when one comes within `sizeAt` of the squad, it toughens up to `holdSeconds` of the squad's
 // full fire (the number on it never goes down), so a big squad does not grab a weapon it did not aim at.
 export const WEAPON_BARREL = deepFreeze({ sizeAt: 35, holdSeconds: 1.5 });
