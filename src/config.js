@@ -162,7 +162,9 @@ export const MISSION_TYPES = deepFreeze({
   wins: { one: 'Vença 1 operação', many: 'Vença {n} operações', daily: [3, 120], long: [25, 1500] },
   stars3: { one: 'Vença 1 operação com 3 estrelas', many: 'Vença {n} operações com 3 estrelas', daily: [2, 120], long: [15, 1500] },
   cards: { one: 'Pegue 1 carta', many: 'Pegue {n} cartas', daily: [5, 80], long: [40, 1000] },
-  items: { one: 'Use 1 item', many: 'Use {n} itens', daily: [3, 80], long: [20, 1000] },
+  // Items cost coins that do not scale with the operation, so these pay in full from the start (`fullPay`) and their
+  // goal does not grow with the series: they must always pay more than the items they ask for.
+  items: { one: 'Use 1 item', many: 'Use {n} itens', daily: [3, 250], long: [15, 2000], fixedGoal: true, fullPay: true },
   dogs: { one: 'Mate 1 cachorro zumbi', many: 'Mate {n} cachorros zumbi', daily: [2, 100], long: [15, 1200] },
   dry: { one: 'Vença 1 fase com cachorro sem pisar em poça', many: 'Vença {n} fases com cachorro sem pisar em poça', daily: [1, 120], long: [5, 1500] },
   vet: { one: 'Mate 1 cachorro antes de ele fazer xixi', many: 'Mate {n} cachorros antes de fazerem xixi', daily: [1, 100], long: [5, 1200] },

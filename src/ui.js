@@ -188,7 +188,7 @@ export function createUi(doc) {
           fill.style.width = `${Math.min(100, (100 * m.progress) / m.goal)}%`;
           bar.append(fill);
           const tip = m.done ? 'Feita' : `${Math.min(m.goal, m.progress).toLocaleString('pt-BR')}/${m.goal.toLocaleString('pt-BR')}`;
-          return row(missionText(m), tip, m.done ? null : bar, el('div', m.done ? 'shop-reward got' : 'shop-reward', m.done ? 'FEITA' : `+${missionPay(m.reward, save.level ?? 1)}`), m.done ? 'done' : '');
+          return row(missionText(m), tip, m.done ? null : bar, el('div', m.done ? 'shop-reward got' : 'shop-reward', m.done ? 'FEITA' : `+${missionPay(m.reward, save.level ?? 1, m.type)}`), m.done ? 'done' : '');
         };
         rows = [
           head('DIÁRIAS (novas amanhã)'), ...ms.daily.map(mission),

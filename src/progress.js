@@ -91,7 +91,8 @@ const MEASURE = {
 
 // What a mission pays at operation `level`: 15% of its reward at the start, growing to all of it at operation 100
 // (wins pay little early on, so missions must too, or the first operations get flooded with coins).
-export const missionPay = (reward, level) => Math.max(5, Math.round((reward * Math.min(1, 0.15 + (0.85 * (Math.max(1, level) - 1)) / 99)) / 5) * 5);
+export const missionPay = (reward, level, type) => (MISSION_TYPES[type]?.fullPay ? reward
+  : Math.max(5, Math.round((reward * Math.min(1, 0.15 + (0.85 * (Math.max(1, level) - 1)) / 99)) / 5) * 5));
 
 export const missionText = (m) => {
   const t = MISSION_TYPES[m.type];
@@ -118,6 +119,8 @@ function draw(kind, count, seed, series) {
 export function refreshMissions(save, day) {
   const m = (save.missions ??= { day: null, series: 0, daily: [], long: [] });
   if (m.day !== day) { m.day = day; m.daily = draw('daily', DAILY_MISSIONS, hash(day), 1); }
+  // Daily missions saved before their reward went up get the current one.
+  for (const x of m.daily) if (!x.done) x.reward = Math.max(x.reward, newMission(x.type, 'daily').reward);
   if (!m.long.length || m.long.every((x) => x.done)) { m.series++; m.long = draw('long', LONG_MISSIONS, m.series * 7919 + 13, m.series); }
   // Missions whose goal no longer grows with the series (saved before that change) come down to it.
   for (const x of m.long) {
@@ -140,7 +143,7 @@ export function applyRun(save, r, day) {
     if (x.progress < x.goal) continue;
     x.progress = x.goal;
     x.done = true;
-    const paid = missionPay(x.reward, save.level ?? 1);
+    const paid = missionPay(x.reward, save.level ?? 1, x.type);
     save.coins += paid;
     done.push({ ...x, paid });
   }

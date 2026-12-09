@@ -175,3 +175,15 @@ test('the 3-star streak challenge stays at 4 in a row in every series, and old s
   assert.equal(s.missions.long[0].reward, newMission('streak', 'long', s.missions.series).reward, 'and the doubled reward');
   assert.equal(MISSION_TYPES.streak.long[1], 4000);
 });
+test('item missions always pay more than the cheapest items they need', async () => {
+  const { missionPay } = await import('../src/progress.js');
+  const { ITEMS } = await import('../src/config.js');
+  const cheapest = Math.min(...Object.values(ITEMS).map((i) => i.cost));
+  for (const series of [1, 2, 3, 5]) {
+    const m = newMission('items', 'long', series);
+    assert.equal(m.goal, 15);
+    for (const level of [1, 30, 100]) assert.ok(missionPay(m.reward, level, 'items') > m.goal * cheapest, `série ${series}, op ${level}`);
+  }
+  const d = newMission('items', 'daily');
+  for (const level of [1, 50]) assert.ok(missionPay(d.reward, level, 'items') > d.goal * cheapest, `diária, op ${level}`);
+});
