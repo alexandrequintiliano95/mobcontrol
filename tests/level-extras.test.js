@@ -86,3 +86,12 @@ test('runners that would start past the boss become walkers instead of vanishing
     assert.ok(l.zombies.some((z) => z.z * 7 / (7 + 1.6) > l.length * 0.7), `op ${n}`);
   }
 });
+test('from operation 30 the road has two weapon barrels before the tank', () => {
+  for (let n = 30; n <= 150; n += 7) {
+    const l = generateLevel(n);
+    const weapons = new Set(l.barrels.filter((b) => b.reward.kind === 'weapon').map((b) => b.choice ?? b.id));
+    assert.ok(weapons.size >= 2, `op ${n}: ${weapons.size}`);
+    const tank = l.barrels.find((b) => b.reward.kind === 'tank');
+    assert.ok(tank && l.barrels.filter((b) => b.reward.kind === 'weapon').every((b) => b.z < tank.z), `op ${n}`);
+  }
+});

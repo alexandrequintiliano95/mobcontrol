@@ -64,7 +64,8 @@ export function generateLevel(n, attempt = 0) {
   // The last stretch is kept for the final gate.
   for (let z = D.firstSlotZ; z <= length - 36; z += rng.range(D.slotGap[0], D.slotGap[1])) slots.push(z);
   // From operation 25 the first (strong) weapon comes earlier, at 30% of the road.
-  const weaponSlots = n >= 25 ? [0.3, D.weaponSlots[1]] : D.weaponSlots;
+  // From 25 the first weapon comes at 30%; from 30 (where the last pickup is the tank) a second weapon comes at 52%.
+  const weaponSlots = n >= TANK.fromLevel ? [0.3, 0.52, D.weaponSlots[1]] : n >= 25 ? [0.3, D.weaponSlots[1]] : D.weaponSlots;
   const weaponSlotIdx = weaponSlots.map((f) => {
     let best = 2;
     for (let i = 2; i < slots.length; i++) if (Math.abs(slots[i] - f * length) < Math.abs(slots[best] - f * length)) best = i;
@@ -151,7 +152,7 @@ export function generateLevel(n, attempt = 0) {
       // Heavy weapons (AK-47, minigun, tank cannon) unlock from operation 20, one more tier every 5 operations.
       const topTier = n >= 20 ? Math.min(WEAPON_ORDER.length - 1, 4 + Math.floor((n - 20) / 5)) : 3;
       // Best tier this slot may offer (the first pickup is one tier below the best one of the operation).
-      const maxTier = Math.min(topTier - 1 + k + (n >= TANK.fromLevel ? 1 : 0), 1 + k + Math.floor((n - 1) / 3));
+      const maxTier = Math.min(topTier, topTier - 1 + k + (n >= TANK.fromLevel ? 1 : 0), 1 + k + Math.floor((n - 1) / 3));
       // Somewhat random: up to two tiers below the best, never below the previous pickup.
       const minTier = Math.min(maxTier, Math.max(1, maxTier - 2, prevTier));
       const tier = weaponRng.int(minTier, maxTier);
