@@ -69,3 +69,20 @@ test('the medkit brings back half of everyone lost in the run, even after the sq
   assert.equal(useItem(g, 'medkit'), true);
   assert.equal(g.soldiers.length, 65);
 });
+test('the air strike item takes a tenth of the boss hp', () => {
+  const g = createGame(emptyLevel({ length: 1, boss: { hp: 1000, kind: 'brute' } }), { items: items({ airstrike: 1 }) });
+  run(g, 0.5);
+  const before = g.boss.hp;
+  useItem(g, 'airstrike');
+  assert.ok(before - g.boss.hp >= g.boss.maxHp * ITEMS.airstrike.bossDamage - 1e-6);
+  assert.equal(ITEMS.airstrike.bossDamage, 0.1);
+});
+test('in the boss fight the grenade is thrown at the boss, even when it is right on the squad', () => {
+  const g = createGame(emptyLevel({ length: 1, boss: { hp: 1e6, kind: 'brute' } }), { items: items({ grenade: 1 }) });
+  addSoldiers(g, 299); run(g, 1);
+  g.boss.z = g.squad.z + 2; g.boss.x = g.squad.x;
+  const before = g.boss.hp;
+  useItem(g, 'grenade');
+  assert.ok(before - g.boss.hp >= g.boss.maxHp * ITEMS.grenade.bossDamage - 1e-6);
+  assert.ok(ITEMS.grenade.radius >= 5);
+});

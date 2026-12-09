@@ -144,8 +144,9 @@ export const CARDS = deepFreeze({
 
 // Items bought in the barracks and used with a button during a run (at most `perRun` of each per run).
 export const ITEMS = deepFreeze({
-  grenade: { label: 'Granada', tip: 'Explode os zumbis um pouco à frente', cost: 40, perRun: 3, ahead: 11, radius: 3.5, bossDamage: 0.04 },
-  airstrike: { label: 'Ataque aéreo', tip: 'Destrói os zumbis da tela', cost: 90, perRun: 1, range: 45 },
+  // In the boss fight the grenade is thrown at the boss when it is within `bossReach`.
+  grenade: { label: 'Granada', tip: 'Explode os zumbis à frente; no chefão, é jogada em cima dele (4% da vida)', cost: 40, perRun: 3, ahead: 11, radius: 5, bossDamage: 0.04, bossReach: 18 },
+  airstrike: { label: 'Ataque aéreo', tip: 'Destrói os zumbis da tela e tira 10% da vida do chefão', cost: 90, perRun: 1, range: 45, bossDamage: 0.1 },
   medkit: { label: 'Kit médico', tip: 'Recupera metade de todos os soldados perdidos na fase (melhor perto do fim ou no chefão)', cost: 70, perRun: 1, share: 0.5, min: 5 },
 });
 

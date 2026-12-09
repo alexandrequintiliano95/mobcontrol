@@ -88,7 +88,10 @@ export function useItem(game, id) {
   game.itemsUsed++;
   const spec = ITEMS[id], { squad } = game;
   if (id === 'grenade') {
-    const x = squad.x, z = squad.z + spec.ahead;
+    // Thrown ahead of the squad, or right at the boss when it is close enough.
+    const boss = game.boss;
+    const atBoss = boss.active && boss.alive && boss.z - squad.z <= spec.bossReach;
+    const x = atBoss ? boss.x : squad.x, z = atBoss ? boss.z : squad.z + spec.ahead;
     game.events.push({ type: 'grenade', x, z, r: spec.radius });
     const count = game.zombies.length;
     for (let i = 0; i < count; i++) {
@@ -97,10 +100,11 @@ export function useItem(game, id) {
       killZombie(game, zb, { blast: false });
       countKill(game);
     }
-    const boss = game.boss;
     if (boss.active && boss.alive && Math.hypot(boss.x - x, boss.z - z) <= spec.radius + BOSS.radius) damageBoss(game, boss, boss.maxHp * spec.bossDamage);
   } else if (id === 'airstrike') {
     airStrike(game, spec.range);
+    const boss = game.boss;
+    if (boss.active && boss.alive) damageBoss(game, boss, boss.maxHp * spec.bossDamage);
   } else if (id === 'medkit') {
     const lost = game.casualties;
     const back = addSoldiers(game, Math.min(lost, Math.max(spec.min, Math.round(lost * spec.share))), { x: squad.x, z: squad.z });
