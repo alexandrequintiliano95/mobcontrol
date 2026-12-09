@@ -23,3 +23,11 @@ test('every weapon, zombie, card, modifier, item, upgrade and boss is explained'
   assert.equal(zombies.length, Object.keys(ZOMBIES).length);
   assert.equal(helpSections().find((s) => s.id === 'boss').entries.length, BOSS_KINDS.length + 2);
 });
+
+test('the update history lists dates newest first, each with what changed', async () => {
+  const { UPDATES } = await import('../src/news.js');
+  const day = ([d]) => d.split('/').reverse().join('');
+  assert.ok(UPDATES.length >= 2);
+  for (let i = 1; i < UPDATES.length; i++) assert.ok(day(UPDATES[i - 1]) > day(UPDATES[i]));
+  for (const [, items] of UPDATES) assert.ok(items.length > 0 && items.every((t) => typeof t === 'string' && t.length > 5));
+});

@@ -293,3 +293,6 @@ button.ghost.small { min-width: 0; min-height: 36px; font-size: 13px; padding: 0
 .shop-item.train .shop-buy { font-size: 12px; }
 .rank-tabs { flex-wrap: wrap; justify-content: center; row-gap: 6px; }
 .rank-tabs button { flex: 0 0 calc((100% - 8px) / 3); }
+/* Update history (last section of "Como jogar"). */
+.help-section.history ul { margin: 4px 0 0; padding-left: 18px; }
+.help-section.history li { margin-bottom: 4px; font-size: 13px; line-height: 1.35; }

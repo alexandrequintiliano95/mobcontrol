@@ -2,6 +2,7 @@
 import { WEAPONS, UPGRADES, MODIFIERS, CARDS, COINS, ITEMS, SKINS, STREAK } from './config.js';
 import { upgradeCost, missionText, missionPay, upgradeLocked, streakPay, trainCost, canTrain, meritOf, rankOf } from './progress.js';
 import { helpSections } from './help.js';
+import { UPDATES } from './news.js';
 import { BOARD_INFO } from './ranking.js';
 
 const ITEM_SHORT = { grenade: 'GRANADA', airstrike: 'AÉREO', medkit: 'KIT' };
@@ -186,6 +187,23 @@ export function createUi(doc) {
       this.popup({ tag: 'NOVIDADES', title, body: [list], button: 'JOGAR' });
     },
     hideInvite() { $('won-invite').hidden = true; },
+    // Update history: the last section of "Como jogar", one entry per date.
+    history() {
+      const box = doc.createElement('details');
+      box.className = 'help-section history';
+      const h = doc.createElement('summary');
+      h.textContent = 'Histórico de atualizações';
+      box.append(h, ...UPDATES.map(([date, items]) => {
+        const row = doc.createElement('div');
+        row.className = 'help-entry';
+        const b = doc.createElement('b'), ul = doc.createElement('ul');
+        b.textContent = date;
+        for (const text of items) { const li = doc.createElement('li'); li.textContent = text; ul.append(li); }
+        row.append(b, ul);
+        return row;
+      }));
+      return box;
+    },
     accountForm() { return { username: $('acc-user').value, password: $('acc-pass').value }; },
     // How to play: built once from the game tables, starts at the top.
     help() {
@@ -207,7 +225,7 @@ export function createUi(doc) {
             return row;
           }));
           return box;
-        }));
+        }), this.history());
       }
       list.scrollTop = 0;
     },

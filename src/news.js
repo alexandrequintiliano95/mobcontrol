@@ -20,3 +20,72 @@ export function newsPending(storage, isNewPlayer) {
   } catch { return false; }
 }
 export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id); } catch { /* ignore */ } }
+
+// Update history shown in "Como jogar" (newest first). Add the new entry at the top when publishing changes players
+// will notice.
+export const UPDATES = Object.freeze([
+  ['09/12/2026', [
+    'Jogue sem login: a conta continua salvando na nuvem e colocando você no ranking, e o jogo convida a criar uma a cada 5 vitórias.',
+    'Prêmio diário: abra o jogo todo dia; os prêmios sobem até o 7º dia seguido.',
+    'Treinos e patentes: melhoria no máximo vira TREINAR, e o mérito sobe a patente de Recruta a Marechal. Ranking ganhou a aba Mérito.',
+    'Fase bônus no rio depois das Operações 15, 25, 35..., sem chefão, com correnteza e o triplo de moedas.',
+    'Uniforme Dourado virou armadura de ouro polido, com visor brilhando e faíscas.',
+    'Histórico de atualizações aqui no Como jogar.',
+    'Aviso com o passo a passo para instalar o jogo como app.',
+    'Barril da mesma arma que você já tem dá munição extra (+50% de tiros).',
+    'Ataque aéreo tira 10% da vida do chefão; granada maior e jogada em cima do chefão.',
+    'Kit médico devolve metade de todas as perdas da fase e não é gasto se não houver ninguém para devolver.',
+    'Da Operação 30 em diante, duas armas na estrada antes do tanque.',
+    'Missões: 3 estrelas seguidas pede 4 fases e paga o dobro; a de itens pede 40 e paga 3.000.',
+    'Cachorros do chefão saem ao lado dele, mordem pelo menos uma vez e ficaram mais fracos. O cachorro da estrada ficou mais resistente.',
+    'Barra do chefão mostra a porcentagem de vida.',
+    'Depois da Operação 30 a dificuldade sobe aos poucos.',
+    'O jogo agora se chama Batalhão Peteco, com ícone novo.',
+    'Botões dos itens no meio da lateral, VOLTAR no alto das telas e zumbi morto sem mancha verde.',
+  ]],
+  ['08/12/2026', [
+    'Ranking online e login com usuário e senha, com o progresso salvo na nuvem.',
+    'Temporada nova: todo mundo recomeçou da Operação 1.',
+    'O jogo se atualiza sozinho quando você volta ao menu.',
+    'Missões diárias e desafios em séries.',
+    'Sniper virou a caçadora: atravessa a horda inteira e vale 3x no chefão.',
+    'Itens (Granada, Ataque aéreo, Kit médico), melhorias novas, uniformes e missões no quartel.',
+    'Cachorro zumbi com poças radioativas, e chefões que soltam cachorros.',
+    'Pelotões: cada 10 soldados viram um soldado grande.',
+    'Escopeta mais rápida e forte no portão.',
+    'Tela Como jogar.',
+    'O cartão de regras espera INICIAR OPERAÇÃO.',
+    'Barril de arma fica mais resistente conforme o seu esquadrão.',
+    'Brutamontes leva 5 soldados, Gordão vira 6 pequenos e a explosão pesa mais no centro.',
+    'Armas maiores em cima dos barris, com o nome.',
+  ]],
+  ['06/12/2026', [
+    'Quartel com moedas e melhorias.',
+    'Regras da operação a partir da 30 (Noite, Horda dupla, Corredores e outras).',
+    'Cartas na pista para escolher bônus.',
+  ]],
+  ['25/11/2026', [
+    'Escopeta 12.',
+    'Efeitos e sons próprios para cada arma.',
+    'Rua mais larga, com armas só nas faixas dos lados.',
+  ]],
+  ['22/11/2026', [
+    'O jogo abre mesmo com internet lenta.',
+    'O chefão precisa destruir o tanque primeiro.',
+    'Da Operação 60 em diante, os socos do chefão pesam mais.',
+  ]],
+  ['20/11/2026', [
+    'Armas sorteadas de novo a cada tentativa.',
+    'Animação do canhão do tanque.',
+    'Ajustes no chefão das fases altas.',
+  ]],
+  ['19/11/2026', [
+    'Porcentagem do caminho no topo da tela.',
+    'Tanque aliado a partir da Operação 30.',
+    'Contagem 3-2-1-VAI antes de cada partida.',
+    'Aviso de arma nova à frente.',
+    'Toda operação termina com um portão azul.',
+    'A cada 20 zumbis abatidos, ganha um soldado.',
+    'Dá para recuar e avançar na luta com o chefão.',
+  ]],
+]);
