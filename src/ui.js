@@ -82,7 +82,12 @@ export function createUi(doc) {
       const pct = `${Math.round(Math.max(0, Math.min(1, state.progress)) * 100)}%`;
       if (last.progress !== pct) { last.progress = pct; $('hud-progress').style.width = pct; $('hud-progress-text').textContent = pct; }
       $('hud-boss').hidden = state.bossHp == null;
-      if (state.bossHp != null) $('hud-boss-fill').style.width = `${Math.max(0, state.bossHp) * 100}%`;
+      if (state.bossHp != null) {
+        // While the boss lives the bar never looks empty, and the % left shows how close it is (decimals under 10%).
+        const left = Math.max(0, state.bossHp) * 100;
+        $('hud-boss-fill').style.width = `${left > 0 ? Math.max(2, left) : 0}%`;
+        setText('hud-boss-name', left <= 0 ? 'CHEFÃO DERROTADO' : `CHEFÃO · ${left < 10 ? left.toFixed(1).replace('.', ',') : Math.ceil(left)}%`);
+      }
     },
     // Ranking screen: the chosen tab, the nickname box, and either a message or the board.
     rank({ tab, name, board, message }) {
