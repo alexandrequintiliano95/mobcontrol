@@ -40,14 +40,11 @@ function draw(size, { maskable }) {
       const ringMix = clamp01(0.5 - Math.min(ring, ticks) / aa);
       col = col.map((c, i) => c + (RING[i] - c) * ringMix * 0.9);
 
-      // The "P" of Batalhão Peteco: the stem, and a bowl made of two bars and a half circle.
+      // An "X" in the middle of the crosshair (the owner's choice for Batalhão Peteco).
       const w = 0.12;
-      const bowl = cu >= 0.06 ? Math.abs(Math.hypot(cu - 0.06, cv + 0.17) - 0.25) : Infinity;
       const zd = Math.min(
-        segDist(cu, cv, -0.3, -0.42, -0.3, 0.44),
-        segDist(cu, cv, -0.3, -0.42, 0.06, -0.42),
-        segDist(cu, cv, -0.3, 0.08, 0.06, 0.08),
-        bowl,
+        segDist(cu, cv, -0.4, -0.4, 0.4, 0.4),
+        segDist(cu, cv, 0.4, -0.4, -0.4, 0.4),
       ) - w;
       const outline = clamp01(0.5 - (zd - 0.07) / aa);
       col = col.map((c, i) => c + (DARK[i] - c) * outline);
