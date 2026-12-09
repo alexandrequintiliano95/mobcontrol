@@ -181,7 +181,7 @@ test('item missions always pay more than the cheapest items they need', async ()
   const cheapest = Math.min(...Object.values(ITEMS).map((i) => i.cost));
   for (const series of [1, 2, 3, 5]) {
     const m = newMission('items', 'long', series);
-    assert.equal(m.goal, 20);
+    assert.equal(m.goal, 40);
     for (const level of [1, 30, 100]) assert.ok(missionPay(m.reward, level, 'items') > m.goal * cheapest, `série ${series}, op ${level}`);
   }
   const d = newMission('items', 'daily');
