@@ -35,7 +35,7 @@ export function helpSections() {
     { id: 'basics', title: 'O básico', entries: [
       { name: 'Mover', text: 'Arraste o dedo para os lados. O esquadrão corre e atira sozinho.' },
       { name: 'Objetivo', text: 'Chegue ao fim da estrada com o maior esquadrão possível e derrote o chefão.' },
-      { name: 'Estrelas', text: 'Quanto mais soldados sobreviverem ao chefão, mais estrelas (e mais moedas).' },
+      { name: 'Estrelas', text: 'Comparam os soldados que chegam vivos ao fim com o maior esquadrão que você teve na fase: 70% ou mais dá 3 estrelas, 35% ou mais dá 2, menos que isso dá 1. Mais estrelas, mais moedas.' },
       { name: 'Soldado de graça', text: `A cada ${KILL_REWARD} zumbis abatidos, um soldado novo entra no esquadrão.` },
       { name: 'Pelotões', text: `Com muitos soldados, cada ${PLATOON.size} viram um soldado grande. Ele vale e atira como ${PLATOON.size}. Zumbi tira um soldado por vez, barril até ${PLATOON.areaKills}, e explosão mais no centro dela e menos na borda.` },
     ] },

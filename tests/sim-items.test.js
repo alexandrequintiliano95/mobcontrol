@@ -52,3 +52,12 @@ test('the rare card is never placed by the level itself', async () => {
   const { generateLevel } = await import('../src/level.js');
   for (let n = 8; n < 200; n++) for (const c of generateLevel(n).cards) assert.ok(!c.options.includes('elite'));
 });
+test('the medkit is not used up when nobody was lost (or the squad is full)', () => {
+  const g = createGame(emptyLevel(), { items: items({ medkit: 1 }) });
+  addSoldiers(g, 9); run(g, 0.3);
+  assert.equal(useItem(g, 'medkit'), false);
+  assert.equal(g.itemsLeft.medkit, 1);
+  g.soldiers.splice(0, 4);
+  assert.equal(useItem(g, 'medkit'), true);
+  assert.equal(g.soldiers.length, 10);
+});

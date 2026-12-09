@@ -81,6 +81,8 @@ function tuneCards(game) {
 // Uses one item from the run's stock. Returns false when none is left or the run is over.
 export function useItem(game, id) {
   if (!ITEMS[id] || !(game.itemsLeft[id] > 0) || (game.phase !== 'run' && game.phase !== 'boss')) return false;
+  // A medkit with nobody to bring back (none lost, or the squad full) is not wasted.
+  if (id === 'medkit' && (game.peak <= game.soldiers.length || game.soldiers.length >= MAX_SOLDIERS)) return false;
   game.itemsLeft[id]--;
   game.itemsUsed++;
   const spec = ITEMS[id], { squad } = game;
