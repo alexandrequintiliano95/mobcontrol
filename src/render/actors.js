@@ -1,9 +1,9 @@
 // Instanced soldiers, recruits, zombies, bullets, blob shadows and zombie health bars.
 import {
-  InstancedMesh, MeshLambertMaterial, MeshBasicMaterial, BoxGeometry, CircleGeometry, PlaneGeometry,
-  Object3D, Color, DynamicDrawUsage,
+  InstancedMesh, MeshLambertMaterial, MeshBasicMaterial, MeshStandardMaterial, BoxGeometry, CircleGeometry, PlaneGeometry,
+  OctahedronGeometry, Object3D, Color, Matrix4, DynamicDrawUsage, PMREMGenerator, CanvasTexture, EquirectangularReflectionMapping, SRGBColorSpace,
 } from 'three';
-import { soldierGeometry, legGeometry, zombieGeometry, zombieLegGeometry, rocketGeometry, dogGeometry } from './geometry.js';
+import { soldierGeometry, legGeometry, zombieGeometry, zombieLegGeometry, rocketGeometry, dogGeometry, goldArmorGeometry, goldLegGeometry } from './geometry.js';
 import { WEAPONS, PLATOON, ZOMBIES, SKINS } from '../config.js';
 import { platoonCount } from '../formation.js';
 import { AdditiveBlending, SphereGeometry } from 'three';
@@ -25,6 +25,35 @@ const WHITE = new Color(1, 1, 1);
 const GLOW = new Color(1.9, 1.7, 0.6);
 // Platoons (one big figure for 10 soldiers) get a darker, greener uniform.
 const PLATOON_TINT = new Color(0.8, 1.05, 0.75);
+// Golden platoons: a deeper, richer gold.
+const GOLD_PLATOON = new Color(1, 0.86, 0.66);
+const SPARKLES = 70;
+
+// What polished gold reflects: a warm sky, a bright sun and a dark ground, blurred for metal (no image files).
+function goldEnvironment(renderer) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 128;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, 128);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(0.3, '#ffc65a'); g.addColorStop(0.47, '#fff8e6');
+  g.addColorStop(0.5, '#ffffff'); g.addColorStop(0.53, '#3a2408'); g.addColorStop(1, '#0c0804');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 128);
+  for (const [x, y, r] of [[60, 26, 16], [190, 40, 10], [130, 18, 7]]) {
+    const s = ctx.createRadialGradient(x, y, 0, x, y, r);
+    s.addColorStop(0, '#ffffff'); s.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = s;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  const tex = new CanvasTexture(c);
+  tex.mapping = EquirectangularReflectionMapping;
+  tex.colorSpace = SRGBColorSpace;
+  const pmrem = new PMREMGenerator(renderer);
+  const env = pmrem.fromEquirectangular(tex).texture;
+  tex.dispose();
+  pmrem.dispose();
+  return env;
+}
 
 function instanced(geometry, material, count) {
   const m = new InstancedMesh(geometry, material, count);
@@ -35,15 +64,22 @@ function instanced(geometry, material, count) {
 }
 
 
-export function createActors(scene, skin = 'blue') {
+export function createActors(scene, skin = 'blue', renderer = null) {
   const lambert = new MeshLambertMaterial({ vertexColors: true });
   const zombieMat = lambert;
   const look = SKINS[skin] ?? SKINS.blue;
-  // The golden uniform shines (a warm glow that pulses); the others use the plain material.
+  // The golden uniform is a suit of polished armor: real metal reflections, a glowing visor and gem, a short red cape
+  // and sparkles around the squad. The other uniforms use the plain material.
   const gold = skin === 'gold';
-  const soldierMat = gold ? new MeshLambertMaterial({ vertexColors: true, emissive: 0x8a6400, emissiveIntensity: 0.6 }) : lambert;
-  const soldierBodies = instanced(soldierGeometry({ legs: false, look }), soldierMat, CAP.soldiers);
-  const soldierLegs = instanced(legGeometry(look.pants), lambert, CAP.soldiers * 2);
+  const env = gold && renderer ? goldEnvironment(renderer) : null;
+  const metalMat = gold ? new MeshStandardMaterial({ vertexColors: true, metalness: env ? 1 : 0.6, roughness: 0.16, envMap: env, envMapIntensity: 1.7, emissive: 0x3a2400, emissiveIntensity: 0.25 }) : null;
+  const armor = gold ? goldArmorGeometry() : null;
+  const soldierBodies = instanced(gold ? armor.metal : soldierGeometry({ legs: false, look }), gold ? metalMat : lambert, CAP.soldiers);
+  const soldierLegs = instanced(gold ? goldLegGeometry() : legGeometry(look.pants), gold ? metalMat : lambert, CAP.soldiers * 2);
+  const goldLit = gold ? instanced(armor.lit, lambert, CAP.soldiers) : null;
+  const goldGlow = gold ? instanced(armor.glow, new MeshBasicMaterial({ vertexColors: true }), CAP.soldiers) : null;
+  const sparkles = gold ? instanced(new OctahedronGeometry(0.07, 0), new MeshBasicMaterial({ color: 0xfff1b0, transparent: true, opacity: 0.95, blending: AdditiveBlending, depthWrite: false }), SPARKLES) : null;
+  const mtx = new Matrix4();
   const zombieBodies = instanced(zombieGeometry({ legs: false }), zombieMat, CAP.zombies);
   const zombieLegs = instanced(zombieLegGeometry(), zombieMat, CAP.zombies * 2);
   const dogs = instanced(dogGeometry(), lambert, 8);
@@ -78,6 +114,7 @@ export function createActors(scene, skin = 'blue') {
   soldierBodies.setColorAt(0, WHITE);
   zombieBodies.setColorAt(0, WHITE);
   const all = [dogs, dogHalo, dogAura, puddles, soldierBodies, soldierLegs, zombieBodies, zombieLegs, shields, bullets, trails, trailHeads, rockets, smoke, shells, flashes, shadows, barBack, barFill];
+  if (gold) all.push(goldLit, goldGlow, sparkles);
   for (const m of all) scene.add(m);
 
   const d = new Object3D();
@@ -112,7 +149,6 @@ export function createActors(scene, skin = 'blue') {
   }
 
   function sync(game, time, camera) {
-    if (gold) soldierMat.emissiveIntensity = 0.45 + 0.3 * Math.sin(time * 4);
     const minZ = game.squad.z - 12, maxZ = game.squad.z + 80;
     const running = game.phase === 'run' ? 1 : 0.5;
     let s = 0, sh = 0, f = 0;
@@ -136,7 +172,7 @@ export function createActors(scene, skin = 'blue') {
         flashes.setMatrixAt(f++, d.matrix);
       }
       putFigure(soldierBodies, soldierLegs, s, sol.x, sol.z, big, time * 13 + sol.id, running, 0, 0.36);
-      soldierBodies.setColorAt(s, big > 1 ? PLATOON_TINT : WHITE);
+      soldierBodies.setColorAt(s, big > 1 ? (gold ? GOLD_PLATOON : PLATOON_TINT) : WHITE);
       sh = putShadow(sh, sol.x, sol.z, big);
       s++;
     }
@@ -149,6 +185,7 @@ export function createActors(scene, skin = 'blue') {
     }
     soldierBodies.count = s;
     soldierLegs.count = s * 2;
+    if (gold) syncGold(game, time, s);
 
     let z = 0, b = 0, sz = 0;
     if (camera) d.quaternion.copy(camera.quaternion);
@@ -321,11 +358,39 @@ export function createActors(scene, skin = 'blue') {
     }
   }
 
+  // Golden uniform: face and glow pieces follow each soldier; sparkles pop up around random soldiers and fade.
+  function syncGold(game, time, count) {
+    for (let j = 0; j < count; j++) {
+      soldierBodies.getMatrixAt(j, mtx);
+      goldLit.setMatrixAt(j, mtx);
+      goldGlow.setMatrixAt(j, mtx);
+    }
+    goldLit.count = goldGlow.count = count;
+    goldGlow.material.color.setScalar(0.85 + 0.15 * Math.sin(time * 5));
+    let n = 0;
+    for (let k = 0; k < SPARKLES && count > 0; k++) {
+      const cycle = time * 1.3 + k * 0.618;
+      const slot = Math.floor(cycle), life = cycle - slot;
+      const h = (slot * 2654435761 + k * 40503) >>> 0;
+      soldierBodies.getMatrixAt(h % count, mtx);
+      const e = mtx.elements, sc = Math.hypot(e[0], e[1], e[2]);
+      const ox = (((h >>> 8) & 255) / 255 - 0.5) * 0.7 * sc, oy = (0.25 + (((h >>> 16) & 255) / 255) * 0.9) * sc;
+      const size = Math.sin(life * Math.PI) * (0.6 + 0.6 * ((h >>> 24) / 255));
+      d.position.set(e[12] + ox, e[13] + oy + life * 0.3, e[14] + (((h >>> 4) & 15) / 15 - 0.5) * 0.4 * sc);
+      d.rotation.set(0, time * 3 + k, 0);
+      d.scale.set(size, size * 1.6, size);
+      d.updateMatrix();
+      sparkles.setMatrixAt(n++, d.matrix);
+    }
+    sparkles.count = n;
+    d.scale.set(1, 1, 1);
+  }
+
   return {
     sync,
     dispose() {
       for (const m of all) { scene.remove(m); m.geometry.dispose(); m.dispose(); }
-      if (gold) soldierMat.dispose();
+      if (gold) { metalMat.dispose(); env?.dispose(); goldGlow.material.dispose(); sparkles.material.dispose(); }
     },
   };
 }

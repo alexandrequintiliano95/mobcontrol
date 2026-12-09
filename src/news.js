@@ -7,7 +7,7 @@ export const NEWS = Object.freeze({
     ['Prêmio diário', 'Abra o jogo todo dia: os prêmios sobem até o 7º dia seguido. Faltou um dia, volta para o dia 1.'],
     ['Patentes', 'Melhoria no máximo vira TREINAR: +1% a cada treino, sem limite. Cada treino dá mérito, e o mérito sobe a sua patente, de Recruta a Marechal. Tem aba nova no ranking.'],
     ['Fase bônus no rio', 'Depois das Operações 15, 25, 35 e assim por diante, aparece uma fase extra no rio, sem chefão, com correnteza e o triplo de moedas.'],
-    ['Uniforme Dourado', 'Agora brilha em campo e deixa o seu nome dourado no ranking.'],
+    ['Uniforme Dourado', 'Virou armadura de ouro polido, com visor brilhando, capa e faíscas, e deixa o seu nome dourado no ranking.'],
   ]),
 });
 export const NEWS_KEY = 'esquadrao-z/news-seen';

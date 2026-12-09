@@ -293,3 +293,56 @@ export function bossArmGeometry() {
     part(box(0.27, 0.05, 0.27), 0xd9d2c5, 0, -0.36, 0),
   ]);
 }
+
+// Golden uniform: a suit of polished armor, in three pieces drawn on top of each other. `metal` is lit as polished
+// metal (reflections), `lit` is plain (face and hands) and `glow` shines on its own (visor, chest gem, crest).
+const GOLD = { bright: 0xffe08a, gold: 0xf5b82e, deep: 0xc98a12, dark: 0x8a5a08, chrome: 0x2a2d33 };
+export function goldArmorGeometry() {
+  const smooth = (r, w = 12, h = 8) => new SphereGeometry(r, w, h);
+  const dome = (r) => new SphereGeometry(r, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+  const metal = mergeColored([
+    part(box(0.36, 0.34, 0.24), GOLD.gold, 0, 0.53, 0),
+    part(box(0.3, 0.2, 0.06), GOLD.bright, 0, 0.6, -0.13),             // chest plate
+    part(box(0.12, 0.12, 0.03), GOLD.deep, 0, 0.6, -0.165, 0, 0, Math.PI / 4), // emblem behind the gem
+    part(box(0.4, 0.06, 0.28), GOLD.dark, 0, 0.4, 0),                  // belt
+    part(box(0.08, 0.05, 0.03), GOLD.bright, 0, 0.4, -0.15),           // buckle
+    part(box(0.38, 0.06, 0.26), GOLD.deep, 0, 0.36, 0),                // hips
+    part(smooth(0.12), GOLD.bright, -0.24, 0.68, -0.01, 0, 0, 0, 1),   // pauldrons
+    part(smooth(0.12), GOLD.bright, 0.24, 0.68, -0.01, 0, 0, 0, 1),
+    part(box(0.1, 0.28, 0.1), GOLD.gold, -0.23, 0.55, -0.06, -0.6),    // arms
+    part(box(0.1, 0.28, 0.1), GOLD.gold, 0.23, 0.55, -0.06, -0.6),
+    part(box(0.26, 0.28, 0.12), GOLD.deep, 0, 0.56, 0.17),             // back pack
+    part(new CylinderGeometry(0.045, 0.045, 0.26, 10), GOLD.bright, -0.08, 0.56, 0.24), // twin tanks
+    part(new CylinderGeometry(0.045, 0.045, 0.26, 10), GOLD.bright, 0.08, 0.56, 0.24),
+    part(dome(0.19), GOLD.bright, 0, 0.86, 0),                         // helmet
+    part(new CylinderGeometry(0.2, 0.2, 0.04, 16), GOLD.deep, 0, 0.87, 0), // helmet rim
+    part(box(0.03, 0.1, 0.3), GOLD.gold, 0, 1.05, 0.02),               // crest
+    part(smooth(0.15), GOLD.chrome, 0, 0.82, 0),                       // face mask (dark chrome)
+    part(box(0.3, 0.04, 0.05), GOLD.bright, 0, 0.92, -0.14),          // brow plate over the visor
+    part(box(0.05, 0.12, 0.05), GOLD.gold, -0.13, 0.8, -0.1),         // cheek guards
+    part(box(0.05, 0.12, 0.05), GOLD.gold, 0.13, 0.8, -0.1),
+    part(smooth(0.06, 8, 6), GOLD.bright, -0.2, 0.6, -0.24),           // gauntlets
+    part(smooth(0.06, 8, 6), GOLD.bright, 0.2, 0.6, -0.24),
+    part(box(0.07, 0.08, 0.5), GOLD.chrome, 0.12, 0.6, -0.28),         // rifle (dark chrome with gold trim)
+    part(box(0.075, 0.03, 0.42), GOLD.bright, 0.12, 0.65, -0.3),
+    part(box(0.05, 0.12, 0.06), GOLD.chrome, 0.12, 0.53, -0.2),
+  ]);
+  const lit = mergeColored([
+    part(box(0.22, 0.3, 0.02), 0xa30f26, 0, 0.55, 0.255, 0.2),         // short red cape between the tanks
+    part(box(0.24, 0.04, 0.03), 0x6e0918, 0, 0.71, 0.225, 0.2),
+  ]);
+  const glow = mergeColored([
+    part(box(0.26, 0.055, 0.04), 0x6ff3ff, 0, 0.84, -0.14),             // visor
+    part(new IcosahedronGeometry(0.045, 0), 0x7ff7ff, 0, 0.6, -0.18),   // chest gem
+    part(box(0.035, 0.035, 0.28), 0xfff3b0, 0, 1.105, 0.02),           // crest edge
+    part(box(0.23, 0.025, 0.025), 0xffd970, 0, 0.405, 0.285, 0.2),    // gold trim of the cape
+  ]);
+  return { metal, lit, glow };
+}
+export function goldLegGeometry() {
+  return mergeColored([
+    part(box(0.13, 0.3, 0.14), GOLD.gold, 0, -0.15, 0),
+    part(box(0.15, 0.06, 0.15), GOLD.bright, 0, -0.12, -0.01),          // knee guard
+    part(box(0.15, 0.08, 0.19), GOLD.dark, 0, -0.33, -0.02),
+  ]);
+}
