@@ -68,15 +68,14 @@ export function createActors(scene, skin = 'blue', renderer = null) {
   const lambert = new MeshLambertMaterial({ vertexColors: true });
   const zombieMat = lambert;
   const look = SKINS[skin] ?? SKINS.blue;
-  // The golden uniform is a suit of polished armor: real metal reflections, a glowing visor and gem, a short red cape
-  // and sparkles around the squad. The other uniforms use the plain material.
+  // The golden uniform is a suit of polished armor: real metal reflections, a glowing visor and gem, and sparkles
+  // around the squad. The other uniforms use the plain material.
   const gold = skin === 'gold';
   const env = gold && renderer ? goldEnvironment(renderer) : null;
   const metalMat = gold ? new MeshStandardMaterial({ vertexColors: true, metalness: env ? 1 : 0.6, roughness: 0.16, envMap: env, envMapIntensity: 1.7, emissive: 0x3a2400, emissiveIntensity: 0.25 }) : null;
   const armor = gold ? goldArmorGeometry() : null;
   const soldierBodies = instanced(gold ? armor.metal : soldierGeometry({ legs: false, look }), gold ? metalMat : lambert, CAP.soldiers);
   const soldierLegs = instanced(gold ? goldLegGeometry() : legGeometry(look.pants), gold ? metalMat : lambert, CAP.soldiers * 2);
-  const goldLit = gold ? instanced(armor.lit, lambert, CAP.soldiers) : null;
   const goldGlow = gold ? instanced(armor.glow, new MeshBasicMaterial({ vertexColors: true }), CAP.soldiers) : null;
   const sparkles = gold ? instanced(new OctahedronGeometry(0.07, 0), new MeshBasicMaterial({ color: 0xfff1b0, transparent: true, opacity: 0.95, blending: AdditiveBlending, depthWrite: false }), SPARKLES) : null;
   const mtx = new Matrix4();
@@ -114,7 +113,7 @@ export function createActors(scene, skin = 'blue', renderer = null) {
   soldierBodies.setColorAt(0, WHITE);
   zombieBodies.setColorAt(0, WHITE);
   const all = [dogs, dogHalo, dogAura, puddles, soldierBodies, soldierLegs, zombieBodies, zombieLegs, shields, bullets, trails, trailHeads, rockets, smoke, shells, flashes, shadows, barBack, barFill];
-  if (gold) all.push(goldLit, goldGlow, sparkles);
+  if (gold) all.push(goldGlow, sparkles);
   for (const m of all) scene.add(m);
 
   const d = new Object3D();
@@ -358,14 +357,13 @@ export function createActors(scene, skin = 'blue', renderer = null) {
     }
   }
 
-  // Golden uniform: face and glow pieces follow each soldier; sparkles pop up around random soldiers and fade.
+  // Golden uniform: the glowing pieces follow each soldier; sparkles pop up around random soldiers and fade.
   function syncGold(game, time, count) {
     for (let j = 0; j < count; j++) {
       soldierBodies.getMatrixAt(j, mtx);
-      goldLit.setMatrixAt(j, mtx);
       goldGlow.setMatrixAt(j, mtx);
     }
-    goldLit.count = goldGlow.count = count;
+    goldGlow.count = count;
     goldGlow.material.color.setScalar(0.85 + 0.15 * Math.sin(time * 5));
     let n = 0;
     for (let k = 0; k < SPARKLES && count > 0; k++) {

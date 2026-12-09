@@ -294,8 +294,8 @@ export function bossArmGeometry() {
   ]);
 }
 
-// Golden uniform: a suit of polished armor, in three pieces drawn on top of each other. `metal` is lit as polished
-// metal (reflections), `lit` is plain (face and hands) and `glow` shines on its own (visor, chest gem, crest).
+// Golden uniform: a suit of polished armor, in two pieces drawn on top of each other. `metal` is lit as polished
+// metal (reflections) and `glow` shines on its own (visor, chest gem, crest).
 const GOLD = { bright: 0xffe08a, gold: 0xf5b82e, deep: 0xc98a12, dark: 0x8a5a08, chrome: 0x2a2d33 };
 export function goldArmorGeometry() {
   const smooth = (r, w = 12, h = 8) => new SphereGeometry(r, w, h);
@@ -327,17 +327,12 @@ export function goldArmorGeometry() {
     part(box(0.075, 0.03, 0.42), GOLD.bright, 0.12, 0.65, -0.3),
     part(box(0.05, 0.12, 0.06), GOLD.chrome, 0.12, 0.53, -0.2),
   ]);
-  const lit = mergeColored([
-    part(box(0.22, 0.3, 0.02), 0xa30f26, 0, 0.55, 0.255, 0.2),         // short red cape between the tanks
-    part(box(0.24, 0.04, 0.03), 0x6e0918, 0, 0.71, 0.225, 0.2),
-  ]);
   const glow = mergeColored([
     part(box(0.26, 0.055, 0.04), 0x6ff3ff, 0, 0.84, -0.14),             // visor
     part(new IcosahedronGeometry(0.045, 0), 0x7ff7ff, 0, 0.6, -0.18),   // chest gem
     part(box(0.035, 0.035, 0.28), 0xfff3b0, 0, 1.105, 0.02),           // crest edge
-    part(box(0.23, 0.025, 0.025), 0xffd970, 0, 0.405, 0.285, 0.2),    // gold trim of the cape
   ]);
-  return { metal, lit, glow };
+  return { metal, glow };
 }
 export function goldLegGeometry() {
   return mergeColored([
