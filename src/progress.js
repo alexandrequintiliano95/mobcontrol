@@ -123,6 +123,8 @@ export function refreshMissions(save, day) {
   for (const x of m.long) {
     const t = MISSION_TYPES[x.type];
     if (t.fixedGoal && !x.done && x.goal > t.long[0]) x.goal = t.long[0];
+    // A challenge saved before its reward went up gets the current one.
+    if (!x.done) x.reward = Math.max(x.reward, newMission(x.type, 'long', m.series).reward);
   }
   return m;
 }

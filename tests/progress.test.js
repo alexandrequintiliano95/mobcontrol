@@ -172,4 +172,6 @@ test('the 3-star streak challenge stays at 4 in a row in every series, and old s
   refreshMissions(s, DAY);
   assert.equal(s.missions.long[0].goal, 4);
   assert.equal(s.missions.long[0].progress, 3);
+  assert.equal(s.missions.long[0].reward, newMission('streak', 'long', s.missions.series).reward, 'and the doubled reward');
+  assert.equal(MISSION_TYPES.streak.long[1], 4000);
 });
