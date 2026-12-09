@@ -228,3 +228,8 @@ button.big { max-width: calc(100% - 16px); font-size: clamp(17px, 5.5vw, 22px); 
 .rank-who { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rank-score { font-weight: 900; }
 .rank-msg { padding: 16px; font-weight: 800; opacity: 0.85; }
+
+/* Back button of the list screens: top left, so the phone's own bottom bar can never hide it. */
+.screen button.back { position: absolute; top: calc(env(safe-area-inset-top) + 14px); left: calc(env(safe-area-inset-left) + 12px);
+  min-width: 0; min-height: 38px; padding: 0 12px; font-size: 13px; z-index: 2; }
+#screen-shop h2, #screen-rank h2, #screen-help h2, #screen-account h2 { margin-top: 44px; }
