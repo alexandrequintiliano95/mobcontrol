@@ -146,7 +146,7 @@ export const CARDS = deepFreeze({
 export const ITEMS = deepFreeze({
   grenade: { label: 'Granada', tip: 'Explode os zumbis um pouco à frente', cost: 40, perRun: 3, ahead: 11, radius: 3.5, bossDamage: 0.04 },
   airstrike: { label: 'Ataque aéreo', tip: 'Destrói os zumbis da tela', cost: 90, perRun: 1, range: 45 },
-  medkit: { label: 'Kit médico', tip: 'Recupera metade dos soldados perdidos desde o maior esquadrão da fase (melhor perto do fim ou no chefão)', cost: 70, perRun: 1, share: 0.5, min: 5 },
+  medkit: { label: 'Kit médico', tip: 'Recupera metade de todos os soldados perdidos na fase (melhor perto do fim ou no chefão)', cost: 70, perRun: 1, share: 0.5, min: 5 },
 });
 
 // Missions. Every day brings DAILY_MISSIONS easy ones (they change at midnight); the challenges are LONG_MISSIONS

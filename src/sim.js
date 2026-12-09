@@ -50,6 +50,7 @@ export function createGame(level, options = {}) {
     itemsLeft: { ...Object.fromEntries(Object.keys(ITEMS).map((id) => [id, 0])), ...options.items },
     itemsUsed: 0,
     peak: 0,
+    casualties: 0, // soldiers lost in the run, whatever killed them (the medkit brings half of them back)
     zombies: [],
     boss: { x: 0, z: level.length + BOSS_GAP, hp: level.boss.hp, maxHp: level.boss.hp, active: false, alive: true, biteTimer: 0, kind: level.boss.kind ?? 'brute', summonTimer: 0, dogsLeft: level.boss.dogs ?? 0, dogHp: level.boss.dogHp ?? ZOMBIES.dog.hp, dogTimer: 0 },
     tank: null,
@@ -82,7 +83,7 @@ function tuneCards(game) {
 export function useItem(game, id) {
   if (!ITEMS[id] || !(game.itemsLeft[id] > 0) || (game.phase !== 'run' && game.phase !== 'boss')) return false;
   // A medkit with nobody to bring back (none lost, or the squad full) is not wasted.
-  if (id === 'medkit' && (game.peak <= game.soldiers.length || game.soldiers.length >= MAX_SOLDIERS)) return false;
+  if (id === 'medkit' && (game.casualties <= 0 || game.soldiers.length >= MAX_SOLDIERS)) return false;
   game.itemsLeft[id]--;
   game.itemsUsed++;
   const spec = ITEMS[id], { squad } = game;
@@ -101,9 +102,8 @@ export function useItem(game, id) {
   } else if (id === 'airstrike') {
     airStrike(game, spec.range);
   } else if (id === 'medkit') {
-    const lost = Math.max(0, game.peak - game.soldiers.length);
-    const back = Math.min(lost, Math.max(spec.min, Math.round(lost * spec.share)));
-    addSoldiers(game, back, { x: squad.x, z: squad.z });
+    const lost = game.casualties;
+    const back = addSoldiers(game, Math.min(lost, Math.max(spec.min, Math.round(lost * spec.share))), { x: squad.x, z: squad.z });
     game.events.push({ type: 'medkit', x: squad.x, z: squad.z, count: back });
   }
   game.events.push({ type: 'item', item: id });
@@ -251,6 +251,7 @@ const onGateSide = (gate, x) => (gate.side === 1 ? x >= 0 : x < 0);
 
 function killSoldier(game, index, cause) {
   const [s] = game.soldiers.splice(index, 1);
+  game.casualties++;
   game.events.push({ type: 'soldierKilled', x: s.x, z: s.z, cause });
 }
 

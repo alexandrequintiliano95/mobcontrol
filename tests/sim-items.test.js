@@ -28,7 +28,7 @@ test('the air strike item wipes the zombies on screen', () => {
 test('the medkit brings back half the soldiers lost in the run', () => {
   const g = createGame(emptyLevel(), { items: items({ medkit: 1 }) });
   addSoldiers(g, 59); run(g, 0.3);
-  g.soldiers.splice(0, 40);
+  g.soldiers.splice(0, 40); g.casualties += 40;
   useItem(g, 'medkit');
   assert.equal(g.soldiers.length, 40);
 });
@@ -57,7 +57,15 @@ test('the medkit is not used up when nobody was lost (or the squad is full)', ()
   addSoldiers(g, 9); run(g, 0.3);
   assert.equal(useItem(g, 'medkit'), false);
   assert.equal(g.itemsLeft.medkit, 1);
-  g.soldiers.splice(0, 4);
+  g.soldiers.splice(0, 4); g.casualties += 4;
   assert.equal(useItem(g, 'medkit'), true);
   assert.equal(g.soldiers.length, 10);
+});
+test('the medkit brings back half of everyone lost in the run, even after the squad grew back past its old size', () => {
+  const g = createGame(emptyLevel({ zombies: [{ id: 1, kind: 'walker', x: 0, z: 30, hp: 1e9 }] }), { items: items({ medkit: 1 }) });
+  addSoldiers(g, 39); run(g, 0.3);
+  g.soldiers.splice(0, 30); g.casualties += 30;          // lost 30 (to a puddle, say)
+  addSoldiers(g, 40);                                       // then grew back to 50, past the old 40
+  assert.equal(useItem(g, 'medkit'), true);
+  assert.equal(g.soldiers.length, 65);
 });
