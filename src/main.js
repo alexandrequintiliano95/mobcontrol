@@ -310,7 +310,15 @@ function pauseIfPlaying() {
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseIfPlaying(); else audio.unlock(); });
 addEventListener('pagehide', pauseIfPlaying);
 addEventListener('blur', pauseIfPlaying);
-addEventListener('resize', () => view.resize());
+// Fit the game to the area that is really visible (a phone's bottom bar can cover part of 100dvh).
+function fitScreen() {
+  const h = window.visualViewport?.height ?? innerHeight;
+  document.documentElement.style.setProperty('--app-h', `${Math.round(h)}px`);
+  view.resize();
+}
+fitScreen();
+addEventListener('resize', fitScreen);
+window.visualViewport?.addEventListener('resize', fitScreen);
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape' || e.key === 'p') {
     if (state === 'playing') setState('paused');
