@@ -371,9 +371,11 @@ function moveZombies(game, dt) {
     const spec = ZOMBIES[zb.kind];
     const tankUp = game.tank?.alive;
     if (zb.rush) {
-      // Sent by the boss: straight at the nearest soldier, faster than the boss.
+      // Sent by the boss: straight at the nearest soldier, faster than the boss; once there it stays on that soldier
+      // (it does not run through the squad and out the back, where no gun can reach it).
       const target = nearestSoldier(game, zb.x, zb.z) ?? squad;
-      zb.z -= Math.max(spec.speed, BOSS_MINIONS.speed) * dt;
+      const dz = target.z - zb.z;
+      zb.z += clamp(dz, -Math.max(spec.speed, BOSS_MINIONS.speed) * dt, Math.max(spec.speed, BOSS_MINIONS.speed) * dt);
       zb.x += clamp(target.x - zb.x, -1, 1) * BOSS_MINIONS.turn * dt;
     } else {
       zb.z -= spec.speed * (tankUp ? TANK.zombieSpeedup : 1) * dt;
@@ -392,9 +394,20 @@ function moveZombies(game, dt) {
       const reach = spec.radius + (platoonOf(i, n) >= 0 ? PLATOON.radius : SOLDIER_RADIUS);
       return Math.abs(s.z - zb.z) < reach && Math.hypot(s.x - zb.x, s.z - zb.z) < reach;
     };
+    if (zb.rush && zb.kind === 'dog') zb.biteIn = Math.max(0, (zb.biteIn ?? 0) - dt);
+    if (zb.rush && zb.kind === 'dog' && !buffOn(game, 'shield') && game.soldiers.some(touches)) {
+      // A boss dog does not die on contact: it bites, and keeps biting every so often until it is shot down.
+      if (zb.biteIn <= 0) {
+        killNearest(game, zb.x, zb.z, BOSS_MINIONS.dogBite, 'zombie');
+        zb.bitten = true;
+        zb.biteIn = BOSS_MINIONS.biteEvery;
+        game.events.push({ type: 'dogBite', x: zb.x, z: zb.z });
+      }
+      continue;
+    }
     if (game.soldiers.some(touches)) {
       // Under the shield the zombie just dies on contact.
-      if (!buffOn(game, 'shield')) killNearest(game, zb.x, zb.z, zb.rush && zb.kind === 'dog' ? BOSS_MINIONS.dogBite : spec.kills, 'zombie');
+      if (!buffOn(game, 'shield')) killNearest(game, zb.x, zb.z, spec.kills, 'zombie');
       killZombie(game, zb);
     }
   }
@@ -638,6 +651,8 @@ function damage(game, t, amount) {
 
 function damageZombie(game, zb, amount) {
   if (!zb.alive) return;
+  // A boss dog always gets its first bite in: until then, shots leave it hanging on.
+  if (zb.rush && zb.kind === 'dog' && !zb.bitten) { zb.hp = Math.max(1, zb.hp - amount); return; }
   if (zb.shield > 0) {
     zb.shield -= amount;
     if (zb.shield <= 0) game.events.push({ type: 'shieldBroken', id: zb.id, x: zb.x, z: zb.z });

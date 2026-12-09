@@ -105,7 +105,7 @@ test('a boss dog rushes straight at the soldiers, ahead of the boss, and bites o
   run(g, 0.5);
   assert.ok(z0 - dog.z > ZOMBIES.dog.speed * 0.5 * 1.5 || !dog.alive, 'faster than a normal dog');
   run(g, 4);
-  assert.ok(!dog.alive, 'it reached the squad');
+  assert.ok(eventsOf(g, 'dogBite').length >= 1, 'it reached the squad');
   assert.ok(eventsOf(g, 'soldierKilled').some((e) => e.cause === 'zombie'), 'and bit someone');
   assert.equal(eventsOf(g, 'pee').length, 0, 'no puddles while rushing');
   assert.ok(BOSS_MINIONS.dogBite >= 2 && g.time - t0 > 0);
@@ -132,7 +132,7 @@ test('the dog only starts peeing once it is within reach of the guns, and waits 
 });
 test('the kill event tells whether the dog was one the boss sent', () => {
   const g = createGame(emptyLevel({ length: 1, boss: { hp: 1e9, kind: 'brute', dogs: 1, dogHp: 1 } }));
-  addSoldiers(g, 49); run(g, DOG.bossEvery + 2);
+  addSoldiers(g, 49); run(g, DOG.bossEvery + 8);
   const kill = eventsOf(g, 'zombieKilled').find((e) => e.kind === 'dog');
   assert.equal(kill.rush, true);
 });
@@ -142,4 +142,23 @@ test('a road dog that comes in toughens up to the squad it faces', () => {
   run(g, 3.5, { targetX: -5 });
   const d = g.zombies[0];
   assert.ok(d.maxHp >= 100 * 3 * DOG.hold * 0.95, `${d.maxHp}`);
+});
+test('a boss dog always bites at least once, then keeps biting until it is shot down', async () => {
+  const { BOSS_MINIONS } = await import('../src/config.js');
+  // A big squad with a strong gun: before, the dog died before reaching anyone.
+  const g = createGame(emptyLevel({ length: 1, boss: { hp: 1e9, kind: 'brute', dogs: 1, dogHp: 1 } }));
+  addSoldiers(g, 199); g.squad.weapon = 'minigun';
+  run(g, DOG.bossEvery + 6);
+  const bites = eventsOf(g, 'dogBite');
+  assert.ok(bites.length >= 1, 'it bit');
+  assert.ok(eventsOf(g, 'soldierKilled').filter((e) => e.cause === 'zombie').length >= BOSS_MINIONS.dogBite);
+  assert.ok(eventsOf(g, 'zombieKilled').some((e) => e.kind === 'dog'), 'and was shot down afterwards');
+  const kill = eventsOf(g, 'zombieKilled').find((e) => e.kind === 'dog');
+  assert.ok(g.events.indexOf(kill) > g.events.indexOf(bites[0]), 'only after its first bite');
+});
+test('a boss dog nobody can hurt keeps biting', () => {
+  const g = createGame(emptyLevel({ length: 1, boss: { hp: 1e9, kind: 'brute', dogs: 1, dogHp: 1e12 } }));
+  addSoldiers(g, 99);
+  run(g, DOG.bossEvery + 5);
+  assert.ok(eventsOf(g, 'dogBite').length >= 2);
 });

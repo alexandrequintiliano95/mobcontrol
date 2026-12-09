@@ -66,6 +66,7 @@ const FEEDBACK = {
   card: ['weapon', 'medium'],
   dogIn: ['bark', 'medium'],
   bossDog: ['bark', 'heavy'],
+  dogBite: ['bark', 'medium'],
   puddleBurn: ['sizzle', 'medium'],
   airStrike: ['explode', 'heavy'],
   grenade: ['explode', 'heavy'],
