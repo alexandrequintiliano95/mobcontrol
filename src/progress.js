@@ -101,7 +101,7 @@ export const missionText = (m) => {
 // A fresh mission of a type: a daily one, or a challenge of series `series` (harder and better paid each series).
 export function newMission(type, kind, series = 1) {
   const [goal, reward] = MISSION_TYPES[type][kind];
-  const grow = kind === 'long' ? 1 + MISSION_SERIES.longGrowth * (series - 1) : 1;
+  const grow = kind === 'long' && !MISSION_TYPES[type].fixedGoal ? 1 + MISSION_SERIES.longGrowth * (series - 1) : 1;
   const pay = kind === 'long' ? 1 + MISSION_SERIES.longPay * (series - 1) : 1;
   return { type, goal: Math.round(goal * grow), reward: Math.round((reward * pay) / 10) * 10, progress: 0, done: false };
 }
@@ -119,6 +119,11 @@ export function refreshMissions(save, day) {
   const m = (save.missions ??= { day: null, series: 0, daily: [], long: [] });
   if (m.day !== day) { m.day = day; m.daily = draw('daily', DAILY_MISSIONS, hash(day), 1); }
   if (!m.long.length || m.long.every((x) => x.done)) { m.series++; m.long = draw('long', LONG_MISSIONS, m.series * 7919 + 13, m.series); }
+  // Missions whose goal no longer grows with the series (saved before that change) come down to it.
+  for (const x of m.long) {
+    const t = MISSION_TYPES[x.type];
+    if (t.fixedGoal && !x.done && x.goal > t.long[0]) x.goal = t.long[0];
+  }
   return m;
 }
 

@@ -108,10 +108,10 @@ test('when every challenge is done, a new harder series takes their place', () =
 test('a streak mission starts over after a win without 3 stars', () => {
   const s = fresh(); refreshMissions(s, DAY);
   s.missions.daily = []; s.missions.long = [newMission('streak', 'long', 1), newMission('wins', 'long', 1)];
-  for (let i = 0; i < 4; i++) applyRun(s, run({ stars: 3 }), DAY);
-  assert.equal(s.missions.long[0].progress, 4);
+  for (let i = 0; i < 3; i++) applyRun(s, run({ stars: 3 }), DAY);
+  assert.equal(s.missions.long[0].progress, 3);
   applyRun(s, run({ won: false, stars: 0 }), DAY);
-  assert.equal(s.missions.long[0].progress, 4, 'a loss does not break it');
+  assert.equal(s.missions.long[0].progress, 3, 'a loss does not break it');
   applyRun(s, run({ stars: 2 }), DAY);
   assert.equal(s.missions.long[0].progress, 0);
 });
@@ -162,4 +162,14 @@ test('missions pay little at the start and their full reward from about operatio
   const [done] = applyRun(s, run({ kills: 1000 }), DAY);
   assert.equal(done.paid, missionPay(MISSION_TYPES.kills.daily[1], 5));
   assert.equal(s.coins, done.paid);
+});
+test('the 3-star streak challenge stays at 4 in a row in every series, and old saves are brought down to it', () => {
+  assert.equal(newMission('streak', 'long', 1).goal, 4);
+  assert.equal(newMission('streak', 'long', 3).goal, 4);
+  assert.ok(newMission('streak', 'long', 3).reward > newMission('streak', 'long', 1).reward, 'the reward still grows');
+  const s = fresh(); refreshMissions(s, DAY);
+  s.missions.long = [{ type: 'streak', goal: 8, reward: 2500, progress: 3, done: false }, newMission('wins', 'long', 2)];
+  refreshMissions(s, DAY);
+  assert.equal(s.missions.long[0].goal, 4);
+  assert.equal(s.missions.long[0].progress, 3);
 });

@@ -169,7 +169,8 @@ export const MISSION_TYPES = deepFreeze({
   shotgun: { one: 'Vença 1 chefão com a Escopeta 12', many: 'Vença {n} chefões com a Escopeta 12', daily: [1, 150], long: [5, 2000] },
   untouched: { one: 'Vença 1 chefão sem perder soldado para ele', many: 'Vença {n} chefões sem perder soldado para eles', long: [2, 2500] },
   army: { one: 'Chegue ao chefão com 300 soldados', many: 'Chegue ao chefão com 300 soldados {n} vezes', daily: [1, 120], long: [5, 1500] },
-  streak: { one: '3 estrelas em 1 fase', many: '3 estrelas em {n} fases seguidas', long: [5, 2000], streak: true },
+  // Its goal does not grow with the series (8 in a row was too much): only the reward does.
+  streak: { one: '3 estrelas em 1 fase', many: '3 estrelas em {n} fases seguidas', long: [4, 2000], streak: true, fixedGoal: true },
   modWins: { one: 'Vença 1 operação com 2 regras especiais', many: 'Vença {n} operações com 2 regras especiais', daily: [2, 120], long: [15, 1500] },
 });
 
