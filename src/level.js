@@ -14,7 +14,16 @@ export const DIFFICULTY = {
   zombieHpPerLevel: 0.2, bossSeconds: 30,
   // Card choices: where on the road (share of its length), and from which operation a second one and three options show up.
   cardSlots: [0.6], lateCardSlots: [0.37, 0.6], twoCardsFrom: 30, threeOptionsFrom: 50,
+  // Pressure after operation 30 (where the tank and the second card make things easier): hordes grow by `start` at
+  // 31 and `perLevel` more per operation, up to `max`; the boss by `bossShare` of that. Operations up to 30 are untouched.
+  pressure: { after: 30, start: 1.15, perLevel: 0.003, max: 1.3, bossShare: 0.5 },
 };
+
+// How much bigger the hordes and the boss are in operation n (1 up to operation 30).
+export function pressureOf(n) {
+  const P = DIFFICULTY.pressure;
+  return n <= P.after ? 1 : Math.min(P.max, P.start + P.perLevel * (n - P.after - 1));
+}
 
 // The operation's modifiers (rules that change the whole run). Own random stream, so they never shift the layout draws.
 export function pickModifiers(n) {
@@ -47,7 +56,8 @@ export function generateLevel(n, attempt = 0) {
   const startSoldiers = Math.min(8, 1 + Math.floor(Math.max(0, n - 10) / 4));
   const modifiers = pickModifiers(n);
   const mod = (id) => modifiers.includes(id);
-  const level = { number: n, length, startSoldiers, modifiers, barrels: [], gates: [], zombies: [], cards: [], boss: { hp: 0 } };
+  const pressure = pressureOf(n);
+  const level = { number: n, length, startSoldiers, modifiers, pressure, barrels: [], gates: [], zombies: [], cards: [], boss: { hp: 0 } };
   let nextId = 1;
 
   const slots = [];
@@ -190,7 +200,7 @@ export function generateLevel(n, attempt = 0) {
     } else if (type === 'gate') {
       addGate(z);
     } else {
-      let budget = expDps() * D.hordeSeconds * (n >= D.lateFrom ? D.lateHorde : 1) * (i === warmup ? 0.45 : 0.8 + 0.1 * Math.min(n, 12)) * (i <= warmup + 3 ? 0.8 : 1) * (mod('doubleHorde') ? MODIFIERS.doubleHorde.horde : 1) * (mod('runners') ? MODIFIERS.runners.horde : 1);
+      let budget = expDps() * D.hordeSeconds * (n >= D.lateFrom ? D.lateHorde : 1) * (i === warmup ? 0.45 : 0.8 + 0.1 * Math.min(n, 12)) * (i <= warmup + 3 ? 0.8 : 1) * (mod('doubleHorde') ? MODIFIERS.doubleHorde.horde : 1) * (mod('runners') ? MODIFIERS.runners.horde : 1) * pressure;
       const early = i <= warmup + 3; // opening hordes keep base hp
       // Zombie HP grows fast until operation 16, then slowly (late levels get harder through numbers, not bullet sponges).
       const hpScale = early ? 1 : 1 + D.zombieHpPerLevel * Math.min(n - 1, 15) + 0.05 * Math.max(0, n - 16);

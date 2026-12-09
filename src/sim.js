@@ -10,6 +10,8 @@ import { createRng } from './rng.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const BULLET_SPAWN_AHEAD = 0.3;
+// The boss takes this share of the level's pressure (see DIFFICULTY.pressure in level.js).
+const PRESSURE_BOSS = 0.5;
 const NO_PERKS = Object.freeze({ damage: 1, rate: 1, soldiers: 0, tankHp: 1, startWeapon: 'rifle', cardTime: 1, threeOptions: false, rareChance: 0 });
 
 // Seconds left on a timed card bonus (0 when it is not active).
@@ -465,7 +467,7 @@ function moveSquad(game, dt, input) {
         minHp = Math.max(minHp, B.efficiency * n * bossDps(w) * (walkIn + (B.lossShare * n) / B.killRate));
       }
       if (game.boss.hp < minHp) game.boss.hp = game.boss.maxHp = Math.round(minHp);
-      const scale = game.toughness * (isGiant(game) ? MODIFIERS.giantBoss.bossHp : 1);
+      const scale = game.toughness * (isGiant(game) ? MODIFIERS.giantBoss.bossHp : 1) * (1 + ((game.level.pressure ?? 1) - 1) * PRESSURE_BOSS);
       game.boss.hp = game.boss.maxHp = Math.round(game.boss.hp * scale);
       game.events.push({ type: 'bossSpawn' });
     }

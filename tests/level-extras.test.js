@@ -56,3 +56,18 @@ test('card options are real cards, never twice the same, and keep away from gate
     }
   }
 });
+
+test('up to operation 30 nothing changes; from 31 the pressure grows step by step, up to a cap', async () => {
+  const { DIFFICULTY } = await import('../src/level.js');
+  for (const n of [1, 15, 30]) assert.equal(generateLevel(n).pressure, 1, `op ${n}`);
+  const p = [31, 50, 80, 120, 300].map((n) => generateLevel(n).pressure);
+  assert.ok(p[0] > 1, `op 31: ${p[0]}`);
+  for (let i = 1; i < p.length; i++) assert.ok(p[i] >= p[i - 1], p.join());
+  assert.ok(p.at(-1) <= DIFFICULTY.pressure.max + 1e-9);
+});
+test('the pressure makes the hordes bigger and the boss tougher', () => {
+  const g = createGame({ ...generateLevel(90), length: 1, barrels: [], gates: [], zombies: [], cards: [] });
+  const plain = createGame({ ...generateLevel(90), pressure: 1, length: 1, barrels: [], gates: [], zombies: [], cards: [] });
+  run(g, 0.5); run(plain, 0.5);
+  assert.ok(g.boss.maxHp > plain.boss.maxHp * 1.05, `${g.boss.maxHp} vs ${plain.boss.maxHp}`);
+});
