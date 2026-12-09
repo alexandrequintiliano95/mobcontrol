@@ -1,4 +1,4 @@
-# Esquadrão Z
+# Batalhão Peteco
 
 Jogo de celular (PWA) em que um esquadrão corre por uma estrada atirando sozinho. Você arrasta o dedo para os lados para:
 

@@ -236,3 +236,6 @@ button.big { max-width: calc(100% - 16px); font-size: clamp(17px, 5.5vw, 22px); 
 /* Lists end with room to spare: on phones whose bottom bar covers the page, the last item can still scroll into view. */
 #shop-list, #rank-list, #help-list { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
 #screen-shop, #screen-rank, #screen-help { padding-bottom: 0; }
+/* Game name on two lines: BATALHÃO, then PETECO bigger in yellow. */
+#screen-menu h1 { white-space: normal; text-align: center; line-height: 1.05; }
+#screen-menu h1 span { font-size: 1.25em; }
