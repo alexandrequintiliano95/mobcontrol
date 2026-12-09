@@ -83,6 +83,11 @@
       <p class="sub" id="won-detail"></p>
       <div class="coins earned"><span class="coin-icon" aria-hidden="true"></span><span id="won-coins">+0</span></div>
       <div class="missions-done" id="won-missions"></div>
+      <div id="won-invite" class="invite" hidden>
+        <p>Crie seu login para não perder o progresso e entrar no ranking.</p>
+        <button class="ghost hot" data-action="account">CRIAR LOGIN</button>
+        <button class="ghost small" data-action="invite-later">DEPOIS</button>
+      </div>
       <button class="big" data-action="next">PRÓXIMA OPERAÇÃO</button>
       <button class="ghost" data-action="menu">MENU</button>
     </section>
@@ -127,7 +132,6 @@
 
     <section id="screen-account" class="screen" hidden>
       <h2>LOGIN</h2>
-      <p class="sub" id="acc-why"></p>
       <div id="acc-out" class="acc-box">
         <p class="tip">Com uma conta, seu progresso fica salvo na nuvem e você continua de onde parou no celular ou no computador. É ela que aparece no ranking.</p>
         <input id="acc-user" placeholder="Usuário" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="16">
@@ -159,6 +163,15 @@
         <ol id="install-steps"></ol>
         <button class="big" data-action="install-now" id="install-now" hidden>INSTALAR</button>
         <button class="ghost" data-action="install-close">ENTENDI</button>
+      </div>
+    </div>
+
+    <div id="popup-box" class="install-box" hidden>
+      <div class="install-card popup-card">
+        <div class="new-tag" id="popup-tag"></div>
+        <h3 id="popup-title"></h3>
+        <div id="popup-body"></div>
+        <button class="big" data-action="popup-close" id="popup-go">OK</button>
       </div>
     </div>
 

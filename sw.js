@@ -19,6 +19,7 @@ const ASSETS = [
   './src/flags.js',
   './src/formation.js',
   './src/help.js',
+  './src/news.js',
   './src/input.js',
   './src/level.js',
   './src/main.js',

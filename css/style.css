@@ -263,3 +263,23 @@ button.big { max-width: calc(100% - 16px); font-size: clamp(17px, 5.5vw, 22px); 
 .install-why { margin: 0; font-size: 13px; opacity: 0.85; }
 #install-steps { margin: 0; padding-left: 22px; text-align: left; font-size: 14px; line-height: 1.4; font-weight: 700; }
 #install-steps li { margin-bottom: 6px; }
+
+/* Invitation to make a login, on the win screen of players without one. */
+.invite { width: min(340px, 92%); margin: 4px 0 10px; padding: 10px 12px; border-radius: 14px; background: rgba(255, 210, 63, 0.12); border: 2px solid rgba(255, 210, 63, 0.5); text-align: center; }
+.invite p { margin: 0 0 8px; font-size: 14px; line-height: 1.35; }
+.invite button { margin: 4px auto; }
+button.ghost.hot { border-color: #ffd23f; color: #ffd23f; }
+button.ghost.small { min-width: 0; min-height: 36px; font-size: 13px; padding: 0 16px; opacity: 0.8; }
+
+/* Notices over the menu: prize for days in a row and what's new. */
+.popup-card { max-height: calc(var(--app-h, 100dvh) - 36px); overflow-y: auto; }
+#popup-body { width: 100%; }
+.streak-days { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+.streak-day { display: flex; flex-direction: column; gap: 2px; padding: 6px 3px; border-radius: 10px; background: rgba(255, 255, 255, 0.08); font-size: 11px; line-height: 1.2; }
+.streak-day b { font-size: 12px; }
+.streak-day.got { opacity: 0.45; }
+.streak-day.today { background: rgba(255, 210, 63, 0.25); border: 2px solid #ffd23f; }
+.streak-day:last-child { grid-column: span 2; }
+.news-list { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.news-item { display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 1.35; }
+.news-item b { color: #ffd23f; font-size: 15px; }

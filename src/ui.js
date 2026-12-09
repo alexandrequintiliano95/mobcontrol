@@ -1,10 +1,11 @@
 // DOM interface: HUD, menus and toasts. Buttons carry data-action attributes.
-import { WEAPONS, UPGRADES, MODIFIERS, CARDS, COINS, ITEMS, SKINS } from './config.js';
-import { upgradeCost, missionText, missionPay, upgradeLocked } from './progress.js';
+import { WEAPONS, UPGRADES, MODIFIERS, CARDS, COINS, ITEMS, SKINS, STREAK } from './config.js';
+import { upgradeCost, missionText, missionPay, upgradeLocked, streakPay } from './progress.js';
 import { helpSections } from './help.js';
 import { BOARD_INFO } from './ranking.js';
 
 const ITEM_SHORT = { grenade: 'GRANADA', airstrike: 'AÉREO', medkit: 'KIT' };
+const ITEM_PLURAL = { grenade: 'granadas', airstrike: 'ataques aéreos', medkit: 'kits médicos' };
 
 const NEW_PICKUP = {
   smg: { name: 'Metralhadora', tip: 'Atira o dobro de rápido' },
@@ -66,6 +67,7 @@ export function createUi(doc) {
         void stars.offsetWidth;
         stars.classList.add('show');
       }
+      if (screen === 'won') $('won-invite').hidden = !data.invite;
       if (screen === 'lost') $('lost-detail').textContent = `Operação ${data.level}`;
     },
     hud(state) {
@@ -106,10 +108,7 @@ export function createUi(doc) {
       list.replaceChildren(...(board.rows.length ? board.rows.map(row) : [el('rank-msg', 'Ninguém no ranking ainda. Seja o primeiro!')]));
     },
     // Account screen: signed in as `name`, or the sign-in form; `message` shows under it (`good` in green).
-    account({ name, message = '', good = false, busy = false, gate = false }) {
-      // Required login: no way back, and a word on why.
-      $('acc-back').hidden = gate;
-      $('acc-why').textContent = gate ? 'Para jogar, crie uma conta ou entre com a sua.' : '';
+    account({ name, message = '', good = false, busy = false }) {
       $('acc-out').hidden = !!name;
       $('acc-in').hidden = !name;
       $('acc-name').textContent = name ? `Conectado como ${name}` : '';
@@ -118,6 +117,46 @@ export function createUi(doc) {
       for (const b of doc.querySelectorAll('#screen-account button')) b.disabled = busy;
       if (name) $('acc-pass').value = '';
     },
+    // A notice over the menu: a tag, a title, some content and one button.
+    popup({ tag, title, body, button = 'OK' }) {
+      $('popup-tag').textContent = tag;
+      $('popup-title').textContent = title;
+      $('popup-body').replaceChildren(...body);
+      $('popup-go').textContent = button;
+      $('popup-box').hidden = false;
+    },
+    closePopup() { $('popup-box').hidden = true; },
+    // The prize for days in a row: the 7 days, today's highlighted (`got` is what today paid).
+    streak(got, level) {
+      const el = (tag, cls, text) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+      const listText = (coins, items = {}) => [coins ? `${coins} moedas` : '', ...Object.entries(items).map(([id, n]) => `${n} ${n > 1 ? ITEM_PLURAL[id] : ITEMS[id].label.toLowerCase()}`)].filter(Boolean).join(' + ');
+      const prizeText = (p) => listText(p.coins ? streakPay(p.coins, level) : 0, p.items);
+      const days = el('div', 'streak-days');
+      STREAK.forEach((p, i) => {
+        const d = el('div', i + 1 < got.day ? 'streak-day got' : i + 1 === got.day ? 'streak-day today' : 'streak-day');
+        d.append(el('b', '', `DIA ${i + 1}`), el('span', '', prizeText(p)));
+        days.append(d);
+      });
+      const next = got.day === STREAK.length ? 'Amanhã a semana recomeça do dia 1.' : `Volte amanhã para o dia ${got.day + 1}.`;
+      this.popup({
+        tag: `${got.day}º DIA SEGUIDO`, title: `Você ganhou ${listText(got.coins, got.items)}!`,
+        body: [days, el('p', 'install-why', `${next} Se ficar um dia sem jogar, volta para o dia 1.`)], button: 'PEGAR',
+      });
+    },
+    news({ title, items }) {
+      const list = doc.createElement('div');
+      list.className = 'news-list';
+      for (const [name, text] of items) {
+        const row = doc.createElement('div'), b = doc.createElement('b'), t = doc.createElement('span');
+        row.className = 'news-item';
+        b.textContent = name;
+        t.textContent = text;
+        row.append(b, t);
+        list.append(row);
+      }
+      this.popup({ tag: 'NOVIDADES', title, body: [list], button: 'BORA JOGAR' });
+    },
+    hideInvite() { $('won-invite').hidden = true; },
     accountForm() { return { username: $('acc-user').value, password: $('acc-pass').value }; },
     // How to play: built once from the game tables, starts at the top.
     help() {

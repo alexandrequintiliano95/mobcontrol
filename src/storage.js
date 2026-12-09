@@ -34,6 +34,9 @@ const extras = (data = {}) => {
   const skin = skins.includes(data.skin) ? data.skin : 'blue';
   return { items, missions, skins, skin };
 };
+// Days in a row the game was opened (see claimStreak in progress.js).
+const streakOf = (s) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s.day) && Number.isInteger(s.count) && s.count >= 1 && s.count <= 7
+  ? { day: s.day, count: s.count } : { day: '', count: 0 });
 const DEFAULTS = Object.freeze({ level: 1, sound: true, vibe: true, seen: Object.freeze(['rifle']), coins: 0 });
 // Pickups the player may have been introduced to (see src/discovery.js).
 const PICKUPS = ['rifle', 'smg', 'sniper', 'bazooka', 'ak47', 'minigun', 'shotgun', 'tank'];
@@ -50,7 +53,7 @@ export function loadSave(storage = defaultStorage()) {
 
 // Any stored or downloaded save, repaired into a valid one (defaults for anything missing or nonsense).
 export function normalizeSave(data) {
-  const fresh = () => ({ ...DEFAULTS, seen: [...DEFAULTS.seen], upgrades: noUpgrades(), ...extras(), ...ranking(), updatedAt: 0, prankSeen: 0 });
+  const fresh = () => ({ ...DEFAULTS, seen: [...DEFAULTS.seen], upgrades: noUpgrades(), ...extras(), ...ranking(), updatedAt: 0, prankSeen: 0, streak: streakOf() });
   if (!data || typeof data !== 'object' || Array.isArray(data)) return fresh();
   // A save from another season starts over; only the sound and vibration settings carry on.
   if (data.season !== SEASON) {
@@ -76,6 +79,7 @@ export function normalizeSave(data) {
     ...ranking(data, coins),
     updatedAt: count(data.updatedAt),
     prankSeen: count(data.prankSeen),
+    streak: streakOf(data.streak),
   };
 }
 
@@ -91,7 +95,7 @@ export function pickSave(a, b) {
 export const saveData = (save) => ({
   season: SEASON, level: save.level, sound: save.sound, vibe: save.vibe, seen: save.seen ?? [...DEFAULTS.seen], coins: save.coins ?? 0, upgrades: save.upgrades ?? noUpgrades(),
   items: save.items, missions: save.missions, skins: save.skins, skin: save.skin, rank: save.rank, updatedAt: save.updatedAt ?? 0,
-  prankSeen: save.prankSeen ?? 0,
+  prankSeen: save.prankSeen ?? 0, streak: save.streak ?? streakOf(),
 });
 
 // Stores the save, stamped with when (`now`), so two devices of one account can tell which is newer.

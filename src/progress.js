@@ -1,5 +1,5 @@
 // Coins and permanent upgrades (the barracks). Pure functions over the save object.
-import { UPGRADES, COINS, ITEMS, SKINS, MISSION_TYPES, DAILY_MISSIONS, LONG_MISSIONS, MISSION_SERIES } from './config.js';
+import { UPGRADES, COINS, ITEMS, SKINS, MISSION_TYPES, DAILY_MISSIONS, LONG_MISSIONS, MISSION_SERIES, STREAK } from './config.js';
 import { createRng } from './rng.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -93,6 +93,30 @@ const MEASURE = {
 // (wins pay little early on, so missions must too, or the first operations get flooded with coins).
 export const missionPay = (reward, level, type) => (MISSION_TYPES[type]?.fullPay ? reward
   : Math.max(5, Math.round((reward * Math.min(1, 0.15 + (0.85 * (Math.max(1, level) - 1)) / 99)) / 5) * 5));
+
+// Coins of the streak prize at operation `level`, scaled like the missions.
+export const streakPay = (coins, level) => (coins > 0 ? missionPay(coins, level) : 0);
+
+// The local date before `day` (both YYYY-MM-DD).
+function dayBefore(day) {
+  const [y, m, d] = day.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d - 1));
+  return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(t.getUTCDate()).padStart(2, '0')}`;
+}
+
+// The first open of `day` pays that day's prize of the streak. Returns { day, coins, items } or null (already paid).
+export function claimStreak(save, day) {
+  const st = (save.streak ??= { day: '', count: 0 });
+  if (st.day === day) return null;
+  const count = st.day === dayBefore(day) ? (st.count % STREAK.length) + 1 : 1;
+  st.day = day;
+  st.count = count;
+  const prize = STREAK[count - 1];
+  const coins = streakPay(prize.coins ?? 0, save.level ?? 1);
+  save.coins += coins;
+  for (const [id, n] of Object.entries(prize.items ?? {})) save.items[id] = (save.items[id] ?? 0) + n;
+  return { day: count, coins, items: { ...(prize.items ?? {}) } };
+}
 
 export const missionText = (m) => {
   const t = MISSION_TYPES[m.type];

@@ -177,6 +177,18 @@ export const MISSION_TYPES = deepFreeze({
 });
 
 // Squad looks bought in the barracks (pure decoration).
+// Prize for days in a row: the first open of each day gives that day's prize (coins grow with the operation, like the
+// missions; items are always whole). Missing a day starts over at day 1; after day 7 it starts over too.
+export const STREAK = deepFreeze([
+  { coins: 50 },
+  { coins: 80 },
+  { items: { grenade: 2 } },
+  { coins: 150 },
+  { coins: 300 },
+  { coins: 200, items: { medkit: 1 } },
+  { coins: 600, items: { airstrike: 1 } },
+]);
+
 export const SKINS = deepFreeze({
   blue: { label: 'Azul', cost: 0, uniform: 0x2f6fde, pants: 0x23407a, helmet: 0x1d3f7a, pack: 0x274f9e },
   camo: { label: 'Camuflado', cost: 1000, uniform: 0x5b6b34, pants: 0x3f4a24, helmet: 0x4a5a2a, pack: 0x6b5a34 },

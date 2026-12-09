@@ -10,7 +10,8 @@ import { loadAuth, saveAuth, signUp, logIn, logOut, pushSave, pullSave } from '.
 import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
 import { WEAPONS, CARDS } from './config.js';
-import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore } from './progress.js';
+import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak } from './progress.js';
+import { NEWS, newsPending, markNewsSeen } from './news.js';
 import { sendScore, loadBoard } from './ranking.js';
 import { weekKey } from './week.js';
 import { needsUpdate, applyUpdate } from './update.js';
@@ -128,15 +129,16 @@ let earned = 0, stars = 1; // coins and stars of the run that just ended
 let missionsDone = []; // missions the run that just ended completed
 let shopTab = 'upgrades';
 let helpFrom = 'menu';
-let gate = false; // the login screen is the required one (no way back to the menu without logging in)
 let rankTab = 'level';
 let rankAsked = 0; // which board request is the latest (older answers are ignored)
 // Online ranking: a random id per device (made the first time it is needed) and the nickname the player chose.
 // Account: the session on this device (null when signed out). With one, the save also lives in the cloud.
 let auth = loadAuth();
 const userName = () => auth?.user.name ?? null;
-// A login is required to play (except on the development computer, which has no account server, and in the demo).
-const mustLogIn = () => !auth && !flags.local && !DEMO;
+// Playing needs no login: after a win on every LOGIN_INVITE_EVERY-th operation, players without one are invited to
+// make one (so the progress is not lost and they show up in the ranking).
+const LOGIN_INVITE_EVERY = 5;
+const inviteLogin = (n) => !auth && !testRun() && n % LOGIN_INVITE_EVERY === 0;
 const shareScore = () => { if (auth && !testRun()) sendScore({ ...rankingScore(save, weekKey()), token: auth.token }); };
 
 // Saves on this device and, signed in, sends the save to the account a moment later (several changes, one upload).
@@ -157,8 +159,10 @@ async function syncFromCloud() {
   if (!r.ok) return;
   const remote = r.save ? normalizeSave(r.save) : null;
   if (remote && pickSave(save, remote) === remote) {
+    // The prize for days in a row goes by the newest day either save has.
+    const streak = save.streak?.day > (remote.streak?.day ?? '') ? save.streak : remote.streak;
     for (const k of Object.keys(save)) delete save[k];
-    Object.assign(save, remote);
+    Object.assign(save, remote, { streak });
     saveSave(save, undefined, remote.updatedAt);
     levelNumber = flags.level !== null ? levelNumber : save.level;
     applySettings(save);
@@ -177,8 +181,6 @@ async function accountAction(kind) {
   await syncFromCloud();
   shareScore();
   ui.account({ name: userName(), good: true, message: kind === 'signup' ? 'Conta criada! Seu progresso agora fica salvo na nuvem.' : 'Bem-vindo de volta!' });
-  // Coming from the required login: straight on to the menu.
-  if (gate) { gate = false; setState('menu'); }
 }
 
 async function showRank(tab = rankTab) {
@@ -225,6 +227,25 @@ function newGame() {
   if (DEBUG) window.__game = game;
 }
 
+// Notices on the menu, one at a time: what's new, then the prize for days in a row, then "download the app".
+// They wait for the cloud save (`ready`), so a prize already taken on another device is not paid twice.
+let ready = Promise.resolve();
+let popupOpen = false;
+function storageOrNull() { try { return localStorage; } catch { return null; } }
+function menuPopups() {
+  if (state !== 'menu' || popupOpen || DEMO) return;
+  if (newsPending(storageOrNull(), save.level <= 1 && !auth)) { popupOpen = true; ui.news(NEWS); return; }
+  const got = claimStreak(save, today());
+  if (got) {
+    persist();
+    popupOpen = true;
+    ui.streak(got, save.level);
+    ui.show('menu', { level: levelNumber, coins: save.coins, user: userName() });
+    return;
+  }
+  installer.maybeShow();
+}
+
 // A new version waiting for the player to be back on the menu (never reload in the middle of a run).
 let updateWaiting = false;
 async function checkUpdate() {
@@ -236,16 +257,15 @@ async function checkUpdate() {
 
 function setState(next) {
   if (next === 'menu' && updateWaiting) { applyUpdate(); return; }
-  if (next === 'menu' && mustLogIn()) next = 'account';
   state = next;
-  if (next === 'menu') { ui.show('menu', { level: levelNumber, coins: save.coins, user: userName() }); if (!DEMO) installer.maybeShow(); }
+  if (next === 'menu') { ui.show('menu', { level: levelNumber, coins: save.coins, user: userName() }); ready.then(menuPopups); }
   else if (next === 'shop') { refreshMissions(save, today()); persist(); ui.show('shop', { save, tab: shopTab }); }
-  else if (next === 'account') { gate = mustLogIn(); ui.show('account'); ui.account({ name: userName(), gate }); }
+  else if (next === 'account') { ui.show('account'); ui.account({ name: userName() }); }
   else if (next === 'help') ui.show('help');
   else if (next === 'rank') showRank();
   else if (next === 'playing') ui.show(null);
   else if (next === 'paused') ui.show('pause');
-  else if (next === 'won') ui.show('won', { level: game.level.number, soldiers: game.soldiers.length, stars, coins: earned, missions: missionsDone });
+  else if (next === 'won') ui.show('won', { level: game.level.number, soldiers: game.soldiers.length, stars, coins: earned, missions: missionsDone, invite: inviteLogin(game.level.number) });
   else if (next === 'lost') ui.show('lost', { level: game.level.number, coins: earned, missions: missionsDone });
   if (next === 'won' || next === 'lost' || next === 'menu') ui.showModCard(false);
   if (next === 'playing') hooks.onStart();
@@ -281,9 +301,16 @@ ui.onAction((action) => {
     case 'acc-logout':
       if (auth) logOut(auth.token);
       auth = null; saveAuth(null);
-      gate = mustLogIn();
-      ui.account({ name: null, gate, good: true, message: 'Você saiu. O progresso continua neste aparelho.' });
+      ui.account({ name: null, good: true, message: 'Você saiu. O progresso continua neste aparelho.' });
       break;
+    case 'popup-close':
+      if (!popupOpen) break;
+      popupOpen = false;
+      ui.closePopup();
+      markNewsSeen(storageOrNull());
+      menuPopups();
+      break;
+    case 'invite-later': ui.hideInvite(); break;
     case 'start-op': if (briefing) { briefing = false; ui.showModCard(false); } break;
     case 'help-back': if (helpFrom === 'paused') setState('paused'); else setState('menu'); break;
     case 'toggle-sound': save.sound = !save.sound; persist(); ui.setToggles(save); hooks.onSettings?.(save); break;
@@ -445,9 +472,10 @@ function frame(now) {
 }
 
 newGame();
-setState('menu');
 // Signed in: bring in the cloud save if it is ahead, and keep this device's place on the boards current.
-syncFromCloud().then(shareScore);
+ready = syncFromCloud().catch(() => {});
+ready.then(shareScore);
+setState('menu');
 // New versions: checked now, whenever the game comes back to the screen, and every 5 minutes while it is open.
 checkUpdate();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
