@@ -179,7 +179,7 @@ button.big { max-width: calc(100% - 16px); font-size: clamp(17px, 5.5vw, 22px); 
 .shop-swatch { width: 34px; height: 34px; border-radius: 10px; border: 2px solid #1b1d2a; flex: none; }
 .shop-bar { margin-top: 6px; height: 6px; border-radius: 3px; background: #3a3d52; overflow: hidden; }
 .shop-bar span { display: block; height: 100%; background: #7cf29a; }
-.shop-reward { min-width: 86px; text-align: center; font-weight: 900; color: #ffe066; font-size: 14px; }
+.shop-reward { min-width: 86px; text-align: right; font-weight: 900; color: #ffe066; font-size: 14px; }
 .shop-reward.got { color: #7cf29a; }
 .shop-head { margin: 10px 0 6px; font-size: 14px; font-weight: 900; letter-spacing: 1px; color: #ffd23f; text-align: left; }
 .shop-head:first-child { margin-top: 0; }
@@ -233,3 +233,6 @@ button.big { max-width: calc(100% - 16px); font-size: clamp(17px, 5.5vw, 22px); 
 .screen button.back { position: absolute; top: calc(env(safe-area-inset-top) + 14px); left: calc(env(safe-area-inset-left) + 12px);
   min-width: 0; min-height: 38px; padding: 0 12px; font-size: 13px; z-index: 2; }
 #screen-shop h2, #screen-rank h2, #screen-help h2, #screen-account h2 { margin-top: 44px; }
+/* Lists end with room to spare: on phones whose bottom bar covers the page, the last item can still scroll into view. */
+#shop-list, #rank-list, #help-list { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
+#screen-shop, #screen-rank, #screen-help { padding-bottom: 0; }
