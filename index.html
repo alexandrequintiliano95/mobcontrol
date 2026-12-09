@@ -62,8 +62,7 @@
       <button class="ghost" data-action="help">COMO JOGAR</button>
       <button class="ghost" data-action="account" id="btn-account">LOGIN</button>
       <p class="tip">Arraste para mover. Destrua barris para resgatar soldados. Fuja dos portões vermelhos.</p>
-      <button class="ghost" data-action="install" id="btn-install" hidden>INSTALAR</button>
-      <p class="tip small" id="ios-hint" hidden>Para instalar: toque em Compartilhar e depois em <b>Adicionar à Tela de Início</b>.</p>
+      <button class="ghost" data-action="install-open" id="btn-install" hidden>BAIXAR O APP</button>
     </section>
 
     <section id="screen-pause" class="screen" hidden>
@@ -151,6 +150,17 @@
       <div id="help-list"></div>
       <button class="ghost back" data-action="help-back">‹ VOLTAR</button>
     </section>
+
+    <div id="install-box" class="install-box" hidden>
+      <div class="install-card">
+        <div class="new-tag">BAIXE O APP</div>
+        <h3>Jogue o Batalhão Peteco como app</h3>
+        <p class="install-why">Abre em tela cheia, direto da tela inicial, e funciona sem internet.</p>
+        <ol id="install-steps"></ol>
+        <button class="big" data-action="install-now" id="install-now" hidden>INSTALAR</button>
+        <button class="ghost" data-action="install-close">ENTENDI</button>
+      </div>
+    </div>
 
     <div id="fps" hidden></div>
   </div>

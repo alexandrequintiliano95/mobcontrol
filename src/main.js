@@ -93,7 +93,11 @@ const hooks = {
   onStart() { wakeLock.acquire(); },
   onPause() { wakeLock.release(); },
   onSettings: applySettings,
-  onAction(action) { if (action === 'install') installer.install(); },
+  onAction(action) {
+    if (action === 'install-open') installer.open();
+    if (action === 'install-now') installer.install();
+    if (action === 'install-close') installer.close();
+  },
 };
 const installer = setupInstall(document);
 registerServiceWorker();
@@ -234,7 +238,7 @@ function setState(next) {
   if (next === 'menu' && updateWaiting) { applyUpdate(); return; }
   if (next === 'menu' && mustLogIn()) next = 'account';
   state = next;
-  if (next === 'menu') ui.show('menu', { level: levelNumber, coins: save.coins, user: userName() });
+  if (next === 'menu') { ui.show('menu', { level: levelNumber, coins: save.coins, user: userName() }); if (!DEMO) installer.maybeShow(); }
   else if (next === 'shop') { refreshMissions(save, today()); persist(); ui.show('shop', { save, tab: shopTab }); }
   else if (next === 'account') { gate = mustLogIn(); ui.show('account'); ui.account({ name: userName(), gate }); }
   else if (next === 'help') ui.show('help');

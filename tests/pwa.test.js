@@ -33,3 +33,18 @@ test('a slow network falls back to the cache after a few seconds instead of hang
   assert.match(sw, /NETWORK_TIMEOUT_MS\s*=\s*\d+/);
   assert.ok(sw.includes('setTimeout'));
 });
+test('the install guide fits the device and browser', async () => {
+  const { installGuide } = await import('../src/pwa.js');
+  const iphoneSafari = installGuide('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1', false);
+  assert.equal(iphoneSafari.kind, 'ios');
+  assert.ok(iphoneSafari.steps.some((s) => s.includes('Compartilhar')) && iphoneSafari.steps.some((s) => s.includes('Adicionar à Tela de Início')));
+  const iphoneChrome = installGuide('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) CriOS/120.0 Mobile Safari/604.1', false);
+  assert.ok(iphoneChrome.steps[0].includes('Safari'));
+  const android = installGuide('Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/120.0 Mobile Safari/537.36', true);
+  assert.equal(android.kind, 'android'); assert.equal(android.button, true);
+  const androidNoPrompt = installGuide('Mozilla/5.0 (Linux; Android 14; SM-S911B) SamsungBrowser/23.0 Chrome/115.0 Mobile Safari/537.36', false);
+  assert.equal(androidNoPrompt.button, false);
+  assert.ok(androidNoPrompt.steps.some((s) => s.includes('tela inicial')));
+  const desktop = installGuide('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0 Safari/537.36', false);
+  assert.equal(desktop.kind, 'desktop');
+});

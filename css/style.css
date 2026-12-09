@@ -253,3 +253,13 @@ button.big { max-width: calc(100% - 16px); font-size: clamp(17px, 5.5vw, 22px); 
   background: linear-gradient(115deg, #ffe066 0%, #ffd23f 40%, #fff6c2 50%, #ffd23f 60%, #f2b705 100%);
   color: #fff; font-size: clamp(30px, 10vw, 44px); font-weight: 900; -webkit-text-stroke: 2px #1b1d2a; text-shadow: 0 4px 0 #1b1d2a;
   animation: new-in 0.5s ease-out forwards; }
+
+/* "Download it as an app" notice (src/pwa.js) */
+.install-box { position: absolute; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 18px;
+  background: rgba(10, 12, 20, 0.72); }
+.install-card { width: min(100%, 360px); padding: 18px 16px; border-radius: 18px; text-align: center; background: #1f2335;
+  border: 3px solid #ffd23f; box-shadow: 0 6px 0 #1b1d2a, 0 0 28px rgba(255, 210, 63, 0.4); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.install-card h3 { margin: 4px 0 0; font-size: 20px; font-weight: 900; }
+.install-why { margin: 0; font-size: 13px; opacity: 0.85; }
+#install-steps { margin: 0; padding-left: 22px; text-align: left; font-size: 14px; line-height: 1.4; font-weight: 700; }
+#install-steps li { margin-bottom: 6px; }
