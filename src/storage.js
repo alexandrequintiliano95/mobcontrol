@@ -50,7 +50,7 @@ export function loadSave(storage = defaultStorage()) {
 
 // Any stored or downloaded save, repaired into a valid one (defaults for anything missing or nonsense).
 export function normalizeSave(data) {
-  const fresh = () => ({ ...DEFAULTS, seen: [...DEFAULTS.seen], upgrades: noUpgrades(), ...extras(), ...ranking(), updatedAt: 0 });
+  const fresh = () => ({ ...DEFAULTS, seen: [...DEFAULTS.seen], upgrades: noUpgrades(), ...extras(), ...ranking(), updatedAt: 0, prankSeen: 0 });
   if (!data || typeof data !== 'object' || Array.isArray(data)) return fresh();
   // A save from another season starts over; only the sound and vibration settings carry on.
   if (data.season !== SEASON) {
@@ -75,6 +75,7 @@ export function normalizeSave(data) {
     ...extras(data),
     ...ranking(data, coins),
     updatedAt: count(data.updatedAt),
+    prankSeen: count(data.prankSeen),
   };
 }
 
@@ -90,6 +91,7 @@ export function pickSave(a, b) {
 export const saveData = (save) => ({
   season: SEASON, level: save.level, sound: save.sound, vibe: save.vibe, seen: save.seen ?? [...DEFAULTS.seen], coins: save.coins ?? 0, upgrades: save.upgrades ?? noUpgrades(),
   items: save.items, missions: save.missions, skins: save.skins, skin: save.skin, rank: save.rank, updatedAt: save.updatedAt ?? 0,
+  prankSeen: save.prankSeen ?? 0,
 });
 
 // Stores the save, stamped with when (`now`), so two devices of one account can tell which is newer.

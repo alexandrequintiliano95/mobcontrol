@@ -414,8 +414,9 @@ function frame(now) {
     }
     if (countdown <= 0) {
       ui.countdown(null);
-      const joke = testRun() ? null : prankFor(userName(), game.level.number);
-      if (joke) ui.prank(joke, PRANK.seconds);
+      // Only on the first try of that operation (saved, so another device does not show it again either).
+      const joke = testRun() || game.level.number <= (save.prankSeen ?? 0) ? null : prankFor(userName(), game.level.number);
+      if (joke) { ui.prank(joke, PRANK.seconds); save.prankSeen = game.level.number; persist(); }
     }
     updateHud();
   } else if (state === 'playing' && game && announce !== null) {
