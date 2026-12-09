@@ -10,5 +10,6 @@ test('the joke only shows for its player, on random operations at least 10 apart
   assert.ok(new Set(hits.slice(1).map((h, i) => h - hits[i])).size > 3, 'the gaps vary');
   for (let n = 1; n <= 500; n++) assert.equal(prankFor('outro', n), null);
   assert.equal(prankFor(null, hits[0]), null);
-  assert.equal(prankFor('antedeguemon', hits[0]), 'FOOOOOUDASSE');
+  assert.deepEqual(hits.slice(0, 6).map((n) => prankFor('antedeguemon', n)), [...PRANK.texts, PRANK.texts[0], PRANK.texts[1]]);
+  assert.deepEqual(PRANK.texts, ['FOOOOOUDASSE', 'MINIIISTRUU ALEXANDI MORAIISS', 'ANTEDEGUEMOOOOONN', 'FÓLLEN']);
 });
