@@ -183,7 +183,7 @@ export function createUi(doc) {
         row.append(b, t);
         list.append(row);
       }
-      this.popup({ tag: 'NOVIDADES', title, body: [list], button: 'BORA JOGAR' });
+      this.popup({ tag: 'NOVIDADES', title, body: [list], button: 'JOGAR' });
     },
     hideInvite() { $('won-invite').hidden = true; },
     accountForm() { return { username: $('acc-user').value, password: $('acc-pass').value }; },
