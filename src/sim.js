@@ -352,7 +352,11 @@ function moveZombies(game, dt) {
     if (!zb.active) {
       if (zb.z - squad.z < (zb.kind === 'dog' ? DOG.enterDist : ZOMBIE_ACTIVATE_DIST)) {
         zb.active = true;
-        if (zb.kind === 'dog') game.events.push({ type: 'dogIn', x: zb.x, z: zb.z });
+        if (zb.kind === 'dog') {
+          game.events.push({ type: 'dogIn', x: zb.x, z: zb.z });
+          const fire = game.soldiers.length * bossDps(WEAPONS[game.squad.weapon]) * fireDamage(game) * game.perks.rate * DOG.hold;
+          if (fire > zb.hp) zb.hp = zb.maxHp = fire;
+        }
       } else continue;
     }
     const spec = ZOMBIES[zb.kind];

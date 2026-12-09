@@ -135,3 +135,10 @@ test('the kill event tells whether the dog was one the boss sent', () => {
   const kill = eventsOf(g, 'zombieKilled').find((e) => e.kind === 'dog');
   assert.equal(kill.rush, true);
 });
+test('a road dog that comes in toughens up to the squad it faces', () => {
+  const g = createGame(emptyLevel({ zombies: [dog(60, 5)] }));
+  addSoldiers(g, 99);
+  run(g, 3.5, { targetX: -5 });
+  const d = g.zombies[0];
+  assert.ok(d.maxHp >= 100 * 3 * DOG.hold * 0.95, `${d.maxHp}`);
+});

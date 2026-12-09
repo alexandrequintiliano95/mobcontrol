@@ -77,6 +77,8 @@ export const DOG = deepFreeze({ fromLevel: 12, chance: 0.5, twoFrom: 60, enterDi
   // It only starts peeing once it is `peeFrom` from the squad (inside the guns' reach), the first time `peeEvery` later,
   // so a quick shot can stop it before the first puddle.
   peeFrom: 26,
+  // When it comes in, a road dog toughens up to `hold` seconds of the squad's full fire (it zigzags, so most bullets miss).
+  hold: 0.2,
   // Some bosses (from `bossFrom`, `bossChance` of them) let 2 to `bossMax` dogs loose during the fight, one every `bossEvery` s.
   bossFrom: 20, bossChance: 0.4, bossMax: 3, bossEvery: 5 });
 // What a boss sends at the squad (the summoner's zombies and the boss dogs): they come out `ahead` of the boss and
