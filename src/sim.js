@@ -517,13 +517,14 @@ function moveSquad(game, dt, input) {
     squad.z = clamp(squad.z + clamp(want - squad.z, -BOSS.stepSpeed * dt, BOSS.stepSpeed * dt), end - BOSS.retreat, end + BOSS.advance);
   }
   const limit = Math.max(0, ROAD_HALF - formationHalfWidth(game.soldiers.length) - SOLDIER_RADIUS);
-  // River stage: the current carries the squad to one side, then the other (`drift` adds up while it pushes one way),
-  // so where the player drags is not where the squad goes: they have to steer against it.
+  // River stage: the current sways the squad gently to one side and back, up to `push` units (a smooth wave of `period`
+  // seconds), so the player aims a little against it. Small on purpose: the whole road must stay reachable (an earlier
+  // version piled the push up to half the road, and then the other half could not be reached).
   const cur = game.level.current;
   if (cur && game.phase === 'run') {
-    const dir = Math.floor(game.time / cur.period) % 2 ? -1 : 1;
+    game.drift = cur.push * Math.sin((2 * Math.PI * game.time) / cur.period);
+    const dir = Math.cos((2 * Math.PI * game.time) / cur.period) >= 0 ? 1 : -1;
     if (dir !== game.currentDir) { game.currentDir = dir; game.events.push({ type: 'current', dir }); }
-    game.drift = clamp((game.drift ?? 0) + cur.push * dir * dt, -ROAD_HALF, ROAD_HALF);
   }
   const step = clamp((input?.targetX ?? 0) + (game.drift ?? 0) - squad.x, -STEER_SPEED * dt, STEER_SPEED * dt);
   squad.x = clamp(squad.x + step, -limit, limit);

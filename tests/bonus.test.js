@@ -51,3 +51,14 @@ test('the river stage pays about three times an operation', () => {
   assert.equal(bonusCoins(115, 3), BONUS.pay * winCoins(115, 3));
   assert.ok(bonusCoins(115, 1) < bonusCoins(115, 3));
 });
+
+test('the current stays small, so the squad can always reach both sides of the road', () => {
+  const g = createGame(emptyLevel({ length: 1000, bonus: true, current: { ...BONUS.current } }));
+  let most = 0;
+  for (let i = 0; i < 20 * 60; i++) { run(g, 1 / 60, { targetX: -6 }); most = Math.max(most, Math.abs(g.drift)); }
+  assert.ok(most <= BONUS.current.push + 1e-9 && most < 2.5);
+  const right = createGame(emptyLevel({ length: 1000, bonus: true, current: { ...BONUS.current } }));
+  const left = createGame(emptyLevel({ length: 1000, bonus: true, current: { ...BONUS.current } }));
+  for (let t = 0; t < 16 * 60; t++) { run(right, 1 / 60, { targetX: 6 }); run(left, 1 / 60, { targetX: -6 }); }
+  assert.ok(right.squad.x > 4 && left.squad.x < -4, `${right.squad.x} ${left.squad.x}`);
+});
