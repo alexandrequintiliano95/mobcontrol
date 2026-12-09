@@ -78,3 +78,13 @@ test('a weapon barrel coming into view toughens up to the squad it faces, so it 
   assert.ok(g.barrels[0].maxHp >= need * 0.95);
   assert.ok(g.barrels[1].hp <= 5, 'soldier barrels keep their number');
 });
+
+test('breaking a barrel of the weapon the squad already has gives extra ammo (a fury boost) instead', async () => {
+  const { CARDS } = await import('../src/config.js');
+  const g = createGame(emptyLevel({ barrels: [{ id: 1, x: 0, z: 20, hp: 1, reward: { kind: 'weapon', weapon: 'rifle' } }] }));
+  addSoldiers(g, 19); run(g, 2.5);
+  assert.equal(g.squad.weapon, 'rifle');
+  assert.equal(eventsOf(g, 'ammo').length, 1);
+  assert.ok(g.buffs.fury > g.time && g.buffs.fury - g.time <= CARDS.fury.seconds);
+  assert.equal(eventsOf(g, 'weapon').length, 0);
+});

@@ -59,6 +59,7 @@ export function createProps(scene, game) {
       tag.set(wid === 'tank' ? 'TANQUE' : WEAPONS[wid].label.toUpperCase(), '#ffffff', WEAPON_TAG[wid] ?? 'rgba(20,24,40,0.9)');
       tag.sprite.position.set(0, 3.2, 0);
       group.add(tag.sprite);
+      group.userData.tag = tag;
     }
     group.position.set(b.x, 0, -b.z);
     root.add(group);
@@ -155,6 +156,12 @@ export function createProps(scene, game) {
       b.body.scale.setScalar(1 + b.pulse);
       b.hp.sprite.scale.set(1.5 * (1 + b.pulse * 4), 0.75 * (1 + b.pulse * 4), 1);
       b.hp.set(String(Math.max(1, Math.ceil(o.hp))), b.pulse > 0 ? '#ffe066' : '#ffffff');
+      // A barrel of the weapon the squad already has gives extra ammo: its tag says so.
+      const tag = b.group.userData.tag;
+      if (tag && o.reward.kind === 'weapon') {
+        if (o.reward.weapon === g.squad.weapon) tag.set('MUNIÇÃO EXTRA', '#1b1d2a', '#7cf29a');
+        else tag.set(WEAPONS[o.reward.weapon].label.toUpperCase(), '#ffffff', WEAPON_TAG[o.reward.weapon] ?? 'rgba(20,24,40,0.9)');
+      }
       if (b.group.userData.weapon) b.group.userData.weapon.rotation.y = Math.PI / 2 + Math.sin(time * 1.8 + o.id) * 0.45;
     }
     for (const gt of gates) {

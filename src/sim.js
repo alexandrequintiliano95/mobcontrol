@@ -731,6 +731,10 @@ function damageBarrel(game, barrel, damage) {
       game.tank = { x: game.squad.x, z: game.squad.z + 3, hp, maxHp: hp, cooldown: 0.3, alive: true };
       game.events.push({ type: 'tankJoined', x: barrel.x, z: barrel.z });
     }
+  } else if (barrel.reward.weapon === game.squad.weapon) {
+    // The weapon the squad already has: extra ammo instead (a fury boost), so the barrel is still worth breaking.
+    game.buffs.fury = Math.max(game.buffs.fury ?? 0, game.time + CARDS.fury.seconds * game.perks.cardTime);
+    game.events.push({ type: 'ammo', weapon: barrel.reward.weapon, x: barrel.x, z: barrel.z });
   } else {
     game.squad.weapon = barrel.reward.weapon;
     game.events.push({ type: 'weapon', weapon: barrel.reward.weapon });
