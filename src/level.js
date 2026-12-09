@@ -227,10 +227,18 @@ export function generateLevel(n, attempt = 0) {
         const x = clamp(cx + rng.range(-HORDE_SPREAD, HORDE_SPREAD), -ZOMBIE_X, ZOMBIE_X);
         // Zombies march from the start, so spawn them further out: they meet the squad around the slot.
         const meet = z + rng.range(0, 4 + 0.35 * group.length);
-        const spawn = meet * (1 + ZOMBIES[zb.kind].speed / SQUAD_SPEED);
-        // Fast zombies of the last hordes would have to start past the boss: leave them out instead of piling them up.
-        if (spawn > length + BOSS_GAP - 3) continue;
-        level.zombies.push({ id: nextId++, kind: zb.kind, hp: zb.hp, x, z: spawn });
+        const limit = length + BOSS_GAP - 3;
+        let kind = zb.kind, hp = zb.hp, spawn = meet * (1 + ZOMBIES[kind].speed / SQUAD_SPEED);
+        // A runner of the last hordes would have to start past the boss: it comes as a walker (slower, so it starts
+        // closer) with the same share of the horde, instead of vanishing (that emptied the end of "Corredores" roads).
+        if (spawn > limit && kind === 'runner') {
+          hp = (hp / ZOMBIES.runner.hp) * ZOMBIES.walker.hp;
+          kind = 'walker';
+          spawn = meet * (1 + ZOMBIES.walker.speed / SQUAD_SPEED);
+        }
+        // Anything still too far out is left out instead of piled up at the boss.
+        if (spawn > limit) continue;
+        level.zombies.push({ id: nextId++, kind, hp, x, z: spawn });
         // Remember where the last zombie of this horde meets the squad (keeps the next gate clear of it).
         last.horde = Math.max(last.horde, meet);
       }

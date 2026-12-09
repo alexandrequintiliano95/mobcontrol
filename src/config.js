@@ -118,7 +118,7 @@ export const MODIFIER_TWO_FROM = 80;
 export const MODIFIERS = deepFreeze({
   night: { label: 'Noite', tip: 'Escuro e neblina: os zumbis aparecem só de perto' },
   doubleHorde: { label: 'Horda dupla', tip: 'Hordas com o dobro de zumbis, barris com o dobro de soldados', horde: 2, soldiers: 2 },
-  runners: { label: 'Corredores', tip: 'Todos os zumbis comuns correm, mas as hordas são menores', horde: 0.6 },
+  runners: { label: 'Corredores', tip: 'Os zumbis comuns correm, mas as hordas são um pouco menores', horde: 0.8 },
   bombers: { label: 'Explosivos', tip: 'Zumbis-bomba em toda horda', share: 0.1 },
   noBlue: { label: 'Sem ajuda', tip: 'Só o último portão é azul' },
   giantBoss: { label: 'Chefão gigante', tip: 'Chefão maior, com 30% a mais de vida, mas soca mais devagar', bossHp: 1.3, killRate: 0.6, scale: 1.3 },

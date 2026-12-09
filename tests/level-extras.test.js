@@ -19,7 +19,10 @@ test('every modifier shows up somewhere between 30 and 130', () => {
 });
 test('the same operation always gets the same modifiers', () => assert.deepEqual(generateLevel(104).modifiers, generateLevel(104, 7).modifiers));
 const withMod = (mod) => range(30, 200).find((n) => generateLevel(n).modifiers.includes(mod));
-test('runners: hordes have no walkers', () => assert.ok(!generateLevel(withMod('runners')).zombies.some((z) => z.kind === 'walker')));
+test('runners: most common zombies run (the last ones, that would start past the boss, walk)', () => {
+  const z = generateLevel(withMod('runners')).zombies;
+  assert.ok(z.filter((x) => x.kind === 'runner').length > z.filter((x) => x.kind === 'walker').length);
+});
 test('explosives: every horde brings bombers', () => {
   const l = generateLevel(withMod('bombers'));
   assert.ok(l.zombies.filter((z) => z.kind === 'bomber').length >= 5);
@@ -70,4 +73,16 @@ test('the pressure makes the hordes bigger and the boss tougher', () => {
   const plain = createGame({ ...generateLevel(90), pressure: 1, length: 1, barrels: [], gates: [], zombies: [], cards: [] });
   run(g, 0.5); run(plain, 0.5);
   assert.ok(g.boss.maxHp > plain.boss.maxHp * 1.05, `${g.boss.maxHp} vs ${plain.boss.maxHp}`);
+});
+test('runners that would start past the boss become walkers instead of vanishing', () => {
+  const runnersOps = range(30, 120).filter((n) => generateLevel(n).modifiers.includes('runners'));
+  const total = (n) => generateLevel(n).zombies.filter((z) => z.kind !== 'dog').reduce((s, z) => s + z.hp, 0);
+  const others = range(30, 120).filter((n) => !generateLevel(n).modifiers.includes('runners') && !generateLevel(n).modifiers.includes('doubleHorde'));
+  const avg = (ops) => ops.reduce((s, n) => s + total(n), 0) / ops.length;
+  assert.ok(avg(runnersOps) > avg(others) * 0.5, `runners ${avg(runnersOps)} vs others ${avg(others)}`);
+  // The last stretch of the road still has zombies in a runners operation.
+  for (const n of runnersOps.slice(0, 5)) {
+    const l = generateLevel(n);
+    assert.ok(l.zombies.some((z) => z.z * 7 / (7 + 1.6) > l.length * 0.7), `op ${n}`);
+  }
 });
