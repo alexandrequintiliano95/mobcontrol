@@ -136,7 +136,7 @@ test('the ranking totals add up runs; weekly wins start over in a new week', asy
   assert.deepEqual(s.rank, { stars: 3, missions: 2, coins: 130, week: '2026-W50', weekWins: 1 });
   recordRun(s, { won: true, stars: 2, coins: 50, missions: 0 }, '2026-W51');
   assert.deepEqual(s.rank, { stars: 5, missions: 2, coins: 180, week: '2026-W51', weekWins: 1 });
-  assert.deepEqual(rankingScore(s, '2026-W51'), { level: 30, stars: 5, missions: 2, coins: 180, week: '2026-W51', weekWins: 1 });
+  assert.deepEqual(rankingScore(s, '2026-W51'), { level: 30, stars: 5, missions: 2, coins: 180, week: '2026-W51', weekWins: 1, merit: 0, gold: false });
   assert.equal(rankingScore(s, '2026-W52').weekWins, 0);
 });
 
@@ -186,4 +186,29 @@ test('item missions always pay more than the cheapest items they need', async ()
   }
   const d = newMission('items', 'daily');
   for (const level of [1, 50]) assert.ok(missionPay(d.reward, level, 'items') > d.goal * cheapest, `diária, op ${level}`);
+});
+
+test('a maxed upgrade can be trained without end, each training dearer, and each one is a point of merit', async () => {
+  const { trainCost, buyTraining, meritOf, rankOf } = await import('../src/progress.js');
+  const { TRAINING, RANKS } = await import('../src/config.js');
+  const s = { ...fresh(1e7), training: {} };
+  assert.equal(buyTraining(s, 'damage'), false, 'not before the upgrade is maxed');
+  s.upgrades.damage = UPGRADES.damage.max;
+  assert.ok(trainCost('damage', 0) > upgradeCost('damage', UPGRADES.damage.max - 1));
+  assert.ok(trainCost('damage', 1) > trainCost('damage', 0));
+  assert.equal(buyTraining(s, 'damage'), true);
+  assert.equal(buyTraining(s, 'damage'), true);
+  assert.equal(s.training.damage, 2);
+  assert.equal(meritOf(s), 2);
+  assert.equal(buyTraining(s, 'squad'), false, 'only some upgrades train');
+  assert.ok(TRAINING.ids.every((id) => UPGRADES[id]));
+  assert.equal(rankOf(0).label, RANKS[0][0]);
+  assert.equal(rankOf(RANKS[3][1]).label, RANKS[3][0]);
+  assert.equal(rankOf(1e6).label, RANKS.at(-1)[0]);
+  assert.equal(rankOf(RANKS[3][1]).next, RANKS[4][1]);
+});
+test('training adds a little to the upgrade it trains', () => {
+  const p0 = perksFrom({ damage: 10 }), p1 = perksFrom({ damage: 10 }, { damage: 3, tank: 2 });
+  assert.ok(Math.abs(p1.damage - p0.damage - 0.03) < 1e-9);
+  assert.ok(Math.abs(p1.tankHp - perksFrom({}).tankHp - 0.02) < 1e-9);
 });

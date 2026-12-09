@@ -1,5 +1,5 @@
 // Coins and permanent upgrades (the barracks). Pure functions over the save object.
-import { UPGRADES, COINS, ITEMS, SKINS, MISSION_TYPES, DAILY_MISSIONS, LONG_MISSIONS, MISSION_SERIES, STREAK } from './config.js';
+import { UPGRADES, COINS, ITEMS, SKINS, MISSION_TYPES, DAILY_MISSIONS, LONG_MISSIONS, MISSION_SERIES, STREAK, TRAINING, RANKS } from './config.js';
 import { createRng } from './rng.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -33,15 +33,41 @@ export function buyUpgrade(save, id) {
   return true;
 }
 
-export function perksFrom(upgrades = {}) {
+// Training of a maxed upgrade (see TRAINING): price of the next one when `done` were bought.
+export function trainCost(id, done) {
+  if (!TRAINING.ids.includes(id)) return null;
+  const last = upgradeCost(id, UPGRADES[id].max - 1);
+  return Math.round((last * TRAINING.growth ** (done + 1)) / 5) * 5;
+}
+export const canTrain = (save, id) => TRAINING.ids.includes(id) && (save.upgrades?.[id] ?? 0) >= UPGRADES[id].max;
+export function buyTraining(save, id) {
+  if (!canTrain(save, id)) return false;
+  const t = (save.training ??= {});
+  const cost = trainCost(id, t[id] ?? 0);
+  if (save.coins < cost) return false;
+  save.coins -= cost;
+  t[id] = (t[id] ?? 0) + 1;
+  return true;
+}
+// Merit is every training bought; the rank is the highest one it reaches ({ label, index, merit, next: merit of the next
+// rank or null at the top }).
+export const meritOf = (save) => TRAINING.ids.reduce((n, id) => n + (save.training?.[id] ?? 0), 0);
+export function rankOf(merit) {
+  let i = 0;
+  while (i + 1 < RANKS.length && merit >= RANKS[i + 1][1]) i++;
+  return { label: RANKS[i][0], index: i, merit, next: RANKS[i + 1]?.[1] ?? null, nextLabel: RANKS[i + 1]?.[0] ?? null };
+}
+
+export function perksFrom(upgrades = {}, training = {}) {
   const lv = (id) => upgrades[id] ?? 0;
+  const tr = (id) => TRAINING.step * (training[id] ?? 0);
   return {
-    damage: 1 + UPGRADES.damage.step * lv('damage'),
-    rate: 1 + UPGRADES.rate.step * lv('rate'),
+    damage: 1 + UPGRADES.damage.step * lv('damage') + tr('damage'),
+    rate: 1 + UPGRADES.rate.step * lv('rate') + tr('rate'),
     soldiers: UPGRADES.squad.step * lv('squad'),
-    tankHp: 1 + UPGRADES.tank.step * lv('tank'),
+    tankHp: 1 + UPGRADES.tank.step * lv('tank') + tr('tank'),
     startWeapon: lv('arsenal') > 0 ? 'smg' : 'rifle',
-    cardTime: 1 + UPGRADES.cardTime.step * lv('cardTime'),
+    cardTime: 1 + UPGRADES.cardTime.step * lv('cardTime') + tr('cardTime'),
     threeOptions: lv('cardChoice') > 0,
     rareChance: UPGRADES.rareCard.step * lv('rareCard'),
   };
@@ -189,4 +215,5 @@ export function recordRun(save, r, week) {
 export const rankingScore = (save, week) => ({
   level: Math.max(0, save.level - 1), stars: save.rank.stars, missions: save.rank.missions,
   coins: save.rank.coins, week, weekWins: save.rank.week === week ? save.rank.weekWins : 0,
+  merit: meritOf(save), gold: save.skin === 'gold',
 });

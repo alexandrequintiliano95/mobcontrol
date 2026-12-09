@@ -1,10 +1,13 @@
 // DOM interface: HUD, menus and toasts. Buttons carry data-action attributes.
 import { WEAPONS, UPGRADES, MODIFIERS, CARDS, COINS, ITEMS, SKINS, STREAK } from './config.js';
-import { upgradeCost, missionText, missionPay, upgradeLocked, streakPay } from './progress.js';
+import { upgradeCost, missionText, missionPay, upgradeLocked, streakPay, trainCost, canTrain, meritOf, rankOf } from './progress.js';
 import { helpSections } from './help.js';
 import { BOARD_INFO } from './ranking.js';
 
 const ITEM_SHORT = { grenade: 'GRANADA', airstrike: 'AÉREO', medkit: 'KIT' };
+// Rank insignia: chevrons up to Sargento, bars for Tenente and Capitão, stars from Major.
+const INSIGNIA = ['', '▾', '▾▾', '▾▾▾', '▮', '▮▮', '★', '★★', '★★★', '★★★★'];
+export const rankText = (r) => `${INSIGNIA[r.index] ? `${INSIGNIA[r.index]} ` : ''}${r.label.toUpperCase()}`;
 const ITEM_PLURAL = { grenade: 'granadas', airstrike: 'ataques aéreos', medkit: 'kits médicos' };
 
 const NEW_PICKUP = {
@@ -47,6 +50,7 @@ export function createUi(doc) {
         $('menu-level').textContent = `Operação ${data.level ?? 1}`;
         $('menu-coins').textContent = String(data.coins ?? 0);
         $('btn-account').textContent = data.user ? `LOGIN: ${data.user.toUpperCase()}` : 'LOGIN';
+        $('menu-rank').textContent = data.rank && data.rank.index > 0 ? `PATENTE: ${rankText(data.rank)}` : '';
       }
       if (screen === 'shop') this.shop(data.save, data.tab);
       if (screen === 'won') $('won-coins').textContent = `+${data.coins ?? 0}`;
@@ -100,7 +104,10 @@ export function createUi(doc) {
       const el = (cls, text) => { const e = doc.createElement('div'); e.className = cls; e.textContent = text; return e; };
       const row = (r) => {
         const e = el(r.me ? 'rank-row me' : 'rank-row', '');
-        e.append(el('rank-pos', `${r.rank}º`), el('rank-who', r.name), el('rank-score', r.score.toLocaleString('pt-BR')));
+        const who = el(r.gold ? 'rank-who gold' : 'rank-who', r.name);
+        const rk = rankOf(r.merit ?? 0);
+        if (rk.index > 0) who.append(el('rank-badge-mini', ` ${INSIGNIA[rk.index]} ${rk.label}`));
+        e.append(el('rank-pos', `${r.rank}º`), who, el('rank-score', r.score.toLocaleString('pt-BR')));
         return e;
       };
       if (message || !board) { mine.replaceChildren(); list.replaceChildren(el('rank-msg', message ?? 'Carregando...')); return; }
@@ -142,6 +149,15 @@ export function createUi(doc) {
         tag: `${got.day}º DIA SEGUIDO`, title: `Você ganhou ${listText(got.coins, got.items)}!`,
         body: [days, el('p', 'install-why', `${next} Se ficar um dia sem jogar, volta para o dia 1.`)], button: 'PEGAR',
       });
+    },
+    promoted(rank) {
+      const p = doc.createElement('p');
+      p.className = 'install-why';
+      p.textContent = rank.next !== null ? `Próxima patente: ${rank.nextLabel}, com ${rank.next} de mérito.` : 'Você chegou à patente mais alta do batalhão!';
+      const big = doc.createElement('div');
+      big.className = 'promo-insignia';
+      big.textContent = INSIGNIA[rank.index];
+      this.popup({ tag: 'PROMOÇÃO', title: `PROMOVIDO A ${rank.label.toUpperCase()}!`, body: [big, p], button: 'CONTINUAR' });
     },
     news({ title, items }) {
       const list = doc.createElement('div');
@@ -186,6 +202,8 @@ export function createUi(doc) {
     shop(save, tab = 'upgrades') {
       const { coins = 0 } = save;
       $('shop-coins').textContent = String(coins);
+      const rk = rankOf(meritOf(save));
+      $('shop-rank').textContent = `PATENTE: ${rankText(rk)} · ${rk.merit} de mérito${rk.next !== null ? ` (${rk.nextLabel}: ${rk.next})` : ''}`;
       for (const b of doc.querySelectorAll('.shop-tabs button')) b.classList.toggle('on', b.dataset.tab === tab);
       const el = (tag, cls, text) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
       const row = (name, tip, extra, right, cls = '') => {
@@ -202,6 +220,10 @@ export function createUi(doc) {
           const level = save.upgrades?.[id] ?? 0, cost = upgradeCost(id, level);
           const pips = el('div', 'shop-pips');
           for (let i = 0; i < u.max; i++) pips.append(el('span', i < level ? 'on' : ''));
+          if (canTrain(save, id)) {
+            const done = save.training?.[id] ?? 0, price = trainCost(id, done);
+            return row(`${u.label} ${level}/${u.max} · treino ${done}`, '+1% e 1 de mérito por treino', pips, button(`train:${id}`, `TREINAR ${price}`, coins < price), 'train');
+          }
           if (cost !== null && upgradeLocked(save, id)) return row(`${u.label} ${level}/${u.max}`, `${u.tip}. Libera na Operação ${u.from}.`, pips, button(`buy:${id}`, `OP. ${u.from}`, true));
           return row(`${u.label} ${level}/${u.max}`, u.tip, pips, button(`buy:${id}`, cost === null ? 'MÁXIMO' : String(cost), cost === null || coins < cost));
         });

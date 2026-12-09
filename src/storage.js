@@ -1,5 +1,5 @@
 // Progress and settings saved on the device. Never throws (private mode, blocked storage).
-import { UPGRADES, COINS, ITEMS, MISSION_TYPES, SKINS, SEASON } from './config.js';
+import { UPGRADES, COINS, ITEMS, MISSION_TYPES, SKINS, SEASON, TRAINING } from './config.js';
 
 export const SAVE_KEY = 'esquadrao-z/save/v1';
 export const MAX_LEVEL = 9999;
@@ -34,6 +34,8 @@ const extras = (data = {}) => {
   const skin = skins.includes(data.skin) ? data.skin : 'blue';
   return { items, missions, skins, skin };
 };
+// Trainings bought per upgrade (see TRAINING).
+const trainingOf = (t) => Object.fromEntries(TRAINING.ids.map((id) => [id, count(t?.[id])]));
 // Days in a row the game was opened (see claimStreak in progress.js).
 const streakOf = (s) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s.day) && Number.isInteger(s.count) && s.count >= 1 && s.count <= 7
   ? { day: s.day, count: s.count } : { day: '', count: 0 });
@@ -53,7 +55,7 @@ export function loadSave(storage = defaultStorage()) {
 
 // Any stored or downloaded save, repaired into a valid one (defaults for anything missing or nonsense).
 export function normalizeSave(data) {
-  const fresh = () => ({ ...DEFAULTS, seen: [...DEFAULTS.seen], upgrades: noUpgrades(), ...extras(), ...ranking(), updatedAt: 0, prankSeen: 0, streak: streakOf() });
+  const fresh = () => ({ ...DEFAULTS, seen: [...DEFAULTS.seen], upgrades: noUpgrades(), ...extras(), ...ranking(), updatedAt: 0, prankSeen: 0, streak: streakOf(), training: trainingOf() });
   if (!data || typeof data !== 'object' || Array.isArray(data)) return fresh();
   // A save from another season starts over; only the sound and vibration settings carry on.
   if (data.season !== SEASON) {
@@ -80,6 +82,7 @@ export function normalizeSave(data) {
     updatedAt: count(data.updatedAt),
     prankSeen: count(data.prankSeen),
     streak: streakOf(data.streak),
+    training: trainingOf(data.training),
   };
 }
 
@@ -96,6 +99,7 @@ export const saveData = (save) => ({
   season: SEASON, level: save.level, sound: save.sound, vibe: save.vibe, seen: save.seen ?? [...DEFAULTS.seen], coins: save.coins ?? 0, upgrades: save.upgrades ?? noUpgrades(),
   items: save.items, missions: save.missions, skins: save.skins, skin: save.skin, rank: save.rank, updatedAt: save.updatedAt ?? 0,
   prankSeen: save.prankSeen ?? 0, streak: save.streak ?? streakOf(),
+  training: save.training ?? trainingOf(),
 });
 
 // Stores the save, stamped with when (`now`), so two devices of one account can tell which is newer.

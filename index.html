@@ -55,6 +55,7 @@
     <section id="screen-menu" class="screen">
       <h1>BATALHÃO<br><span>PETECO</span></h1>
       <p id="menu-level" class="sub">Operação 1</p>
+      <p id="menu-rank" class="rank-badge"></p>
       <div class="coins"><span class="coin-icon" aria-hidden="true"></span><span id="menu-coins">0</span></div>
       <button class="big" data-action="play">JOGAR</button>
       <button class="ghost" data-action="shop">QUARTEL</button>
@@ -104,6 +105,7 @@
     <section id="screen-shop" class="screen" hidden>
       <h2>QUARTEL</h2>
       <div class="coins"><span class="coin-icon" aria-hidden="true"></span><span id="shop-coins">0</span></div>
+      <p id="shop-rank" class="rank-badge"></p>
       <div class="shop-tabs">
         <button data-action="tab:upgrades" data-tab="upgrades">MELHORIAS</button>
         <button data-action="tab:items" data-tab="items">ITENS</button>
@@ -122,6 +124,7 @@
         <button data-action="rank-tab:missions" data-tab="missions">MISSÕES</button>
         <button data-action="rank-tab:stars" data-tab="stars">ESTRELAS</button>
         <button data-action="rank-tab:coins" data-tab="coins">MOEDAS</button>
+        <button data-action="rank-tab:merit" data-tab="merit">MÉRITO</button>
       </div>
       <p class="rank-what" id="rank-what"></p>
       <button class="ghost" data-action="account" id="rank-login" hidden>FAZER LOGIN</button>

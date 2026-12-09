@@ -10,7 +10,7 @@ import { loadAuth, saveAuth, signUp, logIn, logOut, pushSave, pullSave } from '.
 import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
 import { WEAPONS, CARDS } from './config.js';
-import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak } from './progress.js';
+import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf } from './progress.js';
 import { NEWS, newsPending, markNewsSeen } from './news.js';
 import { sendScore, loadBoard } from './ranking.js';
 import { weekKey } from './week.js';
@@ -207,7 +207,7 @@ const testRun = () => DEMO || flags.level !== null || flags.soldiers > 1;
 function newGame() {
   // Every try draws new weapons (the demo keeps the default draw).
   carried = DEMO ? {} : runItems(save);
-  game = createGame(generateLevel(levelNumber, DEMO ? 0 : 1 + Math.floor(Math.random() * 1e6)), { perks: DEMO ? undefined : perksFrom(save.upgrades), items: carried });
+  game = createGame(generateLevel(levelNumber, DEMO ? 0 : 1 + Math.floor(Math.random() * 1e6)), { perks: DEMO ? undefined : perksFrom(save.upgrades, save.training), items: carried });
   game.skin = save.skin;
   tally = freshTally();
   const extra = flags.soldiers - 1;
@@ -232,6 +232,7 @@ function newGame() {
 let ready = Promise.resolve();
 let popupOpen = false;
 function storageOrNull() { try { return localStorage; } catch { return null; } }
+const menuData = () => ({ level: levelNumber, coins: save.coins, user: userName(), rank: rankOf(meritOf(save)) });
 function menuPopups() {
   if (state !== 'menu' || popupOpen || DEMO) return;
   if (newsPending(storageOrNull(), save.level <= 1 && !auth)) { popupOpen = true; ui.news(NEWS); return; }
@@ -240,7 +241,7 @@ function menuPopups() {
     persist();
     popupOpen = true;
     ui.streak(got, save.level);
-    ui.show('menu', { level: levelNumber, coins: save.coins, user: userName() });
+    ui.show('menu', menuData());
     return;
   }
   installer.maybeShow();
@@ -258,7 +259,7 @@ async function checkUpdate() {
 function setState(next) {
   if (next === 'menu' && updateWaiting) { applyUpdate(); return; }
   state = next;
-  if (next === 'menu') { ui.show('menu', { level: levelNumber, coins: save.coins, user: userName() }); ready.then(menuPopups); }
+  if (next === 'menu') { ui.show('menu', menuData()); ready.then(menuPopups); }
   else if (next === 'shop') { refreshMissions(save, today()); persist(); ui.show('shop', { save, tab: shopTab }); }
   else if (next === 'account') { ui.show('account'); ui.account({ name: userName() }); }
   else if (next === 'help') ui.show('help');
@@ -329,6 +330,15 @@ ui.onAction((action) => {
       if (kind === 'rank-tab') { showRank(id); return; }
       const buy = { buy: buyUpgrade, 'item-buy': buyItem, 'skin-buy': buySkin, 'skin-pick': pickSkin }[kind];
       if (kind === 'tab') { shopTab = id; ui.show('shop', { save, tab: shopTab }); }
+      else if (kind === 'train') {
+        const before = rankOf(meritOf(save));
+        if (buyTraining(save, id)) {
+          persist(); shareScore(); audio.play('recruit'); haptics.buzz('medium');
+          const after = rankOf(meritOf(save));
+          if (after.index > before.index) { popupOpen = true; ui.promoted(after); audio.play('win'); }
+        }
+        ui.show('shop', { save, tab: shopTab });
+      }
       else if (buy) {
         if (buy(save, id)) { persist(); audio.play('recruit'); haptics.buzz('medium'); }
         ui.show('shop', { save, tab: shopTab });

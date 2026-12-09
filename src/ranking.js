@@ -13,6 +13,7 @@ export const BOARD_INFO = {
   missions: { tab: 'MISSÕES', what: 'Missões completadas' },
   stars: { tab: 'ESTRELAS', what: 'Estrelas ganhas' },
   coins: { tab: 'MOEDAS', what: 'Moedas ganhas no total' },
+  merit: { tab: 'MÉRITO', what: 'Mérito: treinos comprados no quartel (define a patente)' },
 };
 
 // Fire and forget: a failed send is simply retried with the next run.

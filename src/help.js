@@ -2,6 +2,7 @@
 import {
   WEAPONS, WEAPON_ORDER, ZOMBIES, CARDS, CARD_FROM_LEVEL, MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, ITEMS, UPGRADES,
   DOG, TANK, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL, BOSS_MINIONS, KILL_REWARD, PLATOON, BOSS_KINDS, COINS, DAILY_MISSIONS, LONG_MISSIONS,
+  TRAINING, RANKS, STREAK,
 } from './config.js';
 
 const WEAPON_TEXT = {
@@ -67,7 +68,10 @@ export function helpSections() {
     { id: 'barracks', title: 'Quartel', entries: [
       { name: 'Moedas', text: 'Toda vitória paga moedas (mais com 3 estrelas e com modificadores). Derrota paga um pouco, pelo caminho feito.' },
       ...Object.values(UPGRADES).map((u) => ({ name: u.label, text: u.from ? `${u.tip}. Libera na Operação ${u.from}.` : u.tip })),
-      { name: 'Visual', text: 'Uniformes novos para o esquadrão. Só muda a aparência.' },
+      { name: 'Treinos e patentes', text: `Quando ${TRAINING.ids.map((id) => UPGRADES[id].label).join(', ').replace(/, ([^,]*)$/, ' e $1')} chegam ao máximo, dá para TREINAR sem limite: cada treino dá +${Math.round(TRAINING.step * 100)}% e custa ${Math.round((TRAINING.growth - 1) * 100)}% mais que o anterior. Cada treino vale 1 ponto de mérito, e o mérito define a sua patente: ${RANKS.map(([n, m]) => `${n} (${m})`).join(', ')}. A patente aparece no menu e no ranking, que tem uma aba de Mérito. Como as melhorias, os treinos deixam os inimigos um pouco mais fortes.` },
+      { name: 'Visual', text: 'Uniformes novos para o esquadrão. Só muda a aparência; o Dourado brilha em campo e deixa o seu nome dourado no ranking.' },
+      { name: 'Prêmio diário', text: `Na primeira vez que você abre o jogo no dia, ganha o prêmio do dia. Os prêmios sobem até o ${STREAK.length}º dia seguido (o último dá moedas e um ataque aéreo) e depois recomeçam. Ficou um dia sem abrir, volta para o dia 1. As moedas crescem com a sua operação.` },
+      { name: 'Login', text: 'Não é preciso para jogar. Com login, o progresso fica salvo na nuvem (vale no celular e no computador) e você aparece no ranking.' },
       { name: 'Missões', text: `Todo dia aparecem ${DAILY_MISSIONS} missões diárias novas. O prêmio cresce com a sua operação: pequeno no começo, cheio a partir da 100. Os ${LONG_MISSIONS} desafios são mais difíceis e pagam bem mais; ficam até serem feitos, e quando acabam todos vem uma série nova, mais difícil. Veja na aba Missões do Quartel.` },
     ] },
   ];

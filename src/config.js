@@ -112,6 +112,14 @@ export const UPGRADES = deepFreeze({
   cardChoice: { label: 'Mais opções', tip: 'Cartas com 3 opções desde a Operação 8', max: 1, cost: 4000, growth: 1, step: 1 },
   rareCard: { label: 'Carta rara', tip: '+10% de chance de aparecer a carta Elite (+50% de soldados)', max: 3, cost: 1500, growth: 1.6, step: 0.1 },
 });
+// Training: a maxed upgrade of `ids` can be trained without end, each training adding `step` (+1%) and costing `growth`
+// times the one before (the first costs `growth` times the upgrade's last level). Each training is a point of merit,
+// and merit sets the rank (RANKS: name and merit needed). Training counts for UPGRADE_TOUGHNESS like the upgrades.
+export const TRAINING = deepFreeze({ ids: ['damage', 'rate', 'tank', 'cardTime'], step: 0.01, growth: 1.25 });
+export const RANKS = deepFreeze([
+  ['Recruta', 0], ['Soldado', 1], ['Cabo', 3], ['Sargento', 6], ['Tenente', 10],
+  ['Capitão', 15], ['Major', 21], ['Coronel', 28], ['General', 36], ['Marechal', 45],
+]);
 // Barrels, zombies and the boss get (damage x rate upgrades) ^ UPGRADE_TOUGHNESS tougher: upgrades still pay off, only less.
 export const UPGRADE_TOUGHNESS = 0.9;
 // Coins: a win pays (base + perLevel x operation) times the star multiplier, plus `modifierBonus` per active modifier.

@@ -10,8 +10,8 @@ const ID = '7d0f5c1e-2a3b-4c5d-8e9f-0a1b2c3d4e5f';
 const ANA = { id: ID, name: 'Ana' };
 const score = (o = {}) => ({ level: 120, stars: 250, missions: 12, coins: 9000, week: weekKey(NOW), weekWins: 7, ...o });
 
-test('there are five boards: general, weekly, missions, stars and coins', () => {
-  assert.deepEqual(Object.keys(BOARDS), ['level', 'week', 'missions', 'stars', 'coins']);
+test('there are six boards: general, weekly, missions, stars, coins and merit', () => {
+  assert.deepEqual(Object.keys(BOARDS), ['level', 'week', 'missions', 'stars', 'coins', 'merit']);
 });
 test('nicknames are trimmed and only plain characters are kept', () => {
   assert.equal(cleanName('  Zé_Matador 99!!<b> '), 'Zé_Matador 99b');
@@ -40,7 +40,7 @@ test('a submitted score shows up on every board, and only ever goes up', async (
   for (const k of [...redis.kv.keys()]) if (k.startsWith('rank:wait')) redis.kv.delete(k);
   await submitScore(score({ token: ana.token, level: 50 }), redis, NOW);
   const top = await readBoard('level', me, redis, NOW);
-  assert.deepEqual(top.rows, [{ rank: 1, name: 'Ana', score: 120, me: true }, { rank: 2, name: 'Bia', score: 80, me: false }]);
+  assert.deepEqual(top.rows, [{ rank: 1, name: 'Ana', score: 120, me: true, merit: 0, gold: false }, { rank: 2, name: 'Bia', score: 80, me: false, merit: 0, gold: false }]);
   assert.deepEqual(top.mine, { rank: 1, score: 120 });
   const coins = await readBoard('coins', me, redis, NOW);
   assert.equal(coins.rows[0].name, 'Bia');
@@ -75,4 +75,21 @@ test('each season has its own boards', async () => {
   await submitScore(score({ token }), redis, NOW);
   const zkeys = (await redis([['ZREVRANGE', `rank:s${SEASON}:level`, '0', '9', 'WITHSCORES']]))[0];
   assert.deepEqual(zkeys, [user.id, '120']);
+});
+
+test('merit has its own board, and every row carries the player merit and golden name', async () => {
+  const redis = fakeRedis();
+  const ana = await signUp({ username: 'Ana', password: 'segredo1' }, redis), bia = await signUp({ username: 'Bia', password: 'segredo2' }, redis);
+  await submitScore(score({ token: ana.token, merit: 16, gold: true }), redis, NOW);
+  await submitScore(score({ token: bia.token, level: 80, stars: 200 }), redis, NOW);
+  const merit = await readBoard('merit', ana.user.id, redis, NOW);
+  assert.deepEqual(merit.rows.map((r) => [r.name, r.score, r.gold]), [['Ana', 16, true], ['Bia', 0, false]]);
+  const level = await readBoard('level', ana.user.id, redis, NOW);
+  assert.equal(level.rows.find((r) => r.name === 'Ana').merit, 16);
+});
+test('scores from before the merit board still count, with no merit', () => {
+  const s = checkScore(score(), NOW, ANA);
+  assert.equal(s.merit, 0);
+  assert.equal(s.gold, false);
+  assert.equal(checkScore(score({ merit: -1 }), NOW, ANA), null);
 });
