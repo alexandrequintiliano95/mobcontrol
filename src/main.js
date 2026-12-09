@@ -87,9 +87,10 @@ const hooks = {
       if (fb[1]) haptics.buzz(fb[1]);
     }
   },
-  onShots(shots, hits, weapon) {
-    audio.play(shotSound(weapon));
-    if (hits > 0) audio.play('hit');
+  // One shot sound however many soldiers fire (the limiter spaces them out); a bigger squad sounds fuller and louder.
+  // No sound per hit: a beep on every hit was the most irritating noise of the game.
+  onShots(shots, hits, weapon, soldiers = 1) {
+    audio.play(shotSound(weapon), Math.min(1, Math.log10(1 + soldiers) / Math.log10(300)));
   },
   onStart() { wakeLock.acquire(); },
   onPause() { wakeLock.release(); },
@@ -380,7 +381,7 @@ function step(dt) {
 }
 
 function afterSteps(events) {
-  if (game.shots > lastShots) { hooks.onShots(game.shots - lastShots, game.hits - lastHits, game.squad.weapon); }
+  if (game.shots > lastShots) { hooks.onShots(game.shots - lastShots, game.hits - lastHits, game.squad.weapon, game.soldiers.length); }
   lastShots = game.shots;
   lastHits = game.hits;
   for (const e of events) {

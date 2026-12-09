@@ -25,6 +25,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 // will notice.
 export const UPDATES = Object.freeze([
   ['09/12/2026', [
+    'Sons novos: tiros com estalo, corpo e eco, mais cheios com esquadrão grande; latido de verdade no cachorro; sem o bip a cada acerto.',
     'Jogue sem login: a conta continua salvando na nuvem e colocando você no ranking, e o jogo convida a criar uma a cada 5 vitórias.',
     'Prêmio diário: abra o jogo todo dia; os prêmios sobem até o 7º dia seguido.',
     'Treinos e patentes: melhoria no máximo vira TREINAR, e o mérito sobe a patente de Recruta a Marechal. Ranking ganhou a aba Mérito.',

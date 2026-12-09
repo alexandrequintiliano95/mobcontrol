@@ -33,9 +33,13 @@ export function createAudio() {
         const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
         if (!AC) return;
         ctx = new AC();
+        // A compressor keeps many shots at once from clipping into a harsh buzz.
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -18; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.15;
+        comp.connect(ctx.destination);
         master = ctx.createGain();
         master.gain.value = 0.5;
-        master.connect(ctx.destination);
+        master.connect(comp);
         noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
         const data = noiseBuf.getChannelData(0);
         for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -57,15 +61,17 @@ export function createAudio() {
     o.stop(t + dur + 0.02);
   }
 
-  function noise(dur, vol, freq, q = 1, delay = 0) {
+  // A burst of filtered noise: `type` lowpass/highpass/bandpass, the filter sliding from `freq` to `freq * slide`.
+  function noise(dur, vol, freq, q = 1, delay = 0, type = 'lowpass', slide = 1 / 6, attack = 0.002) {
     const t = ctx.currentTime + delay;
     const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
     src.buffer = noiseBuf;
-    f.type = 'lowpass';
+    f.type = type;
     f.frequency.setValueAtTime(freq, t);
-    f.frequency.exponentialRampToValueAtTime(Math.max(40, freq / 6), t + dur);
+    f.frequency.exponentialRampToValueAtTime(Math.max(40, freq * slide), t + dur);
     f.Q.value = q;
-    g.gain.setValueAtTime(vol, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + attack);
     g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     src.connect(f).connect(g).connect(master);
     src.start(t, Math.random() * 0.5);
@@ -89,47 +95,101 @@ export function createAudio() {
     src.stop(t + dur + 0.02);
   }
 
-  const SOUNDS = {
-    shot: () => { noise(0.05, 0.18, 3800, 2); tone('square', 900, 300, 0.04, 0.04); },
-    // Rifle: the classic short crack.
-    shot_rifle: () => { noise(0.05, 0.18, 3800, 2); tone('square', 900, 300, 0.04, 0.04); },
-    // SMG: lighter, higher tick.
-    shot_smg: () => { noise(0.035, 0.13, 5200, 2); tone('square', 1300, 600, 0.03, 0.03); },
-    // AK-47: deeper, punchier bang.
-    shot_ak47: () => { noise(0.07, 0.22, 2400, 1.5); tone('square', 420, 140, 0.06, 0.06); },
-    // Minigun: fast low buzz that blends into a "brrrt".
-    shot_minigun: () => { noise(0.03, 0.12, 1800, 1); tone('sawtooth', 160, 110, 0.03, 0.04); },
-    // Sniper: a loud dry crack with a short echo.
-    shot_sniper: () => { noise(0.09, 0.35, 6500, 1); tone('square', 1500, 200, 0.06, 0.07); noise(0.3, 0.08, 1400, 0.7, 0.08); },
-    // Shotgun: a fat "pá" with a low thump.
-    shot_shotgun: () => { noise(0.18, 0.32, 1500, 0.8); tone('sine', 150, 60, 0.14, 0.18); },
-    // Bazooka: "fuup", a whoosh of the rocket leaving the tube (the blast is rocketBoom).
-    shot_bazooka: () => { whoosh(0.35, 0.16); tone('sine', 110, 70, 0.12, 0.1); },
-    hit: () => tone('triangle', 520, 380, 0.04, 0.05),
-    cannon: () => { noise(0.25, 0.45, 900, 1.2); tone('sine', 90, 45, 0.25, 0.3); },
-    // Soft, low "tuumm": a deep sine drop with a muffled rumble.
-    rocketBoom: () => { tone('sine', 85, 38, 0.55, 0.22); noise(0.45, 0.14, 420, 0.8); },
-    explode: () => { noise(0.5, 0.6, 1600, 0.7); tone('sine', 120, 40, 0.4, 0.35); },
-    recruit: () => { tone('triangle', 660, 990, 0.09, 0.12); tone('triangle', 990, 1320, 0.09, 0.1, 0.07); },
-    gateGood: () => [523, 659, 784, 1046].forEach((f, i) => tone('square', f, f, 0.09, 0.07, i * 0.06)),
-    gateBad: () => { tone('sawtooth', 300, 90, 0.35, 0.16); noise(0.2, 0.15, 700); },
-    soldierDown: () => tone('square', 220, 110, 0.08, 0.06),
-    zombieDown: () => { noise(0.1, 0.12, 900, 3); tone('sine', 180, 90, 0.08, 0.08); },
-    weapon: () => { tone('square', 330, 660, 0.12, 0.1); tone('square', 495, 990, 0.14, 0.1, 0.1); },
-    bossRoar: () => { tone('sawtooth', 110, 55, 0.9, 0.25); noise(0.8, 0.2, 500, 2); },
-    win: () => [523, 659, 784, 1046, 1318].forEach((f, i) => tone('triangle', f, f, 0.18, 0.12, i * 0.12)),
-    lose: () => [392, 330, 262, 196].forEach((f, i) => tone('sawtooth', f, f * 0.97, 0.25, 0.1, i * 0.18)),
-    click: () => tone('square', 700, 700, 0.03, 0.05),
-    // Zombie dog: two hoarse barks.
-    bark: () => { [0, 0.18].forEach((t) => { tone('sawtooth', 420, 180, 0.1, 0.16, t); noise(0.08, 0.12, 1200, 2, t); }); },
-    // Stepping on a radioactive puddle: a sizzling hiss.
-    sizzle: () => { noise(0.35, 0.2, 5000, 0.6); tone('sine', 900, 1400, 0.2, 0.05); },
+  // A gunshot the way a real one is built: a sharp high crack (the bullet and the powder), a short body of mid noise,
+  // a low thump in the chest and, for big guns, an echo. No musical tones. `p` sets the weapon; `size` (0 to 1, from the
+  // squad size) makes a big squad sound fuller: louder and with extra shots a few milliseconds apart.
+  function gunshot(p, size = 0) {
+    const vary = () => 0.85 + Math.random() * 0.3;
+    const vol = (p.gain ?? 1) * (1.1 + 0.5 * size);
+    const shoot = (delay, v) => {
+      noise(p.crack, p.crackVol * v * vol, p.crackHz * vary(), 0.7, delay, 'highpass', 0.6, 0.001);
+      noise(p.body, p.bodyVol * v * vol, p.bodyHz * vary(), 0.9, delay, 'lowpass', 0.25, 0.002);
+      if (p.thump) tone('sine', p.thumpHz * vary(), p.thumpHz * 0.45, p.thump, p.thumpVol * v * vol, delay);
+    };
+    shoot(0, 1);
+    const extra = Math.round(size * (p.layers ?? 2));
+    for (let i = 0; i < extra; i++) shoot(0.008 + Math.random() * 0.03, 0.35 + Math.random() * 0.25);
+    if (p.echo) noise(p.echo, p.echoVol * vol, 900 * vary(), 0.5, 0.06 + Math.random() * 0.03, 'lowpass', 0.3, 0.03);
+  }
+  const GUN = {
+    rifle: { crack: 0.025, crackVol: 0.22, crackHz: 2600, body: 0.09, bodyVol: 0.3, bodyHz: 1600, thump: 0.07, thumpHz: 110, thumpVol: 0.18, echo: 0.18, echoVol: 0.05 },
+    smg: { gain: 1.5, crack: 0.018, crackVol: 0.17, crackHz: 3000, body: 0.06, bodyVol: 0.22, bodyHz: 1900, thump: 0.045, thumpHz: 130, thumpVol: 0.12 },
+    ak47: { crack: 0.03, crackVol: 0.26, crackHz: 2200, body: 0.12, bodyVol: 0.36, bodyHz: 1200, thump: 0.09, thumpHz: 90, thumpVol: 0.24, echo: 0.22, echoVol: 0.06 },
+    minigun: { gain: 1.8, crack: 0.014, crackVol: 0.15, crackHz: 2400, body: 0.05, bodyVol: 0.22, bodyHz: 1300, thump: 0.04, thumpHz: 95, thumpVol: 0.14, layers: 1 },
+    sniper: { crack: 0.04, crackVol: 0.4, crackHz: 3200, body: 0.16, bodyVol: 0.42, bodyHz: 1400, thump: 0.12, thumpHz: 80, thumpVol: 0.3, echo: 0.6, echoVol: 0.12, layers: 1 },
+    shotgun: { crack: 0.035, crackVol: 0.3, crackHz: 1800, body: 0.22, bodyVol: 0.5, bodyHz: 900, thump: 0.16, thumpHz: 70, thumpVol: 0.36, echo: 0.4, echoVol: 0.1, layers: 1 },
   };
 
-  audio.play = (name) => {
+  // A dog bark: a rough voice whose pitch jumps up and falls, shaped by two mouth resonances, with breath noise.
+  function bark(delay = 0, pitch = 1) {
+    const t = ctx.currentTime + delay, dur = 0.16;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    const f1 = ctx.createBiquadFilter(), f2 = ctx.createBiquadFilter(), mix = ctx.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(260 * pitch, t);
+    o.frequency.exponentialRampToValueAtTime(560 * pitch, t + 0.03);
+    o.frequency.exponentialRampToValueAtTime(230 * pitch, t + dur);
+    f1.type = 'bandpass'; f1.frequency.value = 700 * pitch; f1.Q.value = 3;
+    f2.type = 'bandpass'; f2.frequency.value = 1700 * pitch; f2.Q.value = 4;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.5, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.25, t + 0.06);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(f1).connect(mix);
+    o.connect(f2).connect(mix);
+    mix.gain.value = 0.9;
+    mix.connect(g).connect(master);
+    o.start(t);
+    o.stop(t + dur + 0.02);
+    noise(0.1, 0.12, 1800 * pitch, 1.5, delay, 'bandpass', 0.7, 0.008);
+  }
+
+  // A heavy blast: a crack, a long rumbling body and a deep drop.
+  function blast(vol = 1, delay = 0) {
+    noise(0.05, 0.35 * vol, 2500, 0.7, delay, 'highpass', 0.5, 0.001);
+    noise(0.7, 0.5 * vol, 1100, 0.6, delay, 'lowpass', 0.12, 0.004);
+    tone('sine', 95, 35, 0.5, 0.35 * vol, delay);
+  }
+
+  const SOUNDS = {
+    shot: (size) => gunshot(GUN.rifle, size),
+    shot_rifle: (size) => gunshot(GUN.rifle, size),
+    shot_smg: (size) => gunshot(GUN.smg, size),
+    shot_ak47: (size) => gunshot(GUN.ak47, size),
+    shot_minigun: (size) => gunshot(GUN.minigun, size),
+    shot_sniper: (size) => gunshot(GUN.sniper, size),
+    shot_shotgun: (size) => gunshot(GUN.shotgun, size),
+    // Bazooka: "fuup", a whoosh of the rocket leaving the tube (the blast is rocketBoom).
+    shot_bazooka: () => { whoosh(0.35, 0.3); noise(0.06, 0.15, 1200, 0.8, 0, 'lowpass', 0.3); tone('sine', 110, 60, 0.14, 0.12); },
+    // A bullet hitting something: a dull, quiet thud (no beep).
+    hit: () => noise(0.05, 0.2, 700, 0.8, 0, 'lowpass', 0.4),
+    cannon: () => { blast(0.8); tone('sine', 70, 40, 0.3, 0.25); },
+    // Soft, low "tuumm": a deep drop with a muffled rumble.
+    rocketBoom: () => { tone('sine', 85, 38, 0.55, 0.22); noise(0.45, 0.16, 420, 0.8); },
+    explode: () => blast(1),
+    recruit: () => { tone('triangle', 660, 990, 0.09, 0.1); tone('triangle', 990, 1320, 0.09, 0.08, 0.07); },
+    gateGood: () => [523, 659, 784, 1046].forEach((f, i) => tone('triangle', f, f, 0.09, 0.08, i * 0.06)),
+    gateBad: () => { tone('sawtooth', 300, 90, 0.3, 0.1); noise(0.2, 0.15, 700); },
+    // A soldier falls: a soft body thud.
+    soldierDown: () => { noise(0.1, 0.3, 500, 0.8, 0, 'lowpass', 0.4); tone('sine', 140, 70, 0.08, 0.18); },
+    // A zombie goes down: a wet splat.
+    zombieDown: () => { noise(0.1, 0.3, 1400, 2, 0, 'bandpass', 0.4, 0.004); tone('sine', 160, 70, 0.08, 0.14); },
+    weapon: () => { noise(0.04, 0.15, 3000, 1, 0, 'highpass', 0.8); noise(0.05, 0.12, 2200, 1, 0.09, 'highpass', 0.8); tone('triangle', 440, 880, 0.12, 0.08, 0.05); },
+    bossRoar: () => { tone('sawtooth', 110, 55, 0.9, 0.2); noise(0.8, 0.2, 500, 2); },
+    win: () => [523, 659, 784, 1046, 1318].forEach((f, i) => tone('triangle', f, f, 0.18, 0.12, i * 0.12)),
+    lose: () => [392, 330, 262, 196].forEach((f, i) => tone('triangle', f, f * 0.97, 0.25, 0.12, i * 0.18)),
+    click: () => noise(0.03, 0.35, 2500, 1, 0, 'bandpass', 0.8, 0.001),
+    // Zombie dog: two angry barks ("au, au").
+    bark: () => { bark(0, 1); bark(0.24, 0.92); },
+    // Stepping on a radioactive puddle: a sizzling hiss.
+    sizzle: () => { noise(0.35, 0.2, 5000, 0.6); tone('sine', 900, 1400, 0.2, 0.04); },
+  };
+
+  // `size` (0 to 1) is how big the squad is, for the shots (fuller with more soldiers).
+  audio.play = (name, size = 0) => {
     if (!audio.enabled || !ctx || ctx.state !== 'running') return;
     if (!allow(name, ctx.currentTime)) return;
-    try { SOUNDS[name]?.(); } catch { /* ignore */ }
+    try { SOUNDS[name]?.(size); } catch { /* ignore */ }
   };
 
   return audio;
