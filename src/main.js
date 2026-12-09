@@ -14,6 +14,7 @@ import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin,
 import { sendScore, loadBoard } from './ranking.js';
 import { weekKey } from './week.js';
 import { needsUpdate, applyUpdate } from './update.js';
+import { prankFor, PRANK } from './prank.js';
 import { createAudio, shotSound } from './audio.js';
 import { createHaptics, createWakeLock } from './device.js';
 import { registerServiceWorker, setupInstall } from './pwa.js';
@@ -411,7 +412,11 @@ function frame(now) {
       ui.countdown(label || null);
       if (label) audio.play(label === 'VAI!' ? 'weapon' : 'click');
     }
-    if (countdown <= 0) ui.countdown(null);
+    if (countdown <= 0) {
+      ui.countdown(null);
+      const joke = testRun() ? null : prankFor(userName(), game.level.number);
+      if (joke) ui.prank(joke, PRANK.seconds);
+    }
     updateHud();
   } else if (state === 'playing' && game && announce !== null) {
     announce = Math.max(0, announce - frameDt);

@@ -272,6 +272,17 @@ export function createUi(doc) {
     },
     announceReady(ready) { $('hud-new').classList.toggle('ready', ready); },
     hideAnnounce() { $('hud-new').hidden = true; },
+    // A banner that shows `text` for `seconds` and goes away on its own (the game keeps running).
+    prank(text, seconds) {
+      const el = $('hud-prank');
+      el.textContent = text;
+      el.hidden = false;
+      el.style.animation = 'none';
+      void el.offsetWidth;
+      el.style.animation = '';
+      clearTimeout(this.prankTimer);
+      this.prankTimer = setTimeout(() => { el.hidden = true; }, seconds * 1000);
+    },
     countdown(text) {
       const el = $('hud-countdown');
       if (!text) { el.hidden = true; return; }

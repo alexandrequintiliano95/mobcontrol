@@ -246,3 +246,10 @@ button.big { max-width: calc(100% - 16px); font-size: clamp(17px, 5.5vw, 22px); 
 /* Item buttons: a column in the middle of the right edge, sized to the screen width. */
 #hud-items { top: 50%; bottom: auto; transform: translateY(-50%); gap: clamp(8px, 2.2vw, 12px); }
 .item-btn { width: clamp(52px, 15vw, 64px); height: clamp(52px, 15vw, 64px); font-size: clamp(10px, 2.8vw, 12px); }
+
+/* The owner's joke banner (src/prank.js): like the new-weapon one, it pops and goes away on its own. */
+#hud-prank { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); width: min(90%, 360px); padding: 16px 12px; text-align: center;
+  border: 3px solid #1b1d2a; border-radius: 18px; box-shadow: 0 6px 0 #1b1d2a, 0 0 32px rgba(255, 210, 63, 0.75);
+  background: linear-gradient(115deg, #ffe066 0%, #ffd23f 40%, #fff6c2 50%, #ffd23f 60%, #f2b705 100%);
+  color: #fff; font-size: clamp(30px, 10vw, 44px); font-weight: 900; -webkit-text-stroke: 2px #1b1d2a; text-shadow: 0 4px 0 #1b1d2a;
+  animation: new-in 0.5s ease-out forwards; }
