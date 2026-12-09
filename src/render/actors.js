@@ -34,12 +34,10 @@ function instanced(geometry, material, count) {
   return m;
 }
 
-// At night (the Noite modifier) zombies glow in loud neon colors and ignore the dim light, so they stay easy to see.
-const NEON = [new Color(2, 1.9, 0.25), new Color(2.2, 1.1, 0.15), new Color(1.3, 2.2, 0.25)];
 
-export function createActors(scene, skin = 'blue', night = false) {
+export function createActors(scene, skin = 'blue') {
   const lambert = new MeshLambertMaterial({ vertexColors: true });
-  const zombieMat = night ? new MeshBasicMaterial({ vertexColors: true }) : lambert;
+  const zombieMat = lambert;
   const look = SKINS[skin] ?? SKINS.blue;
   const soldierBodies = instanced(soldierGeometry({ legs: false, look }), lambert, CAP.soldiers);
   const soldierLegs = instanced(legGeometry(look.pants), lambert, CAP.soldiers * 2);
@@ -190,7 +188,7 @@ export function createActors(scene, skin = 'blue', night = false) {
       }
       const speed = zb.active ? (zb.kind === 'runner' ? 1.4 : 0.8) : 0.15;
       putFigure(zombieBodies, zombieLegs, z, zb.x, zb.z, look.scale, time * 7 + zb.id * 1.7, speed, Math.PI, 0.38);
-      zombieBodies.setColorAt(z, zb.kind === 'bomber' && Math.sin(time * 14 + zb.id) > 0 ? GLOW : night ? NEON[zb.id % NEON.length] : look.color);
+      zombieBodies.setColorAt(z, zb.kind === 'bomber' && Math.sin(time * 14 + zb.id) > 0 ? GLOW : look.color);
       if (zb.shield > 0) {
         d.position.set(zb.x, 0.62 * look.scale, -zb.z + 0.38);
         d.rotation.set(0, 0, 0);
@@ -323,7 +321,6 @@ export function createActors(scene, skin = 'blue', night = false) {
     sync,
     dispose() {
       for (const m of all) { scene.remove(m); m.geometry.dispose(); m.dispose(); }
-      if (night) zombieMat.dispose();
     },
   };
 }
