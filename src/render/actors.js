@@ -3,7 +3,7 @@ import {
   InstancedMesh, MeshLambertMaterial, MeshBasicMaterial, MeshStandardMaterial, BoxGeometry, CircleGeometry, PlaneGeometry,
   OctahedronGeometry, Object3D, Color, Matrix4, DynamicDrawUsage, PMREMGenerator, CanvasTexture, EquirectangularReflectionMapping, SRGBColorSpace,
 } from 'three';
-import { soldierGeometry, legGeometry, zombieGeometry, zombieLegGeometry, rocketGeometry, dogGeometry, goldArmorGeometry, goldLegGeometry, buoyGeometry, fishGeometry } from './geometry.js';
+import { soldierGeometry, legGeometry, zombieGeometry, zombieLegGeometry, rocketGeometry, dogGeometry, goldArmorGeometry, goldLegGeometry, buoyGeometry, fishGeometry, sharkGeometry } from './geometry.js';
 import { WEAPONS, PLATOON, ZOMBIES, SKINS } from '../config.js';
 import { platoonCount } from '../formation.js';
 import { AdditiveBlending, SphereGeometry } from 'three';
@@ -22,6 +22,8 @@ const ZOMBIE_LOOK = {
   dog: { scale: 2.2, color: new Color(1, 1, 1) },
 };
 const WHITE = new Color(1, 1, 1);
+// A matrix that draws an instance at zero size (a slot that has nothing to show this frame).
+const HIDDEN = new Matrix4().makeScale(0, 0, 0);
 const GLOW = new Color(1.9, 1.7, 0.6);
 // Platoons (one big figure for 10 soldiers) get a darker, greener uniform.
 const PLATOON_TINT = new Color(0.8, 1.05, 0.75);
@@ -83,6 +85,10 @@ export function createActors(scene, skin = 'blue', renderer = null) {
   const buoys = instanced(buoyGeometry(), lambert, CAP.soldiers);
   // River stage: zombies are drawn as zombie fish.
   const fish = instanced(fishGeometry(), lambert, CAP.zombies);
+  // ...and the big ones (brute, fatty) as zombie sharks.
+  const sharks = instanced(sharkGeometry(), lambert, 64);
+  const SHARK = new Set(['brute', 'fatty']);
+  let sn2 = 0;
   const zombieBodies = instanced(zombieGeometry({ legs: false }), zombieMat, CAP.zombies);
   const zombieLegs = instanced(zombieLegGeometry(), zombieMat, CAP.zombies * 2);
   const dogs = instanced(dogGeometry(), lambert, 8);
@@ -118,8 +124,8 @@ export function createActors(scene, skin = 'blue', renderer = null) {
   zombieBodies.setColorAt(0, WHITE);
   const all = [dogs, dogHalo, dogAura, puddles, soldierBodies, soldierLegs, zombieBodies, zombieLegs, shields, bullets, trails, trailHeads, rockets, smoke, shells, flashes, shadows, barBack, barFill];
   if (gold) all.push(goldGlow, sparkles);
-  all.push(buoys, fish);
-  scene.add(buoys, fish);
+  all.push(buoys, fish, sharks);
+  scene.add(buoys, fish, sharks);
   for (const m of all) scene.add(m);
 
   const d = new Object3D();
@@ -156,6 +162,7 @@ export function createActors(scene, skin = 'blue', renderer = null) {
 
   function sync(game, time, camera) {
     const river = !!game.level.bonus;
+    sn2 = 0;
     const minZ = game.squad.z - 12, maxZ = game.squad.z + 80;
     const running = game.phase === 'run' ? 1 : 0.5;
     let s = 0, sh = 0, f = 0;
@@ -252,9 +259,19 @@ export function createActors(scene, skin = 'blue', renderer = null) {
         d.position.set(zb.x + sway * 0.05 * look.scale, Math.sin(time * 3 + zb.id) * 0.04, -zb.z);
         // Turned a little to one side (each fish its own way) so its profile, fins and tail show from the camera.
         d.rotation.set(0, (zb.id % 2 ? 0.55 : -0.55) + sway * 0.3, 0);
-        d.scale.set(look.scale, look.scale, look.scale);
-        d.updateMatrix();
-        fish.setMatrixAt(z, d.matrix);
+        if (SHARK.has(zb.kind) && sn2 < 64) {
+          // Sharks are bigger and keep their natural grey (only the bomber flash would tint them).
+          const s2 = look.scale * 0.85;
+          d.scale.set(s2, s2, s2);
+          d.updateMatrix();
+          sharks.setMatrixAt(sn2, d.matrix);
+          sharks.setColorAt(sn2++, WHITE);
+          fish.setMatrixAt(z, HIDDEN);
+        } else {
+          d.scale.set(look.scale, look.scale, look.scale);
+          d.updateMatrix();
+          fish.setMatrixAt(z, d.matrix);
+        }
         fish.setColorAt(z, tint);
       } else {
         putFigure(zombieBodies, zombieLegs, z, zb.x, zb.z, look.scale, time * 7 + zb.id * 1.7, speed, Math.PI, 0.38);
@@ -302,6 +319,7 @@ export function createActors(scene, skin = 'blue', renderer = null) {
     zombieLegs.count = river ? 0 : z * 2;
     zombieBodies.count = river ? 0 : z;
     fish.count = river ? z : 0;
+    sharks.count = river ? sn2 : 0;
     shields.count = sz;
     barBack.count = barFill.count = b;
 

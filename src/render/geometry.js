@@ -379,3 +379,24 @@ export function fishGeometry() {
   ];
   return mergeColored(parts);
 }
+
+// River stage: the big zombies (brute, fatty) show up as zombie sharks: grey back, white belly, a tall dorsal fin, a
+// crescent tail, small red eyes and a jaw full of teeth. Faces -z like the fish.
+export function sharkGeometry() {
+  const parts = [
+    { geometry: new SphereGeometry(0.34, 14, 8).scale(0.62, 0.62, 1.9), color: 0x6b7c89, matrix: new Matrix4().makeTranslation(0, 0.2, 0) },
+    part(new SphereGeometry(0.26, 12, 6).scale(0.75, 0.42, 1.75), 0xe8ecef, 0, 0.08, -0.02),                 // white belly
+    part(new ConeGeometry(0.24, 0.6, 4).scale(0.14, 1, 1.4), 0x56656f, 0, 0.62, 0.05, -0.38),                 // dorsal fin
+    part(new ConeGeometry(0.3, 0.5, 4).scale(0.1, 1, 1), 0x56656f, 0, 0.42, 0.78, -Math.PI / 2 - 0.6, 0, 0), // tail, upper lobe
+    part(new ConeGeometry(0.22, 0.38, 4).scale(0.1, 1, 1), 0x56656f, 0, 0.02, 0.74, -Math.PI / 2 + 0.6, 0, 0), // lower lobe
+    part(new ConeGeometry(0.12, 0.42, 4).scale(1.6, 1, 0.15), 0x56656f, -0.28, 0.06, -0.12, 0.3, 0, -1.25),   // pectoral fins
+    part(new ConeGeometry(0.12, 0.42, 4).scale(1.6, 1, 0.15), 0x56656f, 0.28, 0.06, -0.12, 0.3, 0, 1.25),
+    part(ball(0.045, 6, 4), 0xff3b30, -0.15, 0.3, -0.48),                                                   // red eyes
+    part(ball(0.045, 6, 4), 0xff3b30, 0.15, 0.3, -0.48),
+    part(box(0.26, 0.09, 0.14), 0x2a0f0f, 0, 0.1, -0.56),                                                  // open jaw
+    ...[-0.09, -0.03, 0.03, 0.09].map((x) => part(new ConeGeometry(0.022, 0.07, 3), 0xffffff, x, 0.15, -0.62, Math.PI)), // teeth
+    ...[-0.06, 0.06].map((x) => part(new ConeGeometry(0.02, 0.06, 3), 0xffffff, x, 0.05, -0.62)),
+    part(box(0.03, 0.1, 0.03), 0x9a3030, -0.2, 0.24, 0.1), part(box(0.03, 0.1, 0.03), 0x9a3030, -0.2, 0.24, 0.16), // scars
+  ];
+  return mergeColored(parts);
+}
