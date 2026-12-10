@@ -35,6 +35,7 @@ export const UPDATES = Object.freeze([
     'Zumbi morrendo não faz mais barulho.',
     'A carta Fogo agora se chama Dano extra.',
     'O desafio de vencer operações com 3 estrelas paga bem mais (10.000 na série 5).',
+    'O jogo agora se chama só Peteco.',
     'No rio, os zumbis viraram peixes zumbis, e os grandes (brutamontes e gordão) viraram tubarões.',
     'Sniper com som de tiro gravado, um disparo de cada vez e mais espaçado.',
     'Operações que tinham saído pesadas demais (como a 149) ficaram no nível das vizinhas.',

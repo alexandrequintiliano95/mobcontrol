@@ -31,7 +31,7 @@ export function installGuide(ua, canPrompt) {
         ...(safari ? [] : ['Abra este jogo no Safari (no iPhone, só o Safari instala apps da web).']),
         'Toque no botão Compartilhar (o quadrado com a setinha para cima, embaixo da tela).',
         'Role a lista e toque em "Adicionar à Tela de Início".',
-        'Toque em "Adicionar". O ícone do Batalhão Peteco aparece na tela inicial.',
+        'Toque em "Adicionar". O ícone do Peteco aparece na tela inicial.',
       ],
     };
   }
@@ -39,15 +39,15 @@ export function installGuide(ua, canPrompt) {
     return {
       kind: 'android', button: canPrompt,
       steps: canPrompt
-        ? ['Toque em INSTALAR aqui embaixo e confirme.', 'O ícone do Batalhão Peteco aparece na tela inicial, como um app.']
-        : ['Abra o menu do navegador (os três pontinhos no canto).', 'Toque em "Instalar app" ou "Adicionar à tela inicial".', 'Confirme. O ícone do Batalhão Peteco aparece na tela inicial.'],
+        ? ['Toque em INSTALAR aqui embaixo e confirme.', 'O ícone do Peteco aparece na tela inicial, como um app.']
+        : ['Abra o menu do navegador (os três pontinhos no canto).', 'Toque em "Instalar app" ou "Adicionar à tela inicial".', 'Confirme. O ícone do Peteco aparece na tela inicial.'],
     };
   }
   return {
     kind: 'desktop', button: canPrompt,
     steps: canPrompt
       ? ['Clique em INSTALAR aqui embaixo e confirme.']
-      : ['Clique no ícone de instalar na barra de endereço (um monitor com uma setinha), ou no menu do navegador em "Instalar Batalhão Peteco".'],
+      : ['Clique no ícone de instalar na barra de endereço (um monitor com uma setinha), ou no menu do navegador em "Instalar Peteco".'],
   };
 }
 

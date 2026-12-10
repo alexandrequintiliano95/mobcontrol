@@ -1,6 +1,6 @@
-# Batalhão Peteco
+# Peteco
 
-O jogo se chamava "Esquadrão Z" até 2026-12-09, quando o dono trocou o nome. As chaves internas (`esquadrao-z/...` no localStorage, nome do cache do service worker) continuam com o nome antigo de propósito: trocá-las apagaria o progresso de todos.
+O jogo se chamava "Esquadrão Z" até 2026-12-09, depois "Batalhão Peteco", e desde 2026-12-10 só "Peteco" (pedidos do dono). "Batalhão" continua nos textos que falam do esquadrão ("BATALHÃO PERDIDO", "O BATALHÃO RECEBEU REFORÇOS!"). As chaves internas (`esquadrao-z/...` no localStorage, nome do cache do service worker) continuam com o nome antigo de propósito: trocá-las apagaria o progresso de todos.
 
 Jogo PWA para celular (pt-BR): um esquadrão corre sozinho por uma estrada atirando; o jogador arrasta para os lados. Barris com número dão soldados ou armas, portões somam ou subtraem soldados, hordas de zumbis vêm na direção do esquadrão e um chefão espera no fim de cada "Operação N". O jogo foi inspirado no minijogo de corrida do Last War, mas o nome, a arte e as fases são próprios.
 

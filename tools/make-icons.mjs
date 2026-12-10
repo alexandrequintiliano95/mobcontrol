@@ -40,7 +40,7 @@ function draw(size, { maskable }) {
       const ringMix = clamp01(0.5 - Math.min(ring, ticks) / aa);
       col = col.map((c, i) => c + (RING[i] - c) * ringMix * 0.9);
 
-      // An "X" in the middle of the crosshair (the owner's choice for Batalhão Peteco).
+      // An "X" in the middle of the crosshair (the owner's choice for Peteco).
       const w = 0.12;
       const zd = Math.min(
         segDist(cu, cv, -0.4, -0.4, 0.4, 0.4),

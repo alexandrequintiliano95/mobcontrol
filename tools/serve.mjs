@@ -40,7 +40,7 @@ export function startServer(port = 5173, host = '127.0.0.1') {
     }
   });
   server.listen(port, host, () => {
-    console.log(`Batalhão Peteco em http://localhost:${port}/`);
+    console.log(`Peteco em http://localhost:${port}/`);
     if (host === '0.0.0.0') {
       for (const list of Object.values(networkInterfaces())) for (const n of list ?? []) {
         if (n.family === 'IPv4' && !n.internal) console.log(`Na rede: http://${n.address}:${port}/`);

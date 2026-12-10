@@ -236,9 +236,9 @@ button.big { max-width: calc(100% - 16px); font-size: clamp(17px, 5.5vw, 22px); 
 /* Lists end with room to spare: on phones whose bottom bar covers the page, the last item can still scroll into view. */
 #shop-list, #rank-list, #help-list { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
 #screen-shop, #screen-rank, #screen-help { padding-bottom: 0; }
-/* Game name on two lines: BATALHÃO, then PETECO bigger in yellow. */
+/* Game name: PETECO, big and yellow. */
 #screen-menu h1 { white-space: normal; text-align: center; line-height: 1.05; }
-#screen-menu h1 span { font-size: 1.25em; }
+#screen-menu h1 span { font-size: 1.6em; }
 
 /* The game fits the part of the screen that is really visible (main.js measures it into --app-h), so a phone's own
    bottom bar never hides buttons. */
@@ -323,3 +323,14 @@ button.ghost.small { min-width: 0; min-height: 36px; font-size: 13px; padding: 0
 .sound-groups[hidden] { display: none; }
 button.toggle.small-toggle { min-width: 0; min-height: 38px; padding: 0 8px; font-size: 11px; }
 button.toggle.small-toggle.off { opacity: 0.55; text-decoration: line-through; }
+/* The menu has many buttons: tighter spacing and smaller secondary buttons so it fits short phones, and it scrolls
+   (from the top, never cutting the title) if it still does not. */
+#screen-menu { gap: 9px; justify-content: safe center; overflow-y: auto; }
+#screen-menu button.ghost { min-height: 40px; }
+#screen-menu .tip { margin-top: 0; font-size: 13px; }
+@media (max-height: 720px) {
+  #screen-menu { gap: 7px; }
+  #screen-menu button.ghost { min-height: 36px; font-size: 14px; }
+  #screen-menu button.big { min-height: 52px; }
+  #screen-menu .tip { display: none; }
+}
