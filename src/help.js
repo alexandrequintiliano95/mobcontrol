@@ -2,7 +2,7 @@
 import {
   WEAPONS, WEAPON_ORDER, ZOMBIES, CARDS, CARD_FROM_LEVEL, MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, ITEMS, UPGRADES,
   DOG, TANK, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL, BOSS_MINIONS, KILL_REWARD, PLATOON, BOSS_KINDS, COINS, DAILY_MISSIONS, LONG_MISSIONS,
-  TRAINING, RANKS, STREAK, BONUS, SPITTER_FROM, BAT_FROM,
+  TRAINING, RANKS, STREAK, BONUS, SPITTER_FROM, BAT_FROM, NEW_BOSSES_FROM, BOSS_SPECIALS,
 } from './config.js';
 
 const WEAPON_TEXT = {
@@ -30,6 +30,9 @@ const BOSS_TEXT = {
   brute: ['Brutamontes', 'O clássico: vai até o esquadrão e soca sem parar.'],
   summoner: ['Invocador', 'Chama zumbis que saem na frente dele e correm direto para os soldados.'],
   charger: ['Corredor', 'Chega bem mais rápido.'],
+  jumper: ['Saltador', `Da Operação ${NEW_BOSSES_FROM} em diante. A cada ${BOSS_SPECIALS.jumper.every} segundos pula em cima do esquadrão, e a queda derruba os soldados em volta. Recue quando ele pular.`],
+  armored: ['Blindado', `Da Operação ${NEW_BOSSES_FROM} em diante. Enquanto anda, a armadura segura ${Math.round((1 - BOSS_SPECIALS.armored.armor) * 100)}% do dano; quando para para socar, toma dano cheio.`],
+  splitter: ['Divisor', `Da Operação ${NEW_BOSSES_FROM} em diante. Quando chega à metade da vida, solta dois brutamontes que correm para os soldados.`],
 };
 const ITEM_NOTE = (it) => `${it.tip}. Custa ${it.cost} moedas; até ${it.perRun} por fase.`;
 
@@ -53,7 +56,7 @@ export function helpSections() {
     { id: 'zombies', title: 'Zumbis', entries: Object.keys(ZOMBIES).map((id) => ({ name: ZOMBIE_TEXT[id][0], text: ZOMBIE_TEXT[id][1] })) },
     { id: 'boss', title: 'Chefão', entries: [
       { name: 'No fim da estrada', text: 'O chefão vem até o esquadrão e soca. Arraste para cima e para baixo para recuar e ganhar tempo atirando. A barra de vida mostra qual chefão é, o que ele faz e se solta cachorros.' },
-      ...BOSS_KINDS.map((id) => ({ name: BOSS_TEXT[id][0], text: BOSS_TEXT[id][1] })),
+      ...Object.keys(BOSS_TEXT).map((id) => ({ name: BOSS_TEXT[id][0], text: BOSS_TEXT[id][1] })),
       { name: 'Chefão com cachorros', text: `A partir da Operação ${DOG.bossFrom}, alguns chefões soltam até ${DOG.bossMax} cachorros zumbi durante a luta, um a cada ${DOG.bossEvery} segundos. Eles correm direto para os soldados e sempre mordem pelo menos uma vez (cada mordida leva ${BOSS_MINIONS.dogBite}); depois ficam mordendo até você matar.` },
     ] },
     { id: 'cards', title: `Cartas (a partir da Operação ${CARD_FROM_LEVEL})`, entries: [

@@ -69,6 +69,8 @@ const FEEDBACK = {
   card: ['weapon', 'medium'],
   dogIn: ['bark', 'medium'],
   bossDog: ['bark', 'heavy'],
+  bossJump: ['explode', 'heavy'],
+  bossSplit: ['bossRoar', 'heavy'],
   ammo: ['weapon', 'medium'],
   dogBite: ['bark', 'medium'],
   puddleBurn: ['sizzle', 'medium'],
@@ -404,6 +406,7 @@ function afterSteps(events) {
     if (e.type === 'dogIn') ui.toast('CACHORRO ZUMBI!', 'bad');
     if (e.type === 'ammo') ui.toast('MUNIÇÃO EXTRA! +50% DE TIROS', 'good');
     if (e.type === 'bossDog') ui.toast('O CHEFÃO SOLTOU UM CACHORRO!', 'bad');
+    if (e.type === 'bossSplit') ui.toast('O DIVISOR SOLTOU DOIS BRUTAMONTES!', 'bad');
     if (e.type === 'card') ui.toast(`${CARDS[e.card].label.toUpperCase()}!`, 'good');
     if (e.type === 'medkit') ui.toast(`+${e.count} SOLDADOS`, 'good');
     if (e.type === 'speed') ui.toast('VELOCIDADE!', 'info');

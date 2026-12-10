@@ -2,7 +2,7 @@
 import { Group, Mesh, MeshLambertMaterial, MeshBasicMaterial, PlaneGeometry, BoxGeometry, SphereGeometry, DoubleSide, AdditiveBlending, CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three';
 import { ROAD_HALF, BARREL_RADIUS, CARDS, MODIFIERS, WEAPONS } from '../config.js';
 import { barrelGeometry, soldierGeometry, weaponGeometry, gateFrameGeometry, bossGeometry, bossArmGeometry, raftGeometry } from './geometry.js';
-import { BOSS } from '../config.js';
+import { BOSS, BOSS_SPECIALS } from '../config.js';
 import { createLabel } from './labels.js';
 
 const RED = 0xe5484d, BLUE = 0x3b82f6, GRAY = 0x9aa0a6;
@@ -129,7 +129,9 @@ export function createProps(scene, game) {
     return { ref: c, group, panels, fade: 1 };
   });
 
-  const BOSS_LOOK = { brute: [1, 1, 1, 4], summoner: [0.8, 0.65, 1.4, 4.4], charger: [1.5, 0.6, 0.5, 3.4] };
+  // Tint (r, g, b) and size of each boss. Blindado is steel grey, Saltador a lighter green, Divisor purple.
+  const BOSS_LOOK = { brute: [1, 1, 1, 4], summoner: [0.8, 0.65, 1.4, 4.4], charger: [1.5, 0.6, 0.5, 3.4],
+    jumper: [0.75, 1.35, 0.55, 3.7], armored: [0.62, 0.68, 0.8, 4.6], splitter: [1.35, 0.55, 1.25, 4.2] };
   const look = BOSS_LOOK[game.boss.kind] ?? BOSS_LOOK.brute;
   const bossMaterial = new MeshLambertMaterial({ vertexColors: true });
   bossMaterial.color.setRGB(look[0], look[1], look[2]);
@@ -231,7 +233,15 @@ export function createProps(scene, game) {
       const glow = 0.5 + 0.5 * Math.sin(time * 6);
       haloMat.opacity = 0.35 + 0.45 * glow;
       for (const h of halos) h.scale.setScalar(0.85 + 0.35 * glow);
-      if (bo.engaged) {
+      if (bo.jump) {
+        // Saltador in the air: a high arc, arms up, tucked forward.
+        const k = Math.min(1, bo.jump.t / BOSS_SPECIALS.jumper.time);
+        arms[0].rotation.set(-2.6, 0, 0.3);
+        arms[1].rotation.set(-2.6, 0, -0.3);
+        bossBody.rotation.x = -0.3;
+        boss.position.set(bo.x, Math.sin(k * Math.PI) * 4, -bo.z);
+        boss.rotation.z = 0;
+      } else if (bo.engaged) {
         // Punching: arms alternate, one blow per bite, body lunges forward on each hit.
         const t = (bo.biteTimer * BOSS.killRate) % 1;
         const hit = Math.sin(t * Math.PI);

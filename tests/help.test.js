@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { helpSections } from '../src/help.js';
-import { WEAPONS, ZOMBIES, CARDS, MODIFIERS, ITEMS, UPGRADES, BOSS_KINDS } from '../src/config.js';
+import { WEAPONS, ZOMBIES, CARDS, MODIFIERS, ITEMS, UPGRADES, BOSS_KINDS, ALL_BOSS_KINDS } from '../src/config.js';
 
 const text = () => JSON.stringify(helpSections());
 
@@ -21,7 +21,7 @@ test('every weapon, zombie, card, modifier, item, upgrade and boss is explained'
   for (const u of Object.values(UPGRADES)) assert.ok(all.includes(u.label), u.label);
   const zombies = helpSections().find((s) => s.id === 'zombies').entries;
   assert.equal(zombies.length, Object.keys(ZOMBIES).length);
-  assert.equal(helpSections().find((s) => s.id === 'boss').entries.length, BOSS_KINDS.length + 2);
+  assert.equal(helpSections().find((s) => s.id === 'boss').entries.length, ALL_BOSS_KINDS.length + 2);
 });
 
 test('the update history lists dates newest first, each with what changed', async () => {

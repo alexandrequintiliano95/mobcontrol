@@ -3,7 +3,7 @@ import {
   ROAD_HALF, SQUAD_SPEED, STEER_SPEED, SOLDIER_RADIUS, SOLDIER_FOLLOW, MAX_SOLDIERS,
   BULLET_SPEED, BULLET_RANGE, KILL_REWARD, BARREL_RADIUS, RECRUIT_SPEED, WEAPONS, bossDps, BOSS_GAP,
   GATE_PER_DAMAGE, GATE_MAX, GATE_FULL_SQUAD, TANK, ZOMBIES, ZOMBIE_ACTIVATE_DIST, ZOMBIE_HOMING, BOSS, BOSS_LATE, BOSS_HIGH,
-  CARDS, MODIFIERS, UPGRADE_TOUGHNESS, PLATOON, DOG, ITEMS, WEAPON_BARREL, BOSS_MINIONS,
+  CARDS, MODIFIERS, UPGRADE_TOUGHNESS, PLATOON, DOG, ITEMS, WEAPON_BARREL, BOSS_MINIONS, BOSS_SPECIALS,
 } from './config.js';
 import { formationOffsets, formationHalfWidth, formationRadius, platoonOf } from './formation.js';
 import { createRng } from './rng.js';
@@ -210,6 +210,41 @@ function moveBoss(game, dt) {
       dog.rush = true;
       game.zombies.push(dog);
       game.events.push({ type: 'bossDog', x: dog.x, z: dog.z, t: game.time });
+    }
+  }
+  // Divisor: at half its life it lets two brutes loose, once.
+  if (boss.kind === 'splitter' && !boss.split && boss.hp <= boss.maxHp * BOSS_SPECIALS.splitter.at) {
+    boss.split = true;
+    for (const side of [-1, 1]) {
+      const at = minionSpot(game, boss, side, 0);
+      const zb = makeZombie(game.nextId++, 'brute', at.x, at.z, boss.maxHp * BOSS_SPECIALS.splitter.share, true);
+      zb.rush = true;
+      game.zombies.push(zb);
+    }
+    game.events.push({ type: 'bossSplit', x: boss.x, z: boss.z });
+  }
+  // Saltador: leaps onto the squad every few seconds; the landing knocks soldiers down.
+  if (boss.kind === 'jumper') {
+    const J = BOSS_SPECIALS.jumper;
+    if (boss.jump) {
+      boss.jump.t += dt;
+      const k = Math.min(1, boss.jump.t / J.time);
+      boss.z = boss.jump.z0 + (boss.jump.z1 - boss.jump.z0) * k;
+      boss.x = boss.jump.x0 + (boss.jump.x1 - boss.jump.x0) * k;
+      if (k < 1) return;
+      boss.jump = null;
+      boss.engaged = true;
+      game.events.push({ type: 'bossJump', x: boss.x, z: boss.z });
+      if (!buffOn(game, 'shield')) killInArea(game, (s) => Math.hypot(s.x - boss.x, s.z - boss.z) < J.radius, 'boss', () => J.kills);
+      return;
+    }
+    // It walks in like the others (the free shooting time stays), and starts leaping once it has reached the squad.
+    if (boss.engaged) boss.jumpIn = (boss.jumpIn ?? J.every * 0.5) - dt;
+    if (boss.jumpIn <= 0 && game.soldiers.length) {
+      boss.jumpIn = J.every;
+      const s0 = game.soldiers[0];
+      boss.jump = { t: 0, z0: boss.z, x0: boss.x, z1: s0.z + 0.6, x1: s0.x };
+      return;
     }
   }
   if (touching) boss.engaged = true;
@@ -757,6 +792,8 @@ function explode(game, zb) {
 
 function damageBoss(game, boss, amount) {
   if (!boss.alive) return;
+  // Blindado: its armor takes most of the hit while it walks in.
+  if (boss.kind === 'armored' && !boss.engaged) amount *= BOSS_SPECIALS.armored.armor;
   boss.hp -= amount;
   if (boss.hp > 0) return;
   boss.alive = false;

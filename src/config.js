@@ -99,11 +99,25 @@ export const BOSS_MINIONS = deepFreeze({ speed: 6, turn: 4, ahead: 2.5, dogBite:
 // full fire (the number on it never goes down), so a big squad does not grab a weapon it did not aim at.
 export const WEAPON_BARREL = deepFreeze({ sizeAt: 35, holdSeconds: 1.5 });
 export const BOSS_KINDS = deepFreeze(['brute', 'summoner', 'charger']);
+// From NEW_BOSSES_FROM the three new bosses join the rotation (the owner asked for them in the high operations).
+export const NEW_BOSSES_FROM = 150;
+export const ALL_BOSS_KINDS = deepFreeze(['brute', 'jumper', 'summoner', 'armored', 'charger', 'splitter']);
+// Saltador: every `every` s it leaps onto the squad (`time` s in the air); the landing knocks down soldiers within
+// `radius` (up to `kills` per platoon); it starts leaping once it has reached the squad. Blindado: takes `armor` of the damage while it walks in; full damage once it
+// stops to punch. Divisor: at `at` of its life it lets two brutes loose, each with `share` of its full life.
+export const BOSS_SPECIALS = deepFreeze({
+  jumper: { every: 7, time: 0.6, radius: 2, kills: 1 },
+  armored: { armor: 0.9 },
+  splitter: { at: 0.5, share: 0.03 },
+});
 // The boss's name and what it does, shown on its health bar (and the help screen).
 export const BOSS_NAMES = deepFreeze({
   brute: { label: 'Brutamontes', does: 'Soca sem parar' },
   summoner: { label: 'Invocador', does: 'Chama zumbis' },
   charger: { label: 'Corredor', does: 'Chega bem mais rápido' },
+  jumper: { label: 'Saltador', does: 'Pula em cima do esquadrão' },
+  armored: { label: 'Blindado', does: 'Só toma dano cheio quando para para socar' },
+  splitter: { label: 'Divisor', does: 'Na metade da vida, solta dois brutamontes' },
 });
 
 export const BOSS = deepFreeze({ radius: 1.6, speed: 2.4, killRate: 8, reach: 0.8, retreat: 10, advance: 4, stepSpeed: 9, chase: 2, minSeconds: 6, summonEvery: 2.5, summonCount: 3, chargerSpeed: 3.6, tankPunch: 0.6, punch: 1 });

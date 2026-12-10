@@ -1,7 +1,7 @@
 // Procedural level ("Operação N") generator. Deterministic per level number.
 import { createRng } from './rng.js';
 import { ROAD_HALF, WEAPONS, WEAPON_ORDER, ZOMBIES, MAX_SOLDIERS, BOSS_KINDS, TANK, SQUAD_SPEED, BOSS_GAP, BOSS, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL,
-  MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, CARDS, CARD_FROM_LEVEL, DOG, BONUS, SPITTER_FROM, BAT_FROM } from './config.js';
+  MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, CARDS, CARD_FROM_LEVEL, DOG, BONUS, SPITTER_FROM, BAT_FROM, NEW_BOSSES_FROM, ALL_BOSS_KINDS } from './config.js';
 
 // Difficulty knobs, grouped for tuning.
 export const DIFFICULTY = {
@@ -293,7 +293,8 @@ export function generateLevel(n, attempt = 0, { plain = false } = {}) {
   // Every operation ends with a blue (bonus) gate right before the boss.
   addGate(Math.min(spaced('gate', length - 16), length - 2), true);
 
-  level.boss.kind = BOSS_KINDS[Math.floor((n - 1) / 5) % BOSS_KINDS.length];
+  const kinds = n >= NEW_BOSSES_FROM ? ALL_BOSS_KINDS : BOSS_KINDS;
+  level.boss.kind = kinds[Math.floor((n - 1) / 5) % kinds.length];
   // Some bosses bring zombie dogs to the fight (own random stream, so nothing else on the road changes).
   const bossDogRng = createRng(n * 1931 + 3);
   if (n >= DOG.bossFrom && bossDogRng.chance(DOG.bossChance)) {
