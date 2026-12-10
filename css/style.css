@@ -286,12 +286,12 @@ button.ghost.small { min-width: 0; min-height: 36px; font-size: 13px; padding: 0
 
 /* Ranks (patentes): insignia and name on the menu, barracks and ranking. */
 .rank-badge { margin: 4px 0 0; font-size: 13px; font-weight: 900; letter-spacing: 1px; color: #ffd23f; display: flex; align-items: center; justify-content: center; gap: 6px; }
-.rank-badge .rank-emblem { width: 20px; height: 23px; }
+.rank-badge .rank-emblem { width: 32px; height: 22px; }
 /* Rank emblem: a small shield beside each name on the ranking. */
 .rank-person { flex: 1; display: flex; align-items: center; gap: 7px; min-width: 0; }
-.rank-emblem { flex: none; width: 26px; height: 30px; display: inline-block; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.45)); }
+.rank-emblem { flex: none; width: 36px; height: 25px; display: inline-block; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.45)); }
 .rank-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.promo-emblem { display: inline-block; width: 64px; height: 75px; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.5)); }
+.promo-emblem { display: inline-block; width: 110px; height: 77px; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.5)); }
 .rank-badge:empty { display: none; }
 .rank-badge-mini { display: block; font-size: 11px; font-weight: 800; color: #ffd23f; opacity: 0.85; }
 /* Golden uniform on the ranking: the name in a gold frame, in the gold of the new-weapon notice, with a sheen of light
@@ -304,7 +304,7 @@ button.ghost.small { min-width: 0; min-height: 36px; font-size: 13px; padding: 0
   animation: gold-glow 1.8s ease-in-out infinite;
 }
 .rank-who.gold .gold-text {
-  font-weight: 900; letter-spacing: 0; font-size: 0.8em;
+  font-weight: 900; letter-spacing: 0; font-size: 0.76em;
   background-image: linear-gradient(115deg, #f2b705 0%, #ffd23f 35%, #fff6c2 50%, #ffd23f 65%, #f2b705 100%);
   background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
   animation: gold-sheen 2.6s linear infinite;
