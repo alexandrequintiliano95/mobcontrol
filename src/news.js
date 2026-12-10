@@ -28,6 +28,9 @@ export const UPDATES = Object.freeze([
     'O nome de usuário do login pode ter espaço entre as palavras e até 20 caracteres.',
     'Quem usa o uniforme Dourado aparece no ranking com o nome numa moldura dourada brilhante.',
     'Emblema de patente no estilo do Exército ao lado de cada nome no ranking, no menu e no quartel: divisas para os praças e platinas com estrelas para os oficiais.',
+    'No ranking, os números do 4º lugar em diante ficaram verde claro; ouro, prata e bronze só para os três primeiros.',
+    'Correnteza da fase bônus no rio mais forte.',
+    'Sniper com som de tiro gravado, um disparo de cada vez e mais espaçado.',
   ]],
   ['09/12/2026', [
     'Sons novos: tiros com estalo, corpo e eco, mais cheios com esquadrão grande; latido de cachorro gravado de verdade; sem o bip a cada acerto.',
