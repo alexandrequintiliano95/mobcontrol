@@ -189,7 +189,7 @@ export const MISSION_TYPES = deepFreeze({
 // No boss: the end of the road is the finish. A current sways the squad sideways (up to `push` units each way, in a
 // smooth wave of `period` s); hordes are `hordeHp` as tough and red gates take `redGate` of their soldiers; a win pays `pay` times what
 // the operation pays. It is meant to be won most of the time (the autopilot with no upgrades wins about 13 in 14).
-export const BONUS = deepFreeze({ first: 15, every: 10, pay: 3, hordeHp: 0.4, redGate: 0.5, current: { push: 1.8, period: 8 } });
+export const BONUS = deepFreeze({ first: 15, every: 10, pay: 3, hordeHp: 0.4, redGate: 0.5, current: { push: 2.6, period: 8 } });
 
 // Prize for days in a row: the first open of each day gives that day's prize (coins grow with the operation, like the
 // missions; items are always whole). Missing a day starts over at day 1; after day 7 it starts over too.

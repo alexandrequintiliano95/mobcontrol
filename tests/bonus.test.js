@@ -56,7 +56,7 @@ test('the current stays small, so the squad can always reach both sides of the r
   const g = createGame(emptyLevel({ length: 1000, bonus: true, current: { ...BONUS.current } }));
   let most = 0;
   for (let i = 0; i < 20 * 60; i++) { run(g, 1 / 60, { targetX: -6 }); most = Math.max(most, Math.abs(g.drift)); }
-  assert.ok(most <= BONUS.current.push + 1e-9 && most < 2.5);
+  assert.ok(most <= BONUS.current.push + 1e-9 && most < 3);
   const right = createGame(emptyLevel({ length: 1000, bonus: true, current: { ...BONUS.current } }));
   const left = createGame(emptyLevel({ length: 1000, bonus: true, current: { ...BONUS.current } }));
   for (let t = 0; t < 16 * 60; t++) { run(right, 1 / 60, { targetX: 6 }); run(left, 1 / 60, { targetX: -6 }); }
