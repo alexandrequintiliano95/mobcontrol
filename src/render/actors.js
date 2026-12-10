@@ -3,7 +3,7 @@ import {
   InstancedMesh, MeshLambertMaterial, MeshBasicMaterial, MeshStandardMaterial, BoxGeometry, CircleGeometry, PlaneGeometry,
   OctahedronGeometry, RingGeometry, Object3D, Color, Matrix4, DynamicDrawUsage, PMREMGenerator, CanvasTexture, EquirectangularReflectionMapping, SRGBColorSpace,
 } from 'three';
-import { soldierGeometry, legGeometry, zombieGeometry, zombieLegGeometry, rocketGeometry, dogGeometry, goldArmorGeometry, goldLegGeometry, buoyGeometry, fishGeometry, sharkGeometry, batBodyGeometry, batWingGeometry } from './geometry.js';
+import { soldierGeometry, legGeometry, zombieGeometry, zombieLegGeometry, rocketGeometry, dogGeometry, goldArmorGeometry, goldLegGeometry, buoyGeometry, fishGeometry, sharkGeometry, batBodyGeometry, batWingGeometry, mineGeometry } from './geometry.js';
 import { WEAPONS, PLATOON, ZOMBIES, SKINS } from '../config.js';
 import { platoonCount } from '../formation.js';
 import { AdditiveBlending, SphereGeometry } from 'three';
@@ -96,6 +96,10 @@ export function createActors(scene, skin = 'blue', renderer = null) {
   const wingGeo = batWingGeometry();
   const wingsR = instanced(wingGeo, lambert, 64);
   const wingsL = instanced(wingGeo.clone().scale(-1, 1, 1), lambert, 64);
+  // Military base: landmines, with a red light that blinks.
+  const mines = instanced(mineGeometry(), lambert, 24);
+  const mineLights = instanced(new SphereGeometry(0.11, 8, 6), new MeshBasicMaterial({ color: 0xff2a2a }), 24);
+  const mineRings = instanced(new RingGeometry(0.75, 0.95, 28).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.55, blending: AdditiveBlending, depthWrite: false }), 24);
   const globs = instanced(new SphereGeometry(0.22, 8, 6), new MeshBasicMaterial({ color: 0xb6ff3b }), 32);
   const globMarks = instanced(new RingGeometry(0.55, 0.9, 24).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: 0x9dff2e, transparent: true, opacity: 0.6, blending: AdditiveBlending, depthWrite: false }), 32);
   const zombieBodies = instanced(zombieGeometry({ legs: false }), zombieMat, CAP.zombies);
@@ -133,8 +137,8 @@ export function createActors(scene, skin = 'blue', renderer = null) {
   zombieBodies.setColorAt(0, WHITE);
   const all = [dogs, dogHalo, dogAura, puddles, soldierBodies, soldierLegs, zombieBodies, zombieLegs, shields, bullets, trails, trailHeads, rockets, smoke, shells, flashes, shadows, barBack, barFill];
   if (gold) all.push(goldGlow, sparkles);
-  all.push(buoys, fish, sharks, bats, wingsR, wingsL, globs, globMarks);
-  scene.add(buoys, fish, sharks, bats, wingsR, wingsL, globs, globMarks);
+  all.push(buoys, fish, sharks, bats, wingsR, wingsL, globs, globMarks, mines, mineLights, mineRings);
+  scene.add(buoys, fish, sharks, bats, wingsR, wingsL, globs, globMarks, mines, mineLights, mineRings);
   for (const m of all) scene.add(m);
 
   const d = new Object3D();
@@ -338,8 +342,27 @@ export function createActors(scene, skin = 'blue', renderer = null) {
     d.scale.set(1, 1, 1);
     dogs.count = dogHalo.count = dogAura.count = dn;
     let pd = 0;
+    let mn = 0;
     for (const p of game.puddles ?? []) {
       if (!p.alive || p.z < minZ || p.z > maxZ || pd >= 80) continue;
+      if (p.mine) {
+        if (mn >= 24) continue;
+        d.position.set(p.x, 0, -p.z);
+        d.rotation.set(0, 0, 0);
+        d.scale.set(1.5, 1.5, 1.5);
+        d.updateMatrix();
+        mines.setMatrixAt(mn, d.matrix);
+        const blink = Math.sin(time * 8 + p.id) > 0 ? 1 : 0.4;
+        d.position.set(p.x, 0.27, -p.z);
+        d.scale.setScalar(blink);
+        d.updateMatrix();
+        mineLights.setMatrixAt(mn, d.matrix);
+        d.position.set(p.x, 0.03, -p.z);
+        d.scale.setScalar(0.8 + 0.25 * blink);
+        d.updateMatrix();
+        mineRings.setMatrixAt(mn++, d.matrix);
+        continue;
+      }
       const pulse = 1 + Math.sin(time * 6 + p.id) * 0.08;
       d.position.set(p.x, 0.03, -p.z);
       d.rotation.set(0, 0, 0);
@@ -348,6 +371,7 @@ export function createActors(scene, skin = 'blue', renderer = null) {
       puddles.setMatrixAt(pd++, d.matrix);
     }
     puddles.count = pd;
+    mines.count = mineLights.count = mineRings.count = mn;
     d.scale.set(1, 1, 1);
     zombieLegs.count = river ? 0 : z * 2;
     zombieBodies.count = river ? 0 : z;

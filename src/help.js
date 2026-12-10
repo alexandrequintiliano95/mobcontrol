@@ -2,7 +2,7 @@
 import {
   WEAPONS, WEAPON_ORDER, ZOMBIES, CARDS, CARD_FROM_LEVEL, MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, ITEMS, UPGRADES,
   DOG, TANK, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL, BOSS_MINIONS, KILL_REWARD, PLATOON, BOSS_KINDS, COINS, DAILY_MISSIONS, LONG_MISSIONS,
-  TRAINING, RANKS, STREAK, BONUS, SPITTER_FROM, BAT_FROM, NEW_BOSSES_FROM, BOSS_SPECIALS,
+  TRAINING, RANKS, STREAK, BONUS, SPITTER_FROM, BAT_FROM, NEW_BOSSES_FROM, BOSS_SPECIALS, THEMES, THEME_BLOCK,
 } from './config.js';
 
 const WEAPON_TEXT = {
@@ -64,6 +64,7 @@ export function helpSections() {
       ...Object.values(CARDS).map((c) => ({ name: c.label, text: c.rare ? `${c.tip}. Carta rara: só aparece com a melhoria Carta rara.` : c.tip })),
     ] },
     { id: 'modifiers', title: 'Regras da operação', entries: [
+      { name: 'Cenários', text: `A cada ${THEME_BLOCK} operações o cenário muda: deserto e cidade, depois ${['snow', 'forest', 'base'].map((t) => `${THEMES[t].label.toLowerCase()} (${THEMES[t].rule.toLowerCase()})`).join(', ')}, e o ciclo recomeça. A regra do cenário aparece no cartão antes do 3-2-1.` },
       { name: 'Modificadores', text: `A partir da Operação ${MODIFIER_FROM_LEVEL}, cada fase tem uma regra especial (duas a partir da ${MODIFIER_TWO_FROM}), mostrada antes do 3-2-1. Cada uma dá +${Math.round(COINS.modifierBonus * 100)}% de moedas se você vencer.` },
       ...Object.values(MODIFIERS).map((m) => ({ name: m.label, text: m.tip })),
     ] },

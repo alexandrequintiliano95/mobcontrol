@@ -9,7 +9,7 @@ import { loadSave, saveSave, normalizeSave, pickSave, saveData, MAX_LEVEL } from
 import { loadAuth, saveAuth, signUp, logIn, logOut, pushSave, pullSave } from './account.js';
 import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
-import { WEAPONS, CARDS } from './config.js';
+import { WEAPONS, CARDS, THEMES } from './config.js';
 import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins } from './progress.js';
 import { NEWS, newsPending, markNewsSeen } from './news.js';
 import { sendScore, loadBoard } from './ranking.js';
@@ -70,6 +70,7 @@ const FEEDBACK = {
   dogIn: ['bark', 'medium'],
   bossDog: ['bark', 'heavy'],
   bossJump: ['explode', 'heavy'],
+  mineBlast: ['explode', 'heavy'],
   bossSplit: ['bossRoar', 'heavy'],
   ammo: ['weapon', 'medium'],
   dogBite: ['bark', 'medium'],
@@ -228,7 +229,7 @@ function newGame() {
   peak = 1;
   endTimer = 0;
   view.load(game);
-  ui.modifiers(game.level.modifiers ?? []);
+  ui.modifiers(game.level.modifiers ?? [], THEMES[game.level.theme] ?? null);
   ui.showModCard(false);
   ui.buffs([]);
   if (DEBUG) window.__game = game;
@@ -286,7 +287,7 @@ function play(bonus = null) {
   newGame();
   countdown = DEMO ? 0 : 3.6;
   shownCount = null;
-  briefing = !DEMO && game.level.modifiers?.length > 0;
+  briefing = !DEMO && (game.level.modifiers?.length > 0 || !!THEMES[game.level.theme]);
   ui.showModCard(briefing);
   setState('playing');
 }
@@ -406,6 +407,7 @@ function afterSteps(events) {
     if (e.type === 'dogIn') ui.toast('CACHORRO ZUMBI!', 'bad');
     if (e.type === 'ammo') ui.toast('MUNIÇÃO EXTRA! +50% DE TIROS', 'good');
     if (e.type === 'bossDog') ui.toast('O CHEFÃO SOLTOU UM CACHORRO!', 'bad');
+    if (e.type === 'mineBlast') ui.toast(e.killed ? `MINA! -${e.killed}` : 'MINA!', 'bad');
     if (e.type === 'bossSplit') ui.toast('O DIVISOR SOLTOU DOIS BRUTAMONTES!', 'bad');
     if (e.type === 'card') ui.toast(`${CARDS[e.card].label.toUpperCase()}!`, 'good');
     if (e.type === 'medkit') ui.toast(`+${e.count} SOLDADOS`, 'good');

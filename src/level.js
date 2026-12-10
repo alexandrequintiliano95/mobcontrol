@@ -1,7 +1,8 @@
 // Procedural level ("Operação N") generator. Deterministic per level number.
 import { createRng } from './rng.js';
 import { ROAD_HALF, WEAPONS, WEAPON_ORDER, ZOMBIES, MAX_SOLDIERS, BOSS_KINDS, TANK, SQUAD_SPEED, BOSS_GAP, BOSS, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL,
-  MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, CARDS, CARD_FROM_LEVEL, DOG, BONUS, SPITTER_FROM, BAT_FROM, NEW_BOSSES_FROM, ALL_BOSS_KINDS } from './config.js';
+  MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, CARDS, CARD_FROM_LEVEL, DOG, BONUS, SPITTER_FROM, BAT_FROM, NEW_BOSSES_FROM, ALL_BOSS_KINDS,
+  THEME_BLOCK, THEME_CYCLE, THEMES } from './config.js';
 
 // Difficulty knobs, grouped for tuning.
 export const DIFFICULTY = {
@@ -34,6 +35,12 @@ export function roadHpCap(n) {
 export function pressureOf(n) {
   const P = DIFFICULTY.pressure;
   return n <= P.after ? 1 : Math.min(P.max, P.start + P.perLevel * (n - P.after - 1));
+}
+
+// Scenery of operation n: desert (odd) or city (even) in the classic blocks, else snow, forest or military base.
+export function themeOf(n) {
+  const t = THEME_CYCLE[Math.floor((n - 1) / THEME_BLOCK) % THEME_CYCLE.length];
+  return t === 'classic' ? (n % 2 === 0 ? 'city' : 'desert') : t;
 }
 
 // The operation's modifiers (rules that change the whole run). Own random stream, so they never shift the layout draws.
@@ -290,6 +297,20 @@ export function generateLevel(n, attempt = 0, { plain = false } = {}) {
   const heft = hordes.reduce((s, z) => s + z.hp * (1 + (ZOMBIES[z.kind].shield ?? 0) / ZOMBIES[z.kind].hp), 0);
   if (heft > cap) for (const z of hordes) z.hp *= cap / heft;
 
+  // Military base: mines along the road (own random stream, so nothing else on the road changes), clear of the
+  // barrels, gates and cards so a mine never sits right where the squad has to be.
+  level.theme = themeOf(n);
+  level.mines = [];
+  const M = THEMES[level.theme]?.mines;
+  if (M) {
+    const mineRng = createRng(n * 2741 + 5);
+    const busy = [...level.barrels.map((b) => b.z), ...level.gates.map((g) => g.z), ...level.cards.map((c) => c.z)];
+    for (let z = 40; z < length - 30; z += M.every * mineRng.range(0.7, 1.3)) {
+      if (busy.some((b) => Math.abs(b - z) < 5)) continue;
+      level.mines.push({ x: mineRng.range(-ROAD_HALF + 1, ROAD_HALF - 1), z });
+    }
+  }
+
   // Every operation ends with a blue (bonus) gate right before the boss.
   addGate(Math.min(spaced('gate', length - 16), length - 2), true);
 
@@ -316,6 +337,8 @@ export function generateLevel(n, attempt = 0, { plain = false } = {}) {
 export function generateBonus(n, attempt = 0) {
   const level = generateLevel(n, attempt, { plain: true });
   level.bonus = true;
+  level.theme = 'river';
+  level.mines = [];
   level.current = { ...BONUS.current };
   level.cards = [];
   level.zombies = level.zombies.filter((z) => z.kind !== 'dog').map((z) => ({ ...z, hp: z.hp * BONUS.hordeHp }));

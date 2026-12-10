@@ -420,3 +420,40 @@ export function batWingGeometry() {
     part(box(0.6, 0.025, 0.03), 0x241a28, 0.3, 0.05, 0),
   ]);
 }
+
+// Scenery of the new blocks: snowy pine, leafy tree, sandbag wall, supply crate and a landmine.
+export function pineGeometry(snowy = true) {
+  return mergeColored([
+    part(new CylinderGeometry(0.12, 0.16, 0.6, 6), 0x5a3a20, 0, 0.3, 0),
+    part(new ConeGeometry(0.9, 1.3, 7), 0x1f5a32, 0, 1.1, 0),
+    part(new ConeGeometry(0.7, 1.1, 7), 0x25683a, 0, 1.75, 0),
+    part(new ConeGeometry(0.45, 0.9, 7), 0x2b7442, 0, 2.35, 0),
+    ...(snowy ? [part(new ConeGeometry(0.5, 0.35, 7), 0xf4f8fb, 0, 1.55, 0), part(new ConeGeometry(0.3, 0.3, 7), 0xf4f8fb, 0, 2.6, 0)] : []),
+  ]);
+}
+export function treeGeometry() {
+  return mergeColored([
+    part(new CylinderGeometry(0.16, 0.22, 1.2, 7), 0x6b4423, 0, 0.6, 0),
+    part(new IcosahedronGeometry(0.85, 0), 0x3f8a32, 0, 1.75, 0),
+    part(new IcosahedronGeometry(0.6, 0), 0x4fa33c, 0.45, 2.15, 0.1),
+    part(new IcosahedronGeometry(0.55, 0), 0x357a2a, -0.4, 2.05, -0.15),
+  ]);
+}
+export function sandbagGeometry() {
+  const bags = [];
+  for (let row = 0; row < 3; row++) for (let i = 0; i < 4 - (row % 2); i++) bags.push(part(new SphereGeometry(0.3, 8, 6).scale(1.3, 0.55, 0.8), row % 2 ? 0xb8a170 : 0xa89060, -0.9 + i * 0.6 + (row % 2) * 0.3, 0.16 + row * 0.3, 0));
+  return mergeColored(bags);
+}
+export function crateGeometry() {
+  return mergeColored([
+    part(box(0.9, 0.9, 0.9), 0x6b5a2e, 0, 0.45, 0),
+    part(box(0.95, 0.12, 0.95), 0x4f4220, 0, 0.45, 0),
+    part(box(0.12, 0.95, 0.95), 0x4f4220, 0, 0.45, 0),
+  ]);
+}
+export function mineGeometry() {
+  return mergeColored([
+    part(new CylinderGeometry(0.38, 0.42, 0.1, 14), 0x3c3f36, 0, 0.05, 0),
+    part(new CylinderGeometry(0.16, 0.16, 0.06, 10), 0x2a2c26, 0, 0.13, 0),
+  ]);
+}

@@ -3,7 +3,7 @@ import {
   ROAD_HALF, SQUAD_SPEED, STEER_SPEED, SOLDIER_RADIUS, SOLDIER_FOLLOW, MAX_SOLDIERS,
   BULLET_SPEED, BULLET_RANGE, KILL_REWARD, BARREL_RADIUS, RECRUIT_SPEED, WEAPONS, bossDps, BOSS_GAP,
   GATE_PER_DAMAGE, GATE_MAX, GATE_FULL_SQUAD, TANK, ZOMBIES, ZOMBIE_ACTIVATE_DIST, ZOMBIE_HOMING, BOSS, BOSS_LATE, BOSS_HIGH,
-  CARDS, MODIFIERS, UPGRADE_TOUGHNESS, PLATOON, DOG, ITEMS, WEAPON_BARREL, BOSS_MINIONS, BOSS_SPECIALS,
+  CARDS, MODIFIERS, UPGRADE_TOUGHNESS, PLATOON, DOG, ITEMS, WEAPON_BARREL, BOSS_MINIONS, BOSS_SPECIALS, THEMES,
 } from './config.js';
 import { formationOffsets, formationHalfWidth, formationRadius, platoonOf } from './formation.js';
 import { createRng } from './rng.js';
@@ -45,7 +45,8 @@ export function createGame(level, options = {}) {
     gates: level.gates.map((g) => ({ id: g.id, side: g.side, z: g.z, value: g.value, passed: false })),
     cards: (level.cards ?? []).map((c) => ({ id: c.id, z: c.z, options: [...c.options], passed: false, picked: null, pickedAt: null })),
     buffs: {},
-    puddles: [],
+    // Radioactive puddles (dogs) and, at the military base, mines (they never dry up).
+    puddles: (level.mines ?? []).map((m, i) => ({ id: 90000 + i, x: m.x, z: m.z, r: THEMES.base.mines.radius, alive: true, bornAt: 0, mine: true })),
     spits: [], // spitter globs in flight
     perks: { ...NO_PERKS, ...options.perks },
     // Items this run may use (already capped to the per-run limit) and how many were used.
@@ -523,10 +524,16 @@ function stepOnPuddles(game) {
   const { squad } = game;
   for (const p of game.puddles) {
     if (!p.alive) continue;
-    if (p.z < squad.z - 12 || game.time - p.bornAt > DOG.puddleLife) { p.alive = false; continue; }
+    if (p.z < squad.z - 12 || (!p.mine && game.time - p.bornAt > DOG.puddleLife)) { p.alive = false; continue; }
     const reach = p.r + SOLDIER_RADIUS;
     if (Math.abs(p.z - squad.z) > 12 || !game.soldiers.some((s) => Math.hypot(s.x - p.x, s.z - p.z) < reach)) continue;
     p.alive = false;
+    if (p.mine) {
+      const blown = buffOn(game, 'shield') ? 0 : Math.min(THEMES.base.mines.kills, game.soldiers.length);
+      killNearest(game, p.x, p.z, blown, 'mine');
+      game.events.push({ type: 'mineBlast', x: p.x, z: p.z, killed: blown });
+      continue;
+    }
     const killed = buffOn(game, 'shield') ? 0 : Math.min(DOG.puddleKills, game.soldiers.length);
     killNearest(game, p.x, p.z, killed, 'pee');
     game.events.push({ type: 'puddleBurn', x: p.x, z: p.z, killed });
@@ -602,7 +609,9 @@ function moveSquad(game, dt, input) {
     const dir = Math.cos((2 * Math.PI * game.time) / cur.period) >= 0 ? 1 : -1;
     if (dir !== game.currentDir) { game.currentDir = dir; game.events.push({ type: 'current', dir }); }
   }
-  const step = clamp((input?.targetX ?? 0) + (game.drift ?? 0) - squad.x, -STEER_SPEED * dt, STEER_SPEED * dt);
+  // On snow the squad turns slower (ice).
+  const steer = STEER_SPEED * (THEMES[game.level.theme]?.steer ?? 1);
+  const step = clamp((input?.targetX ?? 0) + (game.drift ?? 0) - squad.x, -steer * dt, steer * dt);
   squad.x = clamp(squad.x + step, -limit, limit);
 }
 
@@ -663,7 +672,7 @@ function fire(game, dt) {
         // Pellets fan out evenly across the spread angle (lateral speed per unit of forward travel).
         const a = pellets > 1 ? (p / (pellets - 1) - 0.5) * w.spread : 0;
         game.bullets.push({
-          x: s.x, z, prevZ: z, weapon: game.squad.weapon, damage: dmg, pierce, splash: w.splash, range: w.range ?? BULLET_RANGE, travelled: 0, hitIds: [],
+          x: s.x, z, prevZ: z, weapon: game.squad.weapon, damage: dmg, pierce, splash: w.splash, range: (w.range ?? BULLET_RANGE) * (THEMES[game.level.theme]?.range ?? 1), travelled: 0, hitIds: [],
           // Gates rise by the weapon's own damage, so upgrades and bonuses do not change gate tuning.
           gateDamage: (w.damage / pellets) * (w.gateBoost ?? 1),
           ...(w.bossBoost && { bossBoost: w.bossBoost }),

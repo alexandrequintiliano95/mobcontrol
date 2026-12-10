@@ -340,3 +340,4 @@ button.toggle.small-toggle.off { opacity: 0.55; text-decoration: line-through; }
 .buff.elite.low { animation: gold-sheen 2.2s linear infinite, new-blink 0.4s steps(2) infinite; }
 .boss-tip { margin-top: 3px; font-size: 12px; font-weight: 800; color: #ffd0d0; text-shadow: 0 1px 2px #000a; letter-spacing: 0.5px; }
 .boss-tip:empty { display: none; }
+.modcard-item.scene .modcard-name { color: #7cc4ff; }

@@ -326,19 +326,21 @@ export function createUi(doc) {
       }));
     },
     // Operation rules: a chip in the HUD and, during the countdown, a card that explains them.
-    modifiers(ids) {
-      $('hud-mods').hidden = !ids.length;
-      $('hud-mods').textContent = ids.map((m) => MODIFIERS[m].label).join(' · ');
+    // `scene`: the scenery's own rule ({ label, rule }) or null; it comes first on the card and the chip.
+    modifiers(ids, scene = null) {
+      const rows = [...(scene ? [{ label: scene.label, tip: scene.rule, scene: true }] : []), ...ids.map((m) => MODIFIERS[m])];
+      $('hud-mods').hidden = !rows.length;
+      $('hud-mods').textContent = rows.map((m) => m.label).join(' · ');
       const list = $('hud-modcard-list');
-      list.replaceChildren(...ids.map((m) => {
+      list.replaceChildren(...rows.map((m) => {
         const item = doc.createElement('div');
-        item.className = 'modcard-item';
+        item.className = m.scene ? 'modcard-item scene' : 'modcard-item';
         const name = doc.createElement('div');
         name.className = 'modcard-name';
-        name.textContent = MODIFIERS[m].label.toUpperCase();
+        name.textContent = m.scene ? `CENÁRIO: ${m.label.toUpperCase()}` : m.label.toUpperCase();
         const tip = doc.createElement('div');
         tip.className = 'modcard-tip';
-        tip.textContent = MODIFIERS[m].tip;
+        tip.textContent = m.tip;
         item.append(name, tip);
         return item;
       }));

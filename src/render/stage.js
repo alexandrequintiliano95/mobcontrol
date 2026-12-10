@@ -61,6 +61,15 @@ export function createStage(container) {
       if (night) {
         scene.background = skyTexture('#05070f', '#111a33', '#1c2540');
         scene.fog.color.set('#141b30');
+      } else if (theme === 'snow') {
+        scene.background = skyTexture('#9fb4c8', '#dfe8f0', '#f2f6fa');
+        scene.fog.color.set('#e8eef4');
+      } else if (theme === 'forest') {
+        scene.background = skyTexture('#7fb0d8', '#c8dcc0', '#a8c49a');
+        scene.fog.color.set('#a9c29c');
+      } else if (theme === 'base') {
+        scene.background = skyTexture('#8fa3b5', '#c9c3a8', '#bdb48f');
+        scene.fog.color.set('#bdb594');
       } else if (theme === 'river') {
         scene.background = skyTexture('#6fb6ff', '#bfe3ff', '#e6f4ff');
         scene.fog.color.set('#d6ecff');

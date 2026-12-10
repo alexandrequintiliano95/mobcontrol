@@ -217,6 +217,16 @@ export const MISSION_TYPES = deepFreeze({
 });
 
 // Squad looks bought in the barracks (pure decoration).
+// Scenery: every THEME_BLOCK operations the road moves on (desert/city, then snow, forest and military base, round and
+// round), and each new scenery has a rule of its own, shown on the rules card before the 3-2-1.
+export const THEME_BLOCK = 50;
+export const THEME_CYCLE = deepFreeze(['classic', 'snow', 'forest', 'base']);
+export const THEMES = deepFreeze({
+  snow: { label: 'Neve', rule: 'Gelo: o batalhão demora mais para virar', steer: 0.45 },
+  forest: { label: 'Floresta', rule: 'Mata fechada: as armas alcançam 15% menos', range: 0.85 },
+  base: { label: 'Base militar', rule: 'Campo minado: minas no chão explodem quem passar por cima', mines: { every: 45, radius: 0.55, kills: 8 } },
+});
+
 // River stage: an optional extra stage after operations `first`, `first + every`... (15, 25, 35...), played once each.
 // No boss: the end of the road is the finish. A current sways the squad sideways (up to `push` units each way, in a
 // smooth wave of `period` s); hordes are `hordeHp` as tough and red gates take `redGate` of their soldiers; a win pays `pay` times what

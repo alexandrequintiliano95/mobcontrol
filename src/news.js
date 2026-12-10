@@ -37,6 +37,7 @@ export const UPDATES = Object.freeze([
     'O desafio de vencer operações com 3 estrelas paga bem mais (10.000 na série 5).',
     'Item novo: Velocidade, o batalhão corre 3x mais rápido por 2 segundos.',
     'Zumbis novos nas fases altas: Cuspidor (a partir da 140), que joga gosma de longe, e Morcego zumbi (a partir da 150), que voa em zigue-zague.',
+    'Cenários novos a cada 50 operações, cada um com uma regra: neve (51 a 100, o gelo faz virar mais devagar), floresta (101 a 150, as armas alcançam menos) e base militar (151 a 200, minas no chão).',
     'Chefões novos a partir da 150: Saltador, que pula em cima do batalhão; Blindado, que só toma dano cheio quando para para socar; e Divisor, que solta dois brutamontes na metade da vida.',
     'A barra do chefão mostra qual é (Brutamontes, Invocador ou Corredor), o que ele faz e se solta cachorros; no rio ela não aparece mais.',
     'O jogo agora se chama só Peteco.',

@@ -5,7 +5,7 @@ import {
 } from 'three';
 import { ROAD_HALF } from '../config.js';
 import { createRng } from '../rng.js';
-import { rockGeometry, cactusGeometry, wreckGeometry, barrierGeometry, ruinGeometry, rubbleGeometry } from './geometry.js';
+import { rockGeometry, cactusGeometry, wreckGeometry, barrierGeometry, ruinGeometry, rubbleGeometry, pineGeometry, treeGeometry, sandbagGeometry, crateGeometry } from './geometry.js';
 
 function roadTexture() {
   const c = document.createElement('canvas');
@@ -64,8 +64,11 @@ function checkerTexture() {
 export function buildWorld(scene, level) {
   const group = new Group();
   // Odd operations run through the desert, even ones through a ruined city.
-  const city = level.number % 2 === 0;
+  // Scenery of the operation (see themeOf in level.js); the river stage has its own.
   const river = !!level.bonus;
+  const theme = river ? 'river' : level.theme ?? (level.number % 2 === 0 ? 'city' : 'desert');
+  const city = theme === 'city';
+  const GROUND = { river: 0x5f9e4a, city: 0x8b8780, desert: 0xe0b872, snow: 0xeef3f8, forest: 0x3f6b2e, base: 0x8a8a66 };
   const start = -30, end = level.length + 60, len = end - start;
   const disposables = [];
   const track = (o) => { disposables.push(o); return o; };
@@ -77,7 +80,7 @@ export function buildWorld(scene, level) {
   road.position.set(0, 0, -(start + len / 2));
   group.add(road);
 
-  const sand = new Mesh(track(new PlaneGeometry(240, len + 120)), track(new MeshLambertMaterial({ color: river ? 0x5f9e4a : city ? 0x8b8780 : 0xe0b872 })));
+  const sand = new Mesh(track(new PlaneGeometry(240, len + 120)), track(new MeshLambertMaterial({ color: GROUND[theme] ?? GROUND.desert })));
   sand.rotation.x = -Math.PI / 2;
   sand.position.set(0, -0.02, -(start + len / 2));
   group.add(sand);
@@ -108,7 +111,24 @@ export function buildWorld(scene, level) {
 
   // Decorations scattered on the sand.
   const rng = createRng(level.number * 31 + 3);
-  const kinds = river
+  const kinds = theme === 'snow'
+    ? [
+      { geometry: pineGeometry(true), every: 2.6, scale: [0.9, 1.8], far: true },
+      { geometry: rockGeometry(), every: 6, scale: [0.6, 1.6] },
+    ]
+    : theme === 'forest'
+    ? [
+      { geometry: treeGeometry(), every: 1.8, scale: [1, 2], far: true },
+      { geometry: pineGeometry(false), every: 3.5, scale: [1, 1.8], far: true },
+      { geometry: rockGeometry(), every: 8, scale: [0.6, 1.4] },
+    ]
+    : theme === 'base'
+    ? [
+      { geometry: sandbagGeometry(), every: 6, scale: [1, 1.3], near: true },
+      { geometry: crateGeometry(), every: 5, scale: [0.8, 1.4] },
+      { geometry: wreckGeometry(), every: 22, scale: [1, 1.2], near: true },
+    ]
+    : river
     ? [
       { geometry: rockGeometry(), every: 3, scale: [0.6, 2.4] },
       { geometry: rockGeometry(), every: 9, scale: [2.5, 4], far: true },
