@@ -164,7 +164,7 @@ export const ITEMS = deepFreeze({
   airstrike: { label: 'Ataque aéreo', tip: 'Destrói os zumbis da tela e tira 10% da vida do chefão', cost: 90, perRun: 1, range: 45, bossDamage: 0.1 },
   // Speed: a short sprint along the road (not in the boss fight), so a card still on reaches the boss (the owner's
   // idea: the end of a road is often empty).
-  speed: { label: 'Velocidade', tip: 'O esquadrão corre 3x mais rápido por 4 segundos (só na estrada). Bom para chegar ao chefão com uma carta ainda ativa', cost: 50, perRun: 1, speed: 3, seconds: 4 },
+  speed: { label: 'Velocidade', tip: 'O esquadrão corre 3x mais rápido por 4 segundos (só na estrada). Bom para chegar ao chefão com uma carta ainda ativa', cost: 80, perRun: 1, speed: 3, seconds: 4 },
   medkit: { label: 'Kit médico', tip: 'Recupera metade de todos os soldados perdidos na fase (melhor perto do fim ou no chefão)', cost: 70, perRun: 1, share: 0.5, min: 5 },
 });
 

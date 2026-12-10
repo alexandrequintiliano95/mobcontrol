@@ -3,7 +3,7 @@ export const NEWS = Object.freeze({
   id: '2026-12-10',
   title: 'VELOCIDADE E CARTA ELITE NOVA!',
   items: Object.freeze([
-    ['Velocidade', 'Item novo no quartel: o batalhão corre 3x mais rápido por 4 segundos. Use no fim da estrada, quando não tem mais nada pela frente, para chegar ao chefão com a carta ainda ativa. Custa 50 moedas, um por fase.'],
+    ['Velocidade', 'Item novo no quartel: o batalhão corre 3x mais rápido por 4 segundos. Use no fim da estrada, quando não tem mais nada pela frente, para chegar ao chefão com a carta ainda ativa. Custa 80 moedas, um por fase.'],
     ['Carta Elite', 'Renovada: agora é Dano extra e Fúria juntos por 12 segundos (+50% de dano e +50% de tiros). Ficou dourada na pista, aparece um pouco menos (com a melhoria Carta rara) e nunca vem junto com Dano extra ou Fúria.'],
     ['Armas variadas', 'Cada tentativa sorteia armas diferentes na estrada, e a arma de escolha pode ser Sniper ou Escopeta.'],
     ['Fase bônus no rio', 'Boias, jangadas, peixes e tubarões zumbis, e sem chefão no fim.'],
