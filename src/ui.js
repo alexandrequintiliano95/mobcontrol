@@ -311,6 +311,23 @@ export function createUi(doc) {
           r.prepend(sw);
           return r;
         });
+      } else if (tab === 'medals') {
+        // Achievements: medals kept for good, with the progress of the ones counted over many runs.
+        const head = (text) => el('h3', 'shop-head', text);
+        rows = [
+          head(`CONQUISTAS (${(save.achievements ?? []).length} de ${Object.keys(ACHIEVEMENTS).length})`),
+          el('p', 'shop-note', 'Medalhas para sempre. O total aparece ao lado do seu nome no ranking.'),
+          ...Object.entries(ACHIEVEMENTS).map(([id, a]) => {
+            const got = (save.achievements ?? []).includes(id);
+            let tip = a.text, bar = null;
+            if (!got && a.stat) {
+              const have = Math.min(a.goal, save.stats?.[a.stat] ?? 0);
+              tip = `${a.text} · ${have.toLocaleString('pt-BR')}/${a.goal.toLocaleString('pt-BR')}`;
+              bar = el('div', 'shop-bar'); const fill = el('span'); fill.style.width = `${(100 * have) / a.goal}%`; bar.append(fill);
+            }
+            return row(a.label, tip, bar, el('div', got ? 'shop-reward medal-on' : 'shop-reward medal-off', got ? 'MEDALHA' : '—'), got ? 'done' : '');
+          }),
+        ];
       } else {
         // Daily missions (new ones every day) and the challenges (harder, better paid, renewed when all are done).
         const ms = save.missions ?? { daily: [], long: [], series: 1 };
@@ -325,18 +342,6 @@ export function createUi(doc) {
         rows = [
           head('DIÁRIAS (novas amanhã)'), ...ms.daily.map(mission),
           head(`DESAFIOS (série ${ms.series})`), el('p', 'shop-note', 'Ficam até serem feitos. Quando acabarem todos, vem uma série nova e mais difícil.'), ...ms.long.map(mission),
-          head(`CONQUISTAS (${(save.achievements ?? []).length} de ${Object.keys(ACHIEVEMENTS).length})`),
-          el('p', 'shop-note', 'Medalhas para sempre. O total aparece ao lado do seu nome no ranking.'),
-          ...Object.entries(ACHIEVEMENTS).map(([id, a]) => {
-            const got = (save.achievements ?? []).includes(id);
-            let tip = a.text, bar = null;
-            if (!got && a.stat) {
-              const have = Math.min(a.goal, save.stats?.[a.stat] ?? 0);
-              tip = `${a.text} · ${have.toLocaleString('pt-BR')}/${a.goal.toLocaleString('pt-BR')}`;
-              bar = el('div', 'shop-bar'); const fill = el('span'); fill.style.width = `${(100 * have) / a.goal}%`; bar.append(fill);
-            }
-            return row(a.label, tip, bar, el('div', got ? 'shop-reward medal-on' : 'shop-reward medal-off', got ? 'MEDALHA' : '—'), got ? 'done' : '');
-          }),
         ];
       }
       $('shop-list').replaceChildren(...rows);

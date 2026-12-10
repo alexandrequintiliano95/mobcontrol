@@ -1,13 +1,14 @@
 // "What's new" notice: shown once per device on the menu when `id` changes (players who just started skip it).
 export const NEWS = Object.freeze({
-  id: '2026-12-10',
-  title: 'VELOCIDADE E CARTA ELITE NOVA!',
+  id: '2026-12-10b',
+  title: 'CHEFÕES, CENÁRIOS E CONQUISTAS!',
   items: Object.freeze([
-    ['Velocidade', 'Item novo no quartel: o batalhão corre 3x mais rápido por 2 segundos. Use no fim da estrada, quando não tem mais nada pela frente, para chegar ao chefão com a carta ainda ativa. Custa 80 moedas, um por fase.'],
-    ['Carta Elite', 'Renovada: agora é Dano extra e Fúria juntos por 12 segundos (+50% de dano e +50% de tiros). Ficou dourada na pista, aparece menos (com a melhoria Carta rara) e nunca vem junto com Dano extra ou Fúria.'],
-    ['Armas variadas', 'Cada tentativa sorteia armas diferentes na estrada, e a arma de escolha pode ser Sniper ou Escopeta.'],
-    ['Fase bônus no rio', 'Boias, jangadas, peixes e tubarões zumbis, e sem chefão no fim.'],
-    ['Som', 'Botão SOM no menu para tirar o som de cada grupo separado.'],
+    ['Conquistas', '13 medalhas que ficam para sempre, na aba CONQUISTAS do Quartel. O total aparece ao lado do seu nome no ranking.'],
+    ['Baú', 'Toda operação vencida com 3 estrelas abre um baú com moedas ou itens.'],
+    ['Faltou pouco', 'Perdeu com o chefão quase morto? A tela mostra quanto de vida ele tinha.'],
+    ['Cenários', 'A cada 50 operações o cenário muda, cada um com uma regra: neve (51 a 100), floresta (101 a 150) e base militar com minas (151 a 200).'],
+    ['Fases altas', 'Zumbis novos (Cuspidor da 140, Morcego da 150) e três chefões novos da 150: Saltador, Blindado e Divisor.'],
+    ['Velocidade e Elite', 'Item Velocidade (3x mais rápido por 2 segundos) e carta Elite renovada: Dano extra e Fúria juntos.'],
   ]),
 });
 export const NEWS_KEY = 'esquadrao-z/news-seen';
@@ -36,7 +37,7 @@ export const UPDATES = Object.freeze([
     'A carta Fogo agora se chama Dano extra.',
     'O desafio de vencer operações com 3 estrelas paga bem mais (10.000 na série 5).',
     'Item novo: Velocidade, o batalhão corre 3x mais rápido por 2 segundos.',
-    'Conquistas: 13 medalhas que ficam para sempre (veja na aba Missões do Quartel); o total aparece no ranking ao lado do nome.',
+    'Conquistas: 13 medalhas que ficam para sempre (veja na aba Conquistas do Quartel); o total aparece no ranking ao lado do nome.',
     'Baú: toda operação vencida com 3 estrelas abre um baú com moedas ou itens.',
     'Perdeu com o chefão quase morto? A tela mostra FALTOU POUCO! e quanto de vida ele tinha.',
     'Zumbis novos nas fases altas: Cuspidor (a partir da 140), que joga gosma de longe, e Morcego zumbi (a partir da 150), que voa em zigue-zague.',

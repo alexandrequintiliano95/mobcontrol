@@ -169,7 +169,10 @@ button.big { max-width: calc(100% - 16px); font-size: clamp(17px, 5.5vw, 22px); 
 
 /* Barracks tabs, items, looks and missions */
 #screen-shop { justify-content: flex-start; gap: 10px; padding-top: calc(env(safe-area-inset-top) + 20px); }
-.shop-tabs { display: flex; gap: 4px; width: min(100%, 360px); }
+/* Five tabs in two rows: three on top, two below (one row would squeeze the names on a narrow phone). */
+.shop-tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; width: min(100%, 360px); }
+.shop-tabs button { grid-column: span 2; min-width: 0; padding: 0 2px; }
+.shop-tabs button:nth-child(n + 4) { grid-column: span 3; }
 .shop-tabs button { flex: 1; min-height: 36px; border-radius: 10px; background: rgba(255, 255, 255, 0.1); border: 2px solid rgba(255, 255, 255, 0.15);
   font-size: 11px; font-weight: 900; letter-spacing: 0.3px; }
 .shop-tabs button.on { background: #ffd23f; color: #1b1d2a; border-color: #1b1d2a; }
