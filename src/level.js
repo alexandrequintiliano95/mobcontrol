@@ -37,8 +37,14 @@ export function pressureOf(n) {
   return n <= P.after ? 1 : Math.min(P.max, P.start + P.perLevel * (n - P.after - 1));
 }
 
-// Scenery of operation n: desert (odd) or city (even) in the classic blocks, else snow, forest or military base.
-export function themeOf(n) {
+// Scenery of operation n. The default layout (attempt 0, used for tuning and tests) follows the blocks of 50: desert
+// (odd) or city (even), then snow, forest and military base. A real try (attempt > 0) draws it instead (the owner
+// asked for random scenery): desert or city up to Operation 50, any of the five from 51 on.
+export function themeOf(n, attempt = 0) {
+  if (attempt) {
+    const pool = n <= THEME_BLOCK ? ['desert', 'city'] : ['desert', 'city', 'snow', 'forest', 'base'];
+    return createRng(n * 3571 + 17 + attempt * 7451).pick(pool);
+  }
   const t = THEME_CYCLE[Math.floor((n - 1) / THEME_BLOCK) % THEME_CYCLE.length];
   return t === 'classic' ? (n % 2 === 0 ? 'city' : 'desert') : t;
 }
@@ -299,7 +305,7 @@ export function generateLevel(n, attempt = 0, { plain = false } = {}) {
 
   // Military base: mines along the road (own random stream, so nothing else on the road changes), clear of the
   // barrels, gates and cards so a mine never sits right where the squad has to be.
-  level.theme = themeOf(n);
+  level.theme = themeOf(n, attempt);
   level.mines = [];
   const M = THEMES[level.theme]?.mines;
   if (M) {

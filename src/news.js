@@ -26,6 +26,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 // will notice.
 export const UPDATES = Object.freeze([
   ['10/12/2026', [
+    'Cenário sorteado a cada tentativa: até a Operação 50, deserto ou cidade; da 51 em diante também neve, floresta ou base militar, cada um com a sua regra.',
     'Conquistas pagam moedas (de 200 a 10.000) quando são completadas; quem já tinha medalhas recebe o prêmio ao abrir o jogo. As que faltam ficam no topo da lista.',
     'Zumbis, cachorro zumbi e chefões redesenhados, com mais detalhes: costelas, sangue, dentes, chifres, ombreiras com espinhos e corrente.',
     'No cenário de neve, a rua fica coberta de neve, com montes nas beiradas, neve caindo e tiros pretos para aparecerem melhor.',
