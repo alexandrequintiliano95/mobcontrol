@@ -76,7 +76,15 @@ function tuneCards(game) {
   const pool = Object.keys(CARDS).filter((id) => !CARDS[id].rare);
   for (const c of game.cards) {
     if (game.perks.threeOptions && c.options.length < 3) c.options.push(game.rng.pick(pool.filter((id) => !c.options.includes(id))));
-    if (game.perks.rareChance > 0 && game.rng.chance(game.perks.rareChance)) c.options[game.rng.int(0, c.options.length - 1)] = 'elite';
+    if (game.perks.rareChance > 0 && game.rng.chance(game.perks.rareChance)) {
+      c.options[game.rng.int(0, c.options.length - 1)] = 'elite';
+      // The Elite already is Dano extra and Fúria: those two make way for other cards beside it.
+      for (let i = 0; i < c.options.length; i++) {
+        if (c.options[i] !== 'fire' && c.options[i] !== 'fury') continue;
+        const left = pool.filter((id) => id !== 'fire' && id !== 'fury' && !c.options.includes(id));
+        c.options[i] = game.rng.pick(left);
+      }
+    }
   }
 }
 

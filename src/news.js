@@ -37,7 +37,7 @@ export const UPDATES = Object.freeze([
     'O desafio de vencer operações com 3 estrelas paga bem mais (10.000 na série 5).',
     'O jogo agora se chama só Peteco.',
     'Armas mais variadas: cada tentativa sorteia armas diferentes na estrada, e a arma de escolha ao lado da primeira pode ser Sniper ou Escopeta.',
-    'Carta Elite renovada: agora junta Dano extra e Fúria por 12 segundos, ficou dourada e aparece um pouco menos (7% por nível de Carta rara).',
+    'Carta Elite renovada: agora junta Dano extra e Fúria por 12 segundos, ficou dourada, aparece um pouco menos (7% por nível de Carta rara) e nunca vem junto com Dano extra ou Fúria.',
     'No rio, os zumbis viraram peixes zumbis, e os grandes (brutamontes e gordão) viraram tubarões.',
     'Sniper com som de tiro gravado, um disparo de cada vez e mais espaçado.',
     'Operações que tinham saído pesadas demais (como a 149) ficaram no nível das vizinhas.',

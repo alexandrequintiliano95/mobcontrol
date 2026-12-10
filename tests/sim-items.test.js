@@ -119,3 +119,14 @@ test('zombies killed by a grenade or an air strike count like shot ones (free so
   assert.equal(g2.kills, 20);
   assert.equal(g2.soldiers.length, n + 1, '20 kills give the free soldier');
 });
+
+test('when the Elite card shows up, Dano extra and Fúria are not offered beside it (it already is both)', () => {
+  for (let seed = 0; seed < 40; seed++) {
+    const g = createGame(emptyLevel({ number: seed + 1, cards: [{ id: 50, z: 30, options: ['fire', 'fury'] }, { id: 51, z: 60, options: ['fury', 'shield', 'fire'] }] }), { perks: { rareChance: 1, threeOptions: true } });
+    for (const c of g.cards) {
+      assert.ok(c.options.includes('elite'));
+      assert.ok(!c.options.includes('fire') && !c.options.includes('fury'), c.options.join());
+      assert.equal(new Set(c.options).size, c.options.length, 'no repeated option');
+    }
+  }
+});
