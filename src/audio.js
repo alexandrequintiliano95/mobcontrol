@@ -25,7 +25,7 @@ export const GAPS = {
 // `solo`: one at a time; a new one cuts the one still ringing (a stream of overlapping shots sounded like many guns).
 export const SAMPLES = {
   bark: { file: './sounds/bark.mp3', gain: 0.8 },
-  shot_shotgun: { file: './sounds/shotgun.mp3', gain: 0.7, solo: true },
+  shot_shotgun: { file: './sounds/shotgun.mp3', gain: 0.4, solo: true },
 };
 
 const SHOTS = new Set(['rifle', 'smg', 'ak47', 'minigun', 'sniper', 'shotgun', 'bazooka']);
