@@ -15,25 +15,13 @@ export function createLimiter(gaps) {
 export const GAPS = {
   shot: 0.07, hit: 0.05, zombieDown: 0.06, soldierDown: 0.08, recruit: 0.05, rocketBoom: 2,
   // Shot sounds per weapon: the gap sets how often the squad's fire is heard (fast guns rattle, heavy ones thump).
-  // With recorded shots (each a few tenths of a second long) the gaps are wider than with the synthesized ones; the
-  // minigun file already holds four quick shots, so it is played back to back.
-  shot_rifle: 0.12, shot_smg: 0.06, shot_ak47: 0.1, shot_minigun: 0.4,
+  shot_rifle: 0.09, shot_smg: 0.06, shot_ak47: 0.075, shot_minigun: 0.045,
   shot_sniper: 1.1, shot_shotgun: 0.28, shot_bazooka: 0.45,
 };
-// Recorded sounds (files in sounds/, cut and leveled from free sound buttons). `gain` levels them against each other,
-// `rate` plays them slower/lower. Until a file is loaded (or if it fails) the synthesized version plays instead.
+// Recorded sounds (files in sounds/, cut and leveled from a free sound button). `gain` sets the volume, `rate` plays
+// it slower/lower. Until a file is loaded (or if it fails) the synthesized version plays instead. Only the bark is
+// recorded: the owner tried recorded gunshots and explosions too and asked for the synthesized ones back.
 export const SAMPLES = {
-  shot: { file: './sounds/rifle.mp3', gain: 0.5 },
-  shot_rifle: { file: './sounds/rifle.mp3', gain: 0.5 },
-  shot_smg: { file: './sounds/smg.mp3', gain: 0.45 },
-  shot_ak47: { file: './sounds/ak47.mp3', gain: 0.5 },
-  shot_minigun: { file: './sounds/minigun.mp3', gain: 0.45 },
-  shot_sniper: { file: './sounds/sniper.mp3', gain: 0.75 },
-  shot_shotgun: { file: './sounds/shotgun.mp3', gain: 0.6 },
-  shot_bazooka: { file: './sounds/bazooka.mp3', gain: 0.65 },
-  explode: { file: './sounds/explosion.mp3', gain: 0.7 },
-  cannon: { file: './sounds/explosion.mp3', gain: 0.6, rate: 0.9 },
-  rocketBoom: { file: './sounds/explosion.mp3', gain: 0.4, rate: 0.8 },
   bark: { file: './sounds/bark.mp3', gain: 0.8 },
 };
 
