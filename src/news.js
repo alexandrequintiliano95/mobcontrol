@@ -33,6 +33,7 @@ export const UPDATES = Object.freeze([
     'No rio, os soldados flutuam em boias, os barris vêm em jangadas, os zumbis nadam e o chefão não aparece mais no fim.',
     'Na pausa, dá para tirar o som de cada grupo separado: armas, explosões, cachorro e zumbis, e jogo.',
     'Sniper com som de tiro gravado, um disparo de cada vez e mais espaçado.',
+    'Operações que tinham saído pesadas demais (como a 149) ficaram no nível das vizinhas.',
   ]],
   ['09/12/2026', [
     'Sons novos: tiros com estalo, corpo e eco, mais cheios com esquadrão grande; latido de cachorro gravado de verdade; sem o bip a cada acerto.',

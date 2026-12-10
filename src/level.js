@@ -17,7 +17,18 @@ export const DIFFICULTY = {
   // Pressure after operation 30 (where the tank and the second card make things easier): hordes grow by `start` at
   // 31 and `perLevel` more per operation, up to `max`; the boss by `bossShare` of that. Operations up to 30 are untouched.
   pressure: { after: 30, start: 1.15, perLevel: 0.003, max: 1.3, bossShare: 0.5 },
+  // From operation `from`, the zombies of one road (hp plus shields) never add up to more than `base` + `perLevel` per
+  // operation past `from`, up to `max` (x2 with Horda dupla, x0.8 with Corredores); a heavier road has every zombie
+  // softened alike. A blue gate early on (operation 149 got +77 at the start) inflated the expected squad, and the
+  // whole road came out about 3x heavier than its neighbors.
+  roadHp: { from: 50, base: 8500, perLevel: 25, max: 13000 },
 };
+
+// Most zombie hp (shields included) a road of operation n may carry, before modifiers (Infinity below roadHp.from).
+export function roadHpCap(n) {
+  const R = DIFFICULTY.roadHp;
+  return n < R.from ? Infinity : Math.min(R.max, R.base + R.perLevel * (n - R.from));
+}
 
 // How much bigger the hordes and the boss are in operation n (1 up to operation 30).
 export function pressureOf(n) {
@@ -259,6 +270,12 @@ export function generateLevel(n, attempt = 0, { plain = false } = {}) {
       level.zombies.push({ id: nextId++, kind: 'dog', hp: dogHp, x: dogRng.pick([-ZOMBIE_X, ZOMBIE_X]), z });
     }
   }
+
+  // Soften an unusually heavy road (see DIFFICULTY.roadHp). Only hp changes, so the layout stays the same.
+  const cap = roadHpCap(n) * (mod('doubleHorde') ? MODIFIERS.doubleHorde.horde : 1) * (mod('runners') ? MODIFIERS.runners.horde : 1);
+  const hordes = level.zombies.filter((z) => z.kind !== 'dog');
+  const heft = hordes.reduce((s, z) => s + z.hp * (1 + (ZOMBIES[z.kind].shield ?? 0) / ZOMBIES[z.kind].hp), 0);
+  if (heft > cap) for (const z of hordes) z.hp *= cap / heft;
 
   // Every operation ends with a blue (bonus) gate right before the boss.
   addGate(Math.min(spaced('gate', length - 16), length - 2), true);
