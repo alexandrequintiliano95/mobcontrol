@@ -10,9 +10,11 @@ const hashOf = promisify(scrypt);
 export const LOGIN = { maxFails: 8, lockSeconds: 15 * 60, sessionDays: 180, minPassword: 6, maxPassword: 100, maxSaveBytes: 100_000 };
 
 // 3 to 16 letters (accents too), digits, _ . or -. Accounts are matched without case ("Ana" is "ana").
+// A space between words is allowed: spaces at the ends are dropped and repeated ones become one, so "Ana Paula",
+// " ana  paula " and "ANA PAULA" are the same account.
 export function cleanUsername(name) {
-  const clean = String(name ?? '').trim();
-  return /^[\p{L}\p{N}_.-]{3,16}$/u.test(clean) ? clean : null;
+  const clean = String(name ?? '').replace(/\s+/gu, ' ').trim();
+  return /^[\p{L}\p{N}_.-]+( [\p{L}\p{N}_.-]+)*$/u.test(clean) && clean.length >= 3 && clean.length <= 16 ? clean : null;
 }
 const keyOf = (name) => `account:${name.toLowerCase()}`;
 const goodPassword = (p) => typeof p === 'string' && p.length >= LOGIN.minPassword && p.length <= LOGIN.maxPassword;
@@ -31,7 +33,7 @@ export async function passwordFields(password) {
 
 export async function signUp({ username, password } = {}, redis) {
   const name = cleanUsername(username);
-  if (!name) return { status: 400, ok: false, error: 'Usuário precisa de 3 a 16 letras ou números (pode usar _ . -), sem espaço.' };
+  if (!name) return { status: 400, ok: false, error: 'Usuário precisa de 3 a 16 letras ou números (pode usar espaço e _ . -).' };
   if (!goodPassword(password)) return { status: 400, ok: false, error: `A senha precisa de pelo menos ${LOGIN.minPassword} caracteres.` };
   const id = randomUUID();
   const [claimed] = await redis([['HSETNX', keyOf(name), 'id', id]]);

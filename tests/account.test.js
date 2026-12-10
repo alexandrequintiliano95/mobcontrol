@@ -6,7 +6,10 @@ import { fakeRedis } from './helpers/redis.js';
 test('usernames: 3 to 16 letters, digits, _ . or -, compared without case', () => {
   assert.equal(cleanUsername(' Ana_Moreira '), 'Ana_Moreira');
   assert.equal(cleanUsername('ab'), null);
-  assert.equal(cleanUsername('com espaço'), null);
+  assert.equal(cleanUsername('com espaço'), 'com espaço', 'a space between words is fine');
+  assert.equal(cleanUsername('  Ana   Paula  '), 'Ana Paula', 'spaces at the ends go, repeated ones become one');
+  assert.equal(cleanUsername('a b'), 'a b');
+  assert.equal(cleanUsername('   '), null);
   assert.equal(cleanUsername('x'.repeat(17)), null);
   assert.equal(cleanUsername('zé.123'), 'zé.123');
 });
@@ -58,4 +61,11 @@ test('the reset tool gives an account a new password that works', async () => {
   assert.equal((await logIn({ username: 'Ana', password: 'novasenha' }, r)).status, 200);
   assert.equal((await logIn({ username: 'Ana', password: 'esqueci1' }, r)).status, 401);
   await assert.rejects(resetCommands('Ana', '123'));
+});
+
+test('names with spaces are one account however the spaces are typed', async () => {
+  const redis = fakeRedis();
+  assert.equal((await signUp({ username: 'Ana Paula', password: 'segredo1' }, redis)).ok, true);
+  assert.equal((await logIn({ username: '  ana   paula ', password: 'segredo1' }, redis)).user.name, 'Ana Paula');
+  assert.equal((await signUp({ username: 'ANA  PAULA', password: 'segredo2' }, redis)).status, 409);
 });
