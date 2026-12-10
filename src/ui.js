@@ -1,5 +1,5 @@
 // DOM interface: HUD, menus and toasts. Buttons carry data-action attributes.
-import { WEAPONS, UPGRADES, MODIFIERS, CARDS, COINS, ITEMS, SKINS, STREAK } from './config.js';
+import { WEAPONS, UPGRADES, MODIFIERS, CARDS, COINS, ITEMS, SKINS, STREAK, BOSS_NAMES } from './config.js';
 import { upgradeCost, missionText, missionPay, upgradeLocked, streakPay, trainCost, canTrain, meritOf, rankOf } from './progress.js';
 import { helpSections } from './help.js';
 import { SOUND_GROUPS } from './audio.js';
@@ -113,7 +113,10 @@ export function createUi(doc) {
         // While the boss lives the bar never looks empty, and the % left shows how close it is (decimals under 10%).
         const left = Math.max(0, state.bossHp) * 100;
         $('hud-boss-fill').style.width = `${left > 0 ? Math.max(2, left) : 0}%`;
-        setText('hud-boss-name', left <= 0 ? 'CHEFÃO DERROTADO' : `CHEFÃO · ${left < 10 ? left.toFixed(1).replace('.', ',') : Math.ceil(left)}%`);
+        // Which boss it is and what it does (and whether it lets zombie dogs loose), so the player knows what is coming.
+        const nm = BOSS_NAMES[state.boss?.kind] ?? BOSS_NAMES.brute;
+        setText('hud-boss-name', left <= 0 ? 'CHEFÃO DERROTADO' : `${nm.label.toUpperCase()} · ${left < 10 ? left.toFixed(1).replace('.', ',') : Math.ceil(left)}%`);
+        setText('hud-boss-tip', [nm.does, state.boss?.dogs ? 'Solta cachorros' : ''].filter(Boolean).join(' · '));
       }
     },
     // Ranking screen: the chosen tab, the nickname box, and either a message or the board.

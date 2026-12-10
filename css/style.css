@@ -338,3 +338,5 @@ button.toggle.small-toggle.off { opacity: 0.55; text-decoration: line-through; }
 .buff.elite { background: linear-gradient(115deg, #f2b705 0%, #ffd23f 35%, #fff6c2 50%, #ffd23f 65%, #f2b705 100%); background-size: 250% 100%;
   animation: gold-sheen 2.2s linear infinite; box-shadow: 0 0 10px rgba(255, 196, 0, 0.6); }
 .buff.elite.low { animation: gold-sheen 2.2s linear infinite, new-blink 0.4s steps(2) infinite; }
+.boss-tip { margin-top: 3px; font-size: 12px; font-weight: 800; color: #ffd0d0; text-shadow: 0 1px 2px #000a; letter-spacing: 0.5px; }
+.boss-tip:empty { display: none; }

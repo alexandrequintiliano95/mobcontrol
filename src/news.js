@@ -36,6 +36,7 @@ export const UPDATES = Object.freeze([
     'A carta Fogo agora se chama Dano extra.',
     'O desafio de vencer operações com 3 estrelas paga bem mais (10.000 na série 5).',
     'Item novo: Velocidade, o batalhão corre 3x mais rápido por 4 segundos.',
+    'A barra do chefão mostra qual é (Brutamontes, Invocador ou Corredor), o que ele faz e se solta cachorros; no rio ela não aparece mais.',
     'O jogo agora se chama só Peteco.',
     'Armas mais variadas: cada tentativa sorteia armas diferentes na estrada, e a arma de escolha ao lado da primeira pode ser Sniper ou Escopeta.',
     'Carta Elite renovada: agora junta Dano extra e Fúria por 12 segundos, ficou dourada, aparece um pouco menos (7% por nível de Carta rara) e nunca vem junto com Dano extra ou Fúria.',

@@ -25,9 +25,9 @@ const ZOMBIE_TEXT = {
   dog: ['Cachorro zumbi', `Aparece em algumas fases a partir da Operação ${DOG.fromLevel}. Entra correndo em zigue-zague e deixa poças de xixi radioativo. Pisar numa poça custa ${DOG.puddleKills} soldados. Mate ele logo e desvie das poças.`],
 };
 const BOSS_TEXT = {
-  brute: ['Chefão brutamontes', 'O clássico: vai até o esquadrão e soca sem parar.'],
-  summoner: ['Chefão invocador', 'Chama zumbis que saem na frente dele e correm direto para os soldados.'],
-  charger: ['Chefão corredor', 'Chega bem mais rápido.'],
+  brute: ['Brutamontes', 'O clássico: vai até o esquadrão e soca sem parar.'],
+  summoner: ['Invocador', 'Chama zumbis que saem na frente dele e correm direto para os soldados.'],
+  charger: ['Corredor', 'Chega bem mais rápido.'],
 };
 const ITEM_NOTE = (it) => `${it.tip}. Custa ${it.cost} moedas; até ${it.perRun} por fase.`;
 
@@ -50,7 +50,7 @@ export function helpSections() {
     { id: 'weapons', title: 'Armas', entries: [...WEAPON_ORDER, 'shotgun'].map((id) => ({ name: WEAPONS[id].label, text: WEAPON_TEXT[id] })) },
     { id: 'zombies', title: 'Zumbis', entries: Object.keys(ZOMBIES).map((id) => ({ name: ZOMBIE_TEXT[id][0], text: ZOMBIE_TEXT[id][1] })) },
     { id: 'boss', title: 'Chefão', entries: [
-      { name: 'No fim da estrada', text: 'O chefão vem até o esquadrão e soca. Arraste para cima e para baixo para recuar e ganhar tempo atirando.' },
+      { name: 'No fim da estrada', text: 'O chefão vem até o esquadrão e soca. Arraste para cima e para baixo para recuar e ganhar tempo atirando. A barra de vida mostra qual chefão é, o que ele faz e se solta cachorros.' },
       ...BOSS_KINDS.map((id) => ({ name: BOSS_TEXT[id][0], text: BOSS_TEXT[id][1] })),
       { name: 'Chefão com cachorros', text: `A partir da Operação ${DOG.bossFrom}, alguns chefões soltam até ${DOG.bossMax} cachorros zumbi durante a luta, um a cada ${DOG.bossEvery} segundos. Eles correm direto para os soldados e sempre mordem pelo menos uma vez (cada mordida leva ${BOSS_MINIONS.dogBite}); depois ficam mordendo até você matar.` },
     ] },

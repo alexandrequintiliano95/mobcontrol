@@ -92,6 +92,12 @@ export const BOSS_MINIONS = deepFreeze({ speed: 6, turn: 4, ahead: 2.5, dogBite:
 // full fire (the number on it never goes down), so a big squad does not grab a weapon it did not aim at.
 export const WEAPON_BARREL = deepFreeze({ sizeAt: 35, holdSeconds: 1.5 });
 export const BOSS_KINDS = deepFreeze(['brute', 'summoner', 'charger']);
+// The boss's name and what it does, shown on its health bar (and the help screen).
+export const BOSS_NAMES = deepFreeze({
+  brute: { label: 'Brutamontes', does: 'Soca sem parar' },
+  summoner: { label: 'Invocador', does: 'Chama zumbis' },
+  charger: { label: 'Corredor', does: 'Chega bem mais rápido' },
+});
 
 export const BOSS = deepFreeze({ radius: 1.6, speed: 2.4, killRate: 8, reach: 0.8, retreat: 10, advance: 4, stepSpeed: 9, chase: 2, minSeconds: 6, summonEvery: 2.5, summonCount: 3, chargerSpeed: 3.6, tankPunch: 0.6, punch: 1 });
 // From operation 50 on the boss walks in faster, chases harder and punches faster.

@@ -468,7 +468,9 @@ function updateHud() {
     label: game.level.bonus ? 'Fase bônus: rio' : null,
     progress: game.phase === 'run' ? game.squad.z / game.level.length : 1,
     weapon: game.squad.weapon,
-    bossHp: game.phase === 'boss' || (game.phase === 'won' && game.boss.maxHp) ? Math.max(0, game.boss.hp / game.boss.maxHp) : null,
+    // No boss bar on the river stage (it has no boss).
+    bossHp: !game.level.bonus && (game.phase === 'boss' || (game.phase === 'won' && game.boss.maxHp)) ? Math.max(0, game.boss.hp / game.boss.maxHp) : null,
+    boss: { kind: game.boss.kind, dogs: (game.level.boss.dogs ?? 0) > 0 },
   });
   ui.items(game.itemsLeft, carried, state === 'playing' && countdown <= 0 && game.phase !== 'won' && game.phase !== 'lost');
   ui.buffs(Object.keys(game.buffs).map((id) => ({ id, left: buffLeft(game, id) })).filter((b) => b.left > 0));
