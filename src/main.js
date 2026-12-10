@@ -41,7 +41,7 @@ ui.setToggles(save);
 const audio = createAudio();
 const haptics = createHaptics();
 const wakeLock = createWakeLock();
-function applySettings(s) { audio.enabled = s.sound; haptics.enabled = s.vibe; }
+function applySettings(s) { audio.enabled = s.sound; audio.off = new Set(s.soundsOff ?? []); haptics.enabled = s.vibe; }
 applySettings(save);
 
 // Event → sound and vibration.
@@ -334,6 +334,13 @@ ui.onAction((action) => {
         return;
       }
       const [kind, id] = action.split(':');
+      if (kind === 'toggle-group') {
+        const off = new Set(save.soundsOff ?? []);
+        if (off.has(id)) off.delete(id); else off.add(id);
+        save.soundsOff = [...off];
+        persist(); ui.setToggles(save); hooks.onSettings?.(save);
+        return;
+      }
       if (kind === 'rank-tab') { showRank(id); return; }
       const buy = { buy: buyUpgrade, 'item-buy': buyItem, 'skin-buy': buySkin, 'skin-pick': pickSkin }[kind];
       if (kind === 'tab') { shopTab = id; ui.show('shop', { save, tab: shopTab }); }

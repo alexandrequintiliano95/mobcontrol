@@ -28,6 +28,20 @@ export const SAMPLES = {
   shot_sniper: { file: './sounds/shotgun.mp3', gain: 0.4, solo: true },
 };
 
+// Sound groups the player can turn off one by one (pause screen): label and the sounds in each. Anything not listed
+// belongs to "game".
+export const SOUND_GROUPS = {
+  weapons: { label: 'ARMAS', sounds: ['shot', 'cannon', 'rocketBoom'] },
+  blasts: { label: 'EXPLOSÕES', sounds: ['explode'] },
+  creatures: { label: 'CACHORRO E ZUMBIS', sounds: ['bark', 'zombieDown', 'sizzle', 'bossRoar', 'hit'] },
+  game: { label: 'JOGO', sounds: [] },
+};
+export function groupOf(name) {
+  if (name.startsWith('shot')) return 'weapons';
+  for (const [id, g] of Object.entries(SOUND_GROUPS)) if (g.sounds.includes(name)) return id;
+  return 'game';
+}
+
 const SHOTS = new Set(['rifle', 'smg', 'ak47', 'minigun', 'sniper', 'shotgun', 'bazooka']);
 // Name of the shot sound for a weapon (falls back to the generic one).
 export const shotSound = (weapon) => (SHOTS.has(weapon) ? `shot_${weapon}` : 'shot');
@@ -36,7 +50,8 @@ export function createAudio() {
   let ctx = null, master = null, noiseBuf = null;
   const buffers = new Map(); // file -> decoded AudioBuffer
   const allow = createLimiter(GAPS);
-  const audio = { enabled: true };
+  // `off`: sound groups turned off (see SOUND_GROUPS).
+  const audio = { enabled: true, off: new Set() };
 
   audio.unlock = () => {
     try {
@@ -227,7 +242,7 @@ export function createAudio() {
 
   // `size` (0 to 1) is how big the squad is, for the shots (fuller with more soldiers).
   audio.play = (name, size = 0) => {
-    if (!audio.enabled || !ctx || ctx.state !== 'running') return;
+    if (!audio.enabled || !ctx || ctx.state !== 'running' || audio.off.has(groupOf(name))) return;
     if (!allow(name, ctx.currentTime)) return;
     try {
       const spec = SAMPLES[name], buf = spec && buffers.get(spec.file);

@@ -28,3 +28,16 @@ test('the bark and the sniper are recorded; the sniper plays one shot at a time'
   assert.deepEqual(Object.keys(SAMPLES).filter((n) => n.startsWith('shot')), ['shot_sniper']);
   for (const s of Object.values(SAMPLES)) assert.ok(existsSync(s.file.replace(/^\.\//, '')), s.file);
 });
+test('every sound belongs to a group that can be turned off on its own', async () => {
+  const { SOUND_GROUPS, groupOf } = await import('../src/audio.js');
+  assert.deepEqual(Object.keys(SOUND_GROUPS), ['weapons', 'blasts', 'creatures', 'game']);
+  for (const n of ['shot_rifle', 'shot_sniper', 'shot', 'cannon', 'rocketBoom']) assert.equal(groupOf(n), 'weapons', n);
+  for (const n of ['explode']) assert.equal(groupOf(n), 'blasts', n);
+  for (const n of ['bark', 'zombieDown', 'sizzle', 'bossRoar']) assert.equal(groupOf(n), 'creatures', n);
+  for (const n of ['click', 'gateGood', 'win', 'soldierDown']) assert.equal(groupOf(n), 'game', n);
+});
+test('the save knows the same sound groups as the audio', async () => {
+  const { SOUND_GROUPS } = await import('../src/audio.js');
+  const { normalizeSave } = await import('../src/storage.js');
+  assert.deepEqual(normalizeSave({ soundsOff: Object.keys(SOUND_GROUPS) }).soundsOff, Object.keys(SOUND_GROUPS));
+});

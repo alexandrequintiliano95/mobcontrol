@@ -2,6 +2,7 @@
 import { WEAPONS, UPGRADES, MODIFIERS, CARDS, COINS, ITEMS, SKINS, STREAK } from './config.js';
 import { upgradeCost, missionText, missionPay, upgradeLocked, streakPay, trainCost, canTrain, meritOf, rankOf } from './progress.js';
 import { helpSections } from './help.js';
+import { SOUND_GROUPS } from './audio.js';
 import { UPDATES } from './news.js';
 import { rankEmblem } from './emblem.js';
 import { BOARD_INFO } from './ranking.js';
@@ -398,8 +399,18 @@ export function createUi(doc) {
       void el.offsetWidth;
       el.style.animation = '';
     },
-    setToggles({ sound, vibe }) {
+    setToggles({ sound, vibe, soundsOff = [] }) {
       $('btn-sound').textContent = `SOM: ${sound ? 'LIGADO' : 'DESLIGADO'}`;
+      // One switch per sound group (only matters while the sound is on).
+      $('sound-groups').hidden = !sound;
+      $('sound-groups').replaceChildren(...Object.entries(SOUND_GROUPS).map(([id, g]) => {
+        const b = doc.createElement('button');
+        const on = !soundsOff.includes(id);
+        b.className = on ? 'toggle small-toggle' : 'toggle small-toggle off';
+        b.dataset.action = `toggle-group:${id}`;
+        b.textContent = `${g.label}: ${on ? 'COM SOM' : 'SEM SOM'}`;
+        return b;
+      }));
       $('btn-vibe').textContent = `VIBRAÇÃO: ${vibe ? 'LIGADA' : 'DESLIGADA'}`;
     },
   };
