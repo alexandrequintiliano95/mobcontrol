@@ -10,7 +10,7 @@ import { loadAuth, saveAuth, signUp, logIn, logOut, pushSave, pullSave } from '.
 import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
 import { WEAPONS, CARDS, THEMES } from './config.js';
-import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins } from './progress.js';
+import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest } from './progress.js';
 import { NEWS, newsPending, markNewsSeen } from './news.js';
 import { sendScore, loadBoard } from './ranking.js';
 import { weekKey } from './week.js';
@@ -132,6 +132,10 @@ let briefing = false;
 let shownCount = null;
 let earned = 0, stars = 1; // coins and stars of the run that just ended
 let missionsDone = []; // missions the run that just ended completed
+let medalsDone = []; // achievements the run that just ended unlocked
+let shopMedals = []; // achievements a purchase just unlocked (shown once on the barracks)
+let chest = null; // what the chest gave after a 3-star win ({ coins } or { item, count })
+let closeCall = null; // boss life left (0..1) when a run was lost close to beating it
 let shopTab = 'upgrades';
 let helpFrom = 'menu';
 let rankTab = 'level';
@@ -275,8 +279,8 @@ function setState(next) {
   else if (next === 'rank') showRank();
   else if (next === 'playing') ui.show(null);
   else if (next === 'paused') ui.show('pause');
-  else if (next === 'won') ui.show('won', { level: game.level.number, soldiers: game.soldiers.length, stars, coins: earned, missions: missionsDone, invite: !bonusOp && inviteLogin(game.level.number), bonus: bonusOp, nextBonus: bonusOp || DEMO ? null : bonusFor(save) });
-  else if (next === 'lost') ui.show('lost', { level: game.level.number, coins: earned, missions: missionsDone, bonus: bonusOp, progress: game.squad.z / game.level.length });
+  else if (next === 'won') ui.show('won', { level: game.level.number, soldiers: game.soldiers.length, stars, coins: earned, missions: missionsDone, medals: medalsDone, chest, invite: !bonusOp && inviteLogin(game.level.number), bonus: bonusOp, nextBonus: bonusOp || DEMO ? null : bonusFor(save) });
+  else if (next === 'lost') ui.show('lost', { level: game.level.number, coins: earned, missions: missionsDone, medals: medalsDone, closeCall, bonus: bonusOp, progress: game.squad.z / game.level.length });
   if (next === 'won' || next === 'lost' || next === 'menu') ui.showModCard(false);
   if (next === 'playing') hooks.onStart();
   else hooks.onPause();
@@ -356,12 +360,19 @@ ui.onAction((action) => {
           persist(); shareScore(); audio.play('recruit'); haptics.buzz('medium');
           const after = rankOf(meritOf(save));
           if (after.index > before.index) { popupOpen = true; ui.promoted(after); audio.play('win'); }
+          shopMedals = checkAchievements(save, null);
+          persist();
         }
-        ui.show('shop', { save, tab: shopTab });
+        ui.show('shop', { save, tab: shopTab, medals: shopMedals });
+        shopMedals = [];
       }
       else if (buy) {
-        if (buy(save, id)) { persist(); audio.play('recruit'); haptics.buzz('medium'); }
-        ui.show('shop', { save, tab: shopTab });
+        if (buy(save, id)) {
+          shopMedals = checkAchievements(save, null);
+          persist(); shareScore(); audio.play('recruit'); haptics.buzz('medium');
+        }
+        ui.show('shop', { save, tab: shopTab, medals: shopMedals });
+        shopMedals = [];
       } else hooks.onAction?.(action);
   }
 });
@@ -427,6 +438,13 @@ function afterSteps(events) {
   hooks.onEvents(events, game);
   if ((game.phase === 'won' || game.phase === 'lost') && !endTimer) {
     const n = game.level.number;
+    const tallyRun = (won, extra) => (testRun() ? [] : checkAchievements(save, {
+      won, kills: game.kills, dogKills: tally.dogKills, cards: tally.cards, bossLosses: tally.bossLosses, atBoss: tally.atBoss, ...extra,
+    }));
+    chest = null;
+    // "Faltou pouco": the run was lost against the boss with a tenth of its life or less left.
+    closeCall = game.phase === 'lost' && !bonusOp && game.boss.maxHp && game.boss.hp > 0 && game.boss.hp / game.boss.maxHp <= 0.1
+      ? game.boss.hp / game.boss.maxHp : null;
     if (bonusOp) {
       // River stage: one try; pays about three times the operation when won, and never changes the operation.
       stars = game.phase === 'won' ? starsFor(game.soldiers.length, peak) : 0;
@@ -434,6 +452,7 @@ function afterSteps(events) {
       save.coins += earned;
       save.bonusDone = Math.max(save.bonusDone ?? 0, n);
       missionsDone = [];
+      medalsDone = tallyRun(game.phase === 'won', { bonus: true, stars });
       if (!testRun()) recordRun(save, { won: false, stars: 0, coins: earned, missions: 0 }, weekKey());
       persist();
       shareScore();
@@ -456,6 +475,8 @@ function afterSteps(events) {
       dogKills: tally.dogKills, cleanDogKills: tally.cleanDogKills, weapon: game.squad.weapon, bossLosses: tally.bossLosses,
       atBoss: tally.atBoss, modifiers: game.level.modifiers?.length ?? 0,
     }, today());
+    medalsDone = tallyRun(won, { stars: won ? stars : 0 });
+    if (won && stars === 3 && !testRun()) chest = openChest(save, n);
     if (!testRun()) {
       recordRun(save, { won, stars: won ? stars : 0, coins: earned + missionsDone.reduce((s, m) => s + m.paid, 0), missions: missionsDone.length }, weekKey());
     }

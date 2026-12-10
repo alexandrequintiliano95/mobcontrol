@@ -1,5 +1,5 @@
 // Coins and permanent upgrades (the barracks). Pure functions over the save object.
-import { UPGRADES, COINS, ITEMS, SKINS, MISSION_TYPES, DAILY_MISSIONS, LONG_MISSIONS, MISSION_SERIES, STREAK, TRAINING, RANKS, BONUS } from './config.js';
+import { UPGRADES, COINS, ITEMS, SKINS, MISSION_TYPES, DAILY_MISSIONS, LONG_MISSIONS, MISSION_SERIES, STREAK, TRAINING, RANKS, BONUS, ACHIEVEMENTS, ACHIEVEMENT_STATS, CHEST } from './config.js';
 import { createRng } from './rng.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -224,5 +224,52 @@ export function recordRun(save, r, week) {
 export const rankingScore = (save, week) => ({
   level: Math.max(0, save.level - 1), stars: save.rank.stars, missions: save.rank.missions,
   coins: save.rank.coins, week, weekWins: save.rank.week === week ? save.rank.weekWins : 0,
-  merit: meritOf(save), gold: save.skin === 'gold',
+  merit: meritOf(save), gold: save.skin === 'gold', medals: (save.achievements ?? []).length,
 });
+
+// Achievements: adds a run (or nothing, `r` null, after a purchase) to the totals and unlocks every achievement whose
+// goal is now met. Returns the ones unlocked now ([{ id, label }]).
+export function checkAchievements(save, r) {
+  const st = (save.stats ??= Object.fromEntries(ACHIEVEMENT_STATS.map((k) => [k, 0])));
+  const got = (save.achievements ??= []);
+  if (r) {
+    st.kills += r.kills ?? 0;
+    st.dogs += r.dogKills ?? 0;
+    st.cards += r.cards ?? 0;
+    if (r.won && r.bonus) st.river++;
+    if (r.won && !r.bonus && r.stars === 3) st.stars3++;
+  }
+  const won = Math.max(0, (save.level ?? 1) - 1);
+  const met = {
+    untouched: r && r.won && !r.bonus && r.bossLosses === 0,
+    army: r && r.atBoss >= 300,
+    wardrobe: Object.keys(SKINS).every((id) => save.skins?.includes(id)),
+    marshal: rankOf(meritOf(save)).next === null,
+  };
+  const now = [];
+  for (const [id, a] of Object.entries(ACHIEVEMENTS)) {
+    if (got.includes(id)) continue;
+    const ok = a.level ? won >= a.level : a.stat ? st[a.stat] >= a.goal : !!met[id];
+    if (!ok) continue;
+    got.push(id);
+    now.push({ id, label: a.label });
+  }
+  return now;
+}
+
+// Chest after a 3-star win: coins or an item, added to the save. Returns { coins } or { item, count }.
+export function openChest(save, n, rng = Math.random) {
+  const r = rng();
+  if (r < CHEST.coinsChance) {
+    const [lo, hi] = CHEST.coins;
+    const coins = Math.round(winCoins(n, 1) * (lo + ((hi - lo) * r) / CHEST.coinsChance));
+    save.coins += coins;
+    return { coins };
+  }
+  const ids = Object.keys(ITEMS);
+  const k = ((r - CHEST.coinsChance) / (1 - CHEST.coinsChance)) * ids.length;
+  const item = ids[Math.min(ids.length - 1, Math.floor(k))];
+  const count = k % 1 < CHEST.twoItems ? 2 : 1;
+  save.items[item] = (save.items[item] ?? 0) + count;
+  return { item, count };
+}

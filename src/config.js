@@ -233,6 +233,29 @@ export const THEMES = deepFreeze({
 // the operation pays. It is meant to be won most of the time (the autopilot with no upgrades wins about 13 in 14).
 export const BONUS = deepFreeze({ first: 15, every: 10, pay: 3, hordeHp: 0.4, redGate: 0.5, current: { push: 3.4, period: 8 } });
 
+// Achievements (medals): kept forever, each unlocked once. `stat` goals add up over runs (`save.stats`), `level` is the
+// highest operation won, the others are checked in progress.js (`checkAchievements`). Their count shows on the ranking.
+export const ACHIEVEMENTS = deepFreeze({
+  firstWin: { label: 'Primeira vitória', text: 'Vença uma operação', level: 1 },
+  op50: { label: 'Veterano', text: 'Vença a Operação 50', level: 50 },
+  op100: { label: 'Centenário', text: 'Vença a Operação 100', level: 100 },
+  op200: { label: 'Lenda', text: 'Vença a Operação 200', level: 200 },
+  untouched: { label: 'Intocável', text: 'Vença um chefão sem perder soldado para ele' },
+  army: { label: 'Exército completo', text: 'Chegue ao chefão com 300 soldados' },
+  dogs: { label: 'Caçador de cachorros', text: 'Mate 100 cachorros zumbis', stat: 'dogs', goal: 100 },
+  killer: { label: 'Exterminador', text: 'Mate 50.000 zumbis', stat: 'kills', goal: 50000 },
+  cards: { label: 'Mestre das cartas', text: 'Pegue 300 cartas', stat: 'cards', goal: 300 },
+  sailor: { label: 'Marinheiro', text: 'Vença 5 fases bônus no rio', stat: 'river', goal: 5 },
+  perfect: { label: 'Perfeccionista', text: 'Vença 50 operações com 3 estrelas', stat: 'stars3', goal: 50 },
+  wardrobe: { label: 'Colecionador', text: 'Tenha todos os uniformes' },
+  marshal: { label: 'Marechal', text: 'Chegue à patente de Marechal' },
+});
+export const ACHIEVEMENT_STATS = deepFreeze(['kills', 'dogs', 'cards', 'river', 'stars3']);
+
+// Chest opened after every operation won with 3 stars: half the time coins (one to two times a 1-star win of that
+// operation), otherwise one item at random (sometimes two).
+export const CHEST = deepFreeze({ coinsChance: 0.5, coins: [1, 2], twoItems: 0.3 });
+
 // Prize for days in a row: the first open of each day gives that day's prize (coins grow with the operation, like the
 // missions; items are always whole). Missing a day starts over at day 1; after day 7 it starts over too.
 export const STREAK = deepFreeze([

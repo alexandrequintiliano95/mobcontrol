@@ -1,5 +1,5 @@
 // Progress and settings saved on the device. Never throws (private mode, blocked storage).
-import { UPGRADES, COINS, ITEMS, MISSION_TYPES, SKINS, SEASON, TRAINING } from './config.js';
+import { UPGRADES, COINS, ITEMS, MISSION_TYPES, SKINS, SEASON, TRAINING, ACHIEVEMENTS, ACHIEVEMENT_STATS } from './config.js';
 
 // Sound groups that can be turned off (see SOUND_GROUPS in audio.js; kept here so the save needs no audio code).
 const SOUND_GROUP_IDS = ['weapons', 'blasts', 'creatures', 'game'];
@@ -38,6 +38,9 @@ const extras = (data = {}) => {
   const skin = skins.includes(data.skin) ? data.skin : 'blue';
   return { items, missions, skins, skin };
 };
+// Achievements unlocked and the totals behind them (see ACHIEVEMENTS).
+const achievementsOf = (a) => (Array.isArray(a) ? Object.keys(ACHIEVEMENTS).filter((id) => a.includes(id)) : []);
+const statsOf = (st) => Object.fromEntries(ACHIEVEMENT_STATS.map((k) => [k, count(st?.[k])]));
 // Trainings bought per upgrade (see TRAINING).
 const trainingOf = (t) => Object.fromEntries(TRAINING.ids.map((id) => [id, count(t?.[id])]));
 // Days in a row the game was opened (see claimStreak in progress.js).
@@ -59,7 +62,7 @@ export function loadSave(storage = defaultStorage()) {
 
 // Any stored or downloaded save, repaired into a valid one (defaults for anything missing or nonsense).
 export function normalizeSave(data) {
-  const fresh = () => ({ ...DEFAULTS, seen: [...DEFAULTS.seen], upgrades: noUpgrades(), ...extras(), ...ranking(), updatedAt: 0, prankSeen: 0, streak: streakOf(), training: trainingOf(), bonusDone: 0, soundsOff: [] });
+  const fresh = () => ({ ...DEFAULTS, seen: [...DEFAULTS.seen], upgrades: noUpgrades(), ...extras(), ...ranking(), updatedAt: 0, prankSeen: 0, streak: streakOf(), training: trainingOf(), bonusDone: 0, soundsOff: [], achievements: [], stats: statsOf() });
   if (!data || typeof data !== 'object' || Array.isArray(data)) return fresh();
   // A save from another season starts over; only the sound and vibration settings carry on.
   if (data.season !== SEASON) {
@@ -89,6 +92,8 @@ export function normalizeSave(data) {
     training: trainingOf(data.training),
     bonusDone: count(data.bonusDone),
     soundsOff: soundsOffOf(data.soundsOff),
+    achievements: achievementsOf(data.achievements),
+    stats: statsOf(data.stats),
   };
 }
 
@@ -105,7 +110,7 @@ export const saveData = (save) => ({
   season: SEASON, level: save.level, sound: save.sound, vibe: save.vibe, seen: save.seen ?? [...DEFAULTS.seen], coins: save.coins ?? 0, upgrades: save.upgrades ?? noUpgrades(),
   items: save.items, missions: save.missions, skins: save.skins, skin: save.skin, rank: save.rank, updatedAt: save.updatedAt ?? 0,
   prankSeen: save.prankSeen ?? 0, streak: save.streak ?? streakOf(),
-  training: save.training ?? trainingOf(), bonusDone: save.bonusDone ?? 0, soundsOff: save.soundsOff ?? [],
+  training: save.training ?? trainingOf(), bonusDone: save.bonusDone ?? 0, soundsOff: save.soundsOff ?? [], achievements: save.achievements ?? [], stats: save.stats ?? statsOf(),
 });
 
 // Stores the save, stamped with when (`now`), so two devices of one account can tell which is newer.

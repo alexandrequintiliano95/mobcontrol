@@ -136,7 +136,7 @@ test('the ranking totals add up runs; weekly wins start over in a new week', asy
   assert.deepEqual(s.rank, { stars: 3, missions: 2, coins: 130, week: '2026-W50', weekWins: 1 });
   recordRun(s, { won: true, stars: 2, coins: 50, missions: 0 }, '2026-W51');
   assert.deepEqual(s.rank, { stars: 5, missions: 2, coins: 180, week: '2026-W51', weekWins: 1 });
-  assert.deepEqual(rankingScore(s, '2026-W51'), { level: 30, stars: 5, missions: 2, coins: 180, week: '2026-W51', weekWins: 1, merit: 0, gold: false });
+  assert.deepEqual(rankingScore(s, '2026-W51'), { level: 30, stars: 5, missions: 2, coins: 180, week: '2026-W51', weekWins: 1, merit: 0, gold: false, medals: 0 });
   assert.equal(rankingScore(s, '2026-W52').weekWins, 0);
 });
 
@@ -211,4 +211,21 @@ test('training adds a little to the upgrade it trains', () => {
   const p0 = perksFrom({ damage: 10 }), p1 = perksFrom({ damage: 10 }, { damage: 3, tank: 2 });
   assert.ok(Math.abs(p1.damage - p0.damage - 0.03) < 1e-9);
   assert.ok(Math.abs(p1.tankHp - perksFrom({}).tankHp - 0.02) < 1e-9);
+});
+
+test('a chest gives coins or items, scaled to the operation', async () => {
+  const { openChest } = await import('../src/progress.js');
+  const { normalizeSave } = await import('../src/storage.js');
+  const { ITEMS } = await import('../src/config.js');
+  let coins = 0, items = 0;
+  for (let i = 0; i < 200; i++) {
+    const s = normalizeSave({ level: 60 });
+    const before = s.coins;
+    const p = openChest(s, 60, () => (i % 20) / 20);
+    if (p.coins) { coins++; assert.equal(s.coins - before, p.coins); assert.ok(p.coins > 0); }
+    else { items++; assert.ok(ITEMS[p.item]); assert.equal(s.items[p.item], p.count); }
+  }
+  assert.ok(coins > 0 && items > 0);
+  const lo = openChest(normalizeSave({}), 1, () => 0), hi = openChest(normalizeSave({}), 150, () => 0);
+  assert.ok(hi.coins > lo.coins);
 });

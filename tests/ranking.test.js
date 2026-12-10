@@ -40,7 +40,7 @@ test('a submitted score shows up on every board, and only ever goes up', async (
   for (const k of [...redis.kv.keys()]) if (k.startsWith('rank:wait')) redis.kv.delete(k);
   await submitScore(score({ token: ana.token, level: 50 }), redis, NOW);
   const top = await readBoard('level', me, redis, NOW);
-  assert.deepEqual(top.rows, [{ rank: 1, name: 'Ana', score: 120, me: true, merit: 0, gold: false }, { rank: 2, name: 'Bia', score: 80, me: false, merit: 0, gold: false }]);
+  assert.deepEqual(top.rows, [{ rank: 1, name: 'Ana', score: 120, me: true, merit: 0, gold: false, medals: 0 }, { rank: 2, name: 'Bia', score: 80, me: false, merit: 0, gold: false, medals: 0 }]);
   assert.deepEqual(top.mine, { rank: 1, score: 120 });
   const coins = await readBoard('coins', me, redis, NOW);
   assert.equal(coins.rows[0].name, 'Bia');
@@ -92,4 +92,14 @@ test('scores from before the merit board still count, with no merit', () => {
   assert.equal(s.merit, 0);
   assert.equal(s.gold, false);
   assert.equal(checkScore(score({ merit: -1 }), NOW, ANA), null);
+});
+
+test('every row carries the player medal count (achievements); old scores have none, impossible counts are refused', async () => {
+  assert.equal(checkScore(score(), NOW, ANA).medals, 0);
+  assert.equal(checkScore(score({ medals: 999 }), NOW, ANA), null);
+  const redis = fakeRedis();
+  const ana = await signUp({ username: 'Ana', password: 'segredo1' }, redis);
+  await submitScore(score({ token: ana.token, medals: 7 }), redis, NOW);
+  const level = await readBoard('level', ana.user.id, redis, NOW);
+  assert.equal(level.rows[0].medals, 7);
 });

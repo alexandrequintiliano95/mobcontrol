@@ -1,5 +1,5 @@
 // DOM interface: HUD, menus and toasts. Buttons carry data-action attributes.
-import { WEAPONS, UPGRADES, MODIFIERS, CARDS, COINS, ITEMS, SKINS, STREAK, BOSS_NAMES } from './config.js';
+import { WEAPONS, UPGRADES, MODIFIERS, CARDS, COINS, ITEMS, SKINS, STREAK, BOSS_NAMES, ACHIEVEMENTS } from './config.js';
 import { upgradeCost, missionText, missionPay, upgradeLocked, streakPay, trainCost, canTrain, meritOf, rankOf } from './progress.js';
 import { helpSections } from './help.js';
 import { SOUND_GROUPS } from './audio.js';
@@ -61,13 +61,18 @@ export function createUi(doc) {
         if (data.rank) $('menu-rank').replaceChildren(emblemEl(doc, data.rank.index), doc.createTextNode(`PATENTE: ${data.rank.label.toUpperCase()}`));
         else $('menu-rank').replaceChildren();
       }
-      if (screen === 'shop') this.shop(data.save, data.tab);
+      if (screen === 'shop') this.shop(data.save, data.tab, data.medals);
       if (screen === 'won') $('won-coins').textContent = `+${data.coins ?? 0}`;
       if (screen === 'lost') $('lost-coins').textContent = `+${data.coins ?? 0}`;
       if (screen === 'won' || screen === 'lost') {
         $(`${screen}-missions`).replaceChildren(...(data.missions ?? []).map((id) => {
           const el = doc.createElement('div');
           el.textContent = `MISSÃO: ${missionText(id).toUpperCase()} +${id.paid}`;
+          return el;
+        }), ...(data.medals ?? []).map((m) => {
+          const el = doc.createElement('div');
+          el.className = 'medal';
+          el.textContent = `CONQUISTA: ${m.label.toUpperCase()}`;
           return el;
         }));
       }
@@ -82,6 +87,17 @@ export function createUi(doc) {
       }
       if (screen === 'won') {
         $('won-invite').hidden = !data.invite;
+        // Chest after a 3-star win: what came out of it.
+        const chest = $('won-chest');
+        chest.hidden = !data.chest;
+        if (data.chest) {
+          $('won-chest-prize').textContent = data.chest.coins
+            ? `+${data.chest.coins} MOEDAS`
+            : `+${data.chest.count} ${ITEMS[data.chest.item].label.toUpperCase()}`;
+          chest.classList.remove('open');
+          void chest.offsetWidth;
+          chest.classList.add('open');
+        }
         $('won-bonus').hidden = !data.nextBonus;
         if (data.bonus) {
           $('won-title').textContent = 'FASE BÔNUS CONCLUÍDA!';
@@ -92,6 +108,10 @@ export function createUi(doc) {
         $('lost-detail').textContent = `Operação ${data.level}`;
         $('lost-retry').textContent = data.bonus ? 'PRÓXIMA OPERAÇÃO' : 'TENTAR DE NOVO';
         $('lost-retry').dataset.action = data.bonus ? 'next' : 'restart';
+        // "Faltou pouco": lost with the boss nearly dead.
+        $('lost-close').hidden = data.closeCall == null;
+        if (data.closeCall != null) $('lost-close').textContent = `FALTOU POUCO! CHEFÃO COM ${Math.max(1, Math.ceil(data.closeCall * 100))}%`;
+        $('lost-retry').classList.toggle('pulse', data.closeCall != null);
         if (data.bonus) $('lost-detail').textContent = `Fase bônus: chegou a ${Math.round(Math.min(1, data.progress ?? 0) * 100)}% do rio`;
       }
     },
@@ -135,7 +155,7 @@ export function createUi(doc) {
         const person = el('rank-person', '');
         if (r.merit !== undefined) {
           const rk = rankOf(r.merit);
-          who.append(el('rank-badge-mini', rk.label));
+          who.append(el('rank-badge-mini', r.medals ? `${rk.label} · ${r.medals} ${r.medals === 1 ? 'medalha' : 'medalhas'}` : rk.label));
           person.append(emblemEl(doc, rk.index));
         }
         person.append(who);
@@ -248,8 +268,10 @@ export function createUi(doc) {
       list.scrollTop = 0;
     },
     // Barracks, one tab at a time: upgrades, items, looks and missions.
-    shop(save, tab = 'upgrades') {
+    shop(save, tab = 'upgrades', medals = []) {
       const { coins = 0 } = save;
+      $('shop-medal').hidden = !medals.length;
+      $('shop-medal').textContent = medals.map((m) => `CONQUISTA: ${m.label.toUpperCase()}`).join(' · ');
       $('shop-coins').textContent = String(coins);
       const rk = rankOf(meritOf(save));
       $('shop-rank').replaceChildren(emblemEl(doc, rk.index), doc.createTextNode(`PATENTE: ${rk.label.toUpperCase()} · ${rk.merit} de mérito${rk.next !== null ? ` (${rk.nextLabel}: ${rk.next})` : ''}`));
@@ -303,6 +325,18 @@ export function createUi(doc) {
         rows = [
           head('DIÁRIAS (novas amanhã)'), ...ms.daily.map(mission),
           head(`DESAFIOS (série ${ms.series})`), el('p', 'shop-note', 'Ficam até serem feitos. Quando acabarem todos, vem uma série nova e mais difícil.'), ...ms.long.map(mission),
+          head(`CONQUISTAS (${(save.achievements ?? []).length} de ${Object.keys(ACHIEVEMENTS).length})`),
+          el('p', 'shop-note', 'Medalhas para sempre. O total aparece ao lado do seu nome no ranking.'),
+          ...Object.entries(ACHIEVEMENTS).map(([id, a]) => {
+            const got = (save.achievements ?? []).includes(id);
+            let tip = a.text, bar = null;
+            if (!got && a.stat) {
+              const have = Math.min(a.goal, save.stats?.[a.stat] ?? 0);
+              tip = `${a.text} · ${have.toLocaleString('pt-BR')}/${a.goal.toLocaleString('pt-BR')}`;
+              bar = el('div', 'shop-bar'); const fill = el('span'); fill.style.width = `${(100 * have) / a.goal}%`; bar.append(fill);
+            }
+            return row(a.label, tip, bar, el('div', got ? 'shop-reward medal-on' : 'shop-reward medal-off', got ? 'MEDALHA' : '—'), got ? 'done' : '');
+          }),
         ];
       }
       $('shop-list').replaceChildren(...rows);

@@ -10,7 +10,7 @@ export const BOARDS = { level: 'level', week: 'weekWins', missions: 'missions', 
 const TOP = 50;
 const SUBMIT_EVERY_S = 5;
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const LIMITS = { level: 9999, missions: 1e5, coins: 1e8, weekWins: 5000, merit: 1e4 };
+const LIMITS = { level: 9999, missions: 1e5, coins: 1e8, weekWins: 5000, merit: 1e4, medals: 50 };
 
 // One set of boards per season (see SEASON in config.js).
 const keyOf = (board, now) => (board === 'week' ? `rank:s${SEASON}:week:${weekKey(now)}` : `rank:s${SEASON}:${board}`);
@@ -30,7 +30,10 @@ export function checkScore(s, now = new Date(), user = null) {
   // Merit and the golden name came later: a score without them counts as none.
   const merit = s.merit ?? 0;
   if (!whole(merit, LIMITS.merit)) return null;
-  return { id: user.id, name, level: s.level, stars: s.stars, missions: s.missions, coins: s.coins, weekWins: s.week === weekKey(now) ? s.weekWins : 0, merit, gold: s.gold === true };
+  // Achievements (medals) came later still: none when missing.
+  const medals = s.medals ?? 0;
+  if (!whole(medals, LIMITS.medals)) return null;
+  return { id: user.id, name, level: s.level, stars: s.stars, missions: s.missions, coins: s.coins, weekWins: s.week === weekKey(now) ? s.weekWins : 0, merit, gold: s.gold === true, medals };
 }
 
 // Only a signed-in player (body.token) can send a score, and only for their own account.
@@ -41,7 +44,7 @@ export async function submitScore(body, redis, now = new Date()) {
   if (!s) return { status: 400, ok: false, error: 'pontuação inválida' };
   const [gate] = await redis([['SET', `rank:wait:${s.id}`, '1', 'NX', 'EX', String(SUBMIT_EVERY_S)]]);
   if (gate === null) return { status: 429, ok: false, error: 'aguarde um pouco' };
-  const cmds = [['HSET', 'rank:names', s.id, s.name], ['HSET', BADGES, s.id, `${s.merit}|${s.gold ? 1 : 0}`]];
+  const cmds = [['HSET', 'rank:names', s.id, s.name], ['HSET', BADGES, s.id, `${s.merit}|${s.gold ? 1 : 0}|${s.medals ?? 0}`]];
   for (const [board, field] of Object.entries(BOARDS)) cmds.push(['ZADD', keyOf(board, now), 'GT', String(s[field]), s.id]);
   cmds.push(['EXPIRE', keyOf('week', now), String(60 * 60 * 24 * 21)]);
   await redis(cmds);
@@ -60,8 +63,8 @@ export async function readBoard(board, me, redis, now = new Date()) {
   for (let i = 0; i < (flat ?? []).length; i += 2) { ids.push(flat[i]); scores.push(Number(flat[i + 1])); }
   const [names, badges] = ids.length ? await redis([['HMGET', 'rank:names', ...ids], ['HMGET', BADGES, ...ids]]) : [[], []];
   const rows = ids.map((id, i) => {
-    const [merit, gold] = String(badges[i] ?? '0|0').split('|');
-    return { rank: i + 1, name: names[i] ?? '???', score: scores[i], me: id === asker, merit: Number(merit) || 0, gold: gold === '1' };
+    const [merit, gold, medals] = String(badges[i] ?? '0|0|0').split('|');
+    return { rank: i + 1, name: names[i] ?? '???', score: scores[i], me: id === asker, merit: Number(merit) || 0, gold: gold === '1', medals: Number(medals) || 0 };
   });
   const mine = asker && rank !== null && rank !== undefined ? { rank: Number(rank) + 1, score: Number(score) } : null;
   return { status: 200, ok: true, rows, mine };
