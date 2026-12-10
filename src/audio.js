@@ -16,16 +16,16 @@ export const GAPS = {
   shot: 0.07, hit: 0.05, zombieDown: 0.06, soldierDown: 0.08, recruit: 0.05, rocketBoom: 2,
   // Shot sounds per weapon: the gap sets how often the squad's fire is heard (fast guns rattle, heavy ones thump).
   shot_rifle: 0.09, shot_smg: 0.06, shot_ak47: 0.075, shot_minigun: 0.045,
-  shot_sniper: 1.1, shot_shotgun: 0.8, shot_bazooka: 0.45,
+  shot_sniper: 1.1, shot_shotgun: 0.28, shot_bazooka: 0.45,
 };
 // Recorded sounds (files in sounds/, cut and leveled from a free sound button). `gain` sets the volume, `rate` plays
 // it slower/lower. Until a file is loaded (or if it fails) the synthesized version plays instead. Only the bark is
 // recorded with the shotgun: the owner tried recorded gunshots and explosions and asked for the synthesized ones back,
-// then wanted the shotgun recording again, one shot at a time.
+// then wanted the shotgun recording again, one shot at a time, and moved it to the sniper (the file keeps its name).
 // `solo`: one at a time; a new one cuts the one still ringing (a stream of overlapping shots sounded like many guns).
 export const SAMPLES = {
   bark: { file: './sounds/bark.mp3', gain: 0.8 },
-  shot_shotgun: { file: './sounds/shotgun.mp3', gain: 0.4, solo: true },
+  shot_sniper: { file: './sounds/shotgun.mp3', gain: 0.4, solo: true },
 };
 
 const SHOTS = new Set(['rifle', 'smg', 'ak47', 'minigun', 'sniper', 'shotgun', 'bazooka']);
