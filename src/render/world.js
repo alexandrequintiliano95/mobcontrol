@@ -30,6 +30,43 @@ function roadTexture() {
   return t;
 }
 
+// Snow scenery (Operations 51-100): packed snow on the road, two darker tire tracks where the asphalt shows through,
+// loose flakes, and the painted lines half buried, so it is clear at a glance that the road is icy.
+function snowRoadTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#d6dee7';
+  ctx.fillRect(0, 0, 128, 128);
+  const rng = createRng(7);
+  // Tire tracks: grey slush with bits of asphalt.
+  for (const x of [28, 90]) {
+    ctx.fillStyle = '#9aa6b2';
+    ctx.fillRect(x, 0, 12, 128);
+    for (let i = 0; i < 90; i++) {
+      const v = 95 + Math.floor(rng.next() * 40);
+      ctx.fillStyle = `rgb(${v},${v + 4},${v + 10})`;
+      ctx.fillRect(x + rng.next() * 12, rng.next() * 128, 1.5, 2.5);
+    }
+  }
+  // Loose snow: bright flakes and soft blue shadows.
+  for (let i = 0; i < 500; i++) {
+    ctx.fillStyle = rng.chance(0.7) ? 'rgba(255,255,255,0.9)' : 'rgba(150,170,200,0.35)';
+    ctx.fillRect(rng.next() * 128, rng.next() * 128, 1.5, 1.5);
+  }
+  // Painted lines, faded under the snow.
+  ctx.fillStyle = 'rgba(244,241,232,0.55)';
+  ctx.fillRect(62, 0, 4, 40);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, 7, 128); // snow banks along the edges
+  ctx.fillRect(121, 0, 7, 128);
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  t.wrapS = t.wrapT = RepeatWrapping;
+  t.anisotropy = 4;
+  return t;
+}
+
 // River stage: blue water with light ripples (scrolled by tick() so it flows).
 function waterTexture() {
   const c = document.createElement('canvas');
@@ -73,7 +110,7 @@ export function buildWorld(scene, level) {
   const disposables = [];
   const track = (o) => { disposables.push(o); return o; };
 
-  const roadTex = track(river ? waterTexture() : roadTexture());
+  const roadTex = track(river ? waterTexture() : theme === 'snow' ? snowRoadTexture() : roadTexture());
   roadTex.repeat.set(1, len / 7);
   const road = new Mesh(track(new PlaneGeometry(ROAD_HALF * 2 + 0.4, len)), track(new MeshLambertMaterial({ map: roadTex })));
   road.rotation.x = -Math.PI / 2;
