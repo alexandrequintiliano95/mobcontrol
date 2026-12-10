@@ -288,7 +288,23 @@ button.ghost.small { min-width: 0; min-height: 36px; font-size: 13px; padding: 0
 .rank-badge { margin: 2px 0 0; font-size: 13px; font-weight: 900; letter-spacing: 1px; color: #ffd23f; }
 .rank-badge:empty { display: none; }
 .rank-badge-mini { font-size: 11px; font-weight: 800; color: #ffd23f; opacity: 0.85; }
-.rank-who.gold { color: #ffd23f; text-shadow: 0 0 8px rgba(255, 210, 63, 0.6); }
+/* Golden uniform on the ranking: the name in a gold frame, in the gold of the new-weapon notice, with a sheen of light
+   sweeping across it and a soft glow. */
+.rank-who.gold { color: inherit; text-shadow: none; overflow: visible; padding: 4px 0 2px 4px; min-width: 0; }
+.rank-who.gold .gold-name {
+  display: inline-block; max-width: 100%; box-sizing: border-box; padding: 1px 7px; border-radius: 9px; overflow: hidden;
+  border: 2px solid #f2b705; background: rgba(27, 29, 42, 0.92); white-space: nowrap; vertical-align: middle;
+  box-shadow: 0 0 10px rgba(255, 196, 0, 0.55), inset 0 0 6px rgba(255, 196, 0, 0.3);
+  animation: gold-glow 1.8s ease-in-out infinite;
+}
+.rank-who.gold .gold-text {
+  font-weight: 900; letter-spacing: 0.2px; font-size: 0.9em;
+  background-image: linear-gradient(115deg, #f2b705 0%, #ffd23f 35%, #fff6c2 50%, #ffd23f 65%, #f2b705 100%);
+  background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  animation: gold-sheen 2.6s linear infinite;
+}
+@keyframes gold-sheen { from { background-position: 125% 0; } to { background-position: -125% 0; } }
+@keyframes gold-glow { 50% { box-shadow: 0 0 16px rgba(255, 196, 0, 0.85), inset 0 0 8px rgba(255, 220, 90, 0.5); border-color: #ffd23f; } }
 .promo-insignia { font-size: 54px; line-height: 1.1; color: #ffd23f; text-shadow: 0 3px 0 #0008; }
 .shop-item.train .shop-buy { font-size: 12px; }
 .rank-tabs { flex-wrap: wrap; justify-content: center; row-gap: 6px; }

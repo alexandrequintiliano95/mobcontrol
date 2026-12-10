@@ -118,7 +118,8 @@ export function createUi(doc) {
       const el = (cls, text) => { const e = doc.createElement('div'); e.className = cls; e.textContent = text; return e; };
       const row = (r) => {
         const e = el(r.me ? 'rank-row me' : 'rank-row', '');
-        const who = el(r.gold ? 'rank-who gold' : 'rank-who', r.name);
+        const who = el(r.gold ? 'rank-who gold' : 'rank-who', r.gold ? '' : r.name);
+        if (r.gold) { const frame = el('gold-name', ''); frame.append(el('gold-text', r.name)); who.append(frame); }
         const rk = rankOf(r.merit ?? 0);
         if (rk.index > 0) who.append(el('rank-badge-mini', ` ${INSIGNIA[rk.index]} ${rk.label}`));
         e.append(el('rank-pos', `${r.rank}º`), who, el('rank-score', r.score.toLocaleString('pt-BR')));
