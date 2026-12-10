@@ -144,10 +144,12 @@ test('the speed item makes the squad run much faster for a few seconds, only on 
   assert.ok(before > 0);
 });
 test('a card still on reaches the boss sooner with the speed item', () => {
-  const g = createGame(emptyLevel({ length: 60, cards: [{ id: 50, z: 1, options: ['fire', 'fire'] }] }), { items: items({ speed: 1 }) });
+  // A road just long enough to end during the sprint plus a second: without the item it would take much longer.
+  const length = 2.1 + 7 * ITEMS.speed.speed * ITEMS.speed.seconds + 5;
+  const g = createGame(emptyLevel({ length, cards: [{ id: 50, z: 1, options: ['fire', 'fire'] }] }), { items: items({ speed: 1 }) });
   run(g, 0.3);
   useItem(g, 'speed');
-  run(g, 4);
+  run(g, ITEMS.speed.seconds + 1);
   assert.equal(g.phase, 'boss');
   assert.ok(g.buffs.fire > g.time, 'the card is still on at the boss');
 });
