@@ -1,7 +1,7 @@
 // Static scenery for one level: road, sand, barriers, finish line and decorations.
 import {
   PlaneGeometry, Mesh, MeshLambertMaterial, MeshBasicMaterial, CanvasTexture, RepeatWrapping, SRGBColorSpace,
-  InstancedMesh, Object3D, Group,
+  InstancedMesh, Object3D, Group, BufferGeometry, BufferAttribute, Points, PointsMaterial,
 } from 'three';
 import { ROAD_HALF } from '../config.js';
 import { createRng } from '../rng.js';
@@ -30,41 +30,102 @@ function roadTexture() {
   return t;
 }
 
-// Snow scenery (Operations 51-100): packed snow on the road, two darker tire tracks where the asphalt shows through,
-// loose flakes, and the painted lines half buried, so it is clear at a glance that the road is icy.
+// Snow scenery (Operations 51-100): fresh snow on the road, drawn at a higher resolution than the asphalt so it stays
+// smooth: soft drifts in blue-white, glints of light and wavy snowbanks along the edges instead of painted lines.
 function snowRoadTexture() {
+  const S = 256;
   const c = document.createElement('canvas');
-  c.width = 128; c.height = 128;
+  c.width = S; c.height = S;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#d6dee7';
-  ctx.fillRect(0, 0, 128, 128);
   const rng = createRng(7);
-  // Tire tracks: grey slush with bits of asphalt.
-  for (const x of [28, 90]) {
-    ctx.fillStyle = '#9aa6b2';
-    ctx.fillRect(x, 0, 12, 128);
-    for (let i = 0; i < 90; i++) {
-      const v = 95 + Math.floor(rng.next() * 40);
-      ctx.fillStyle = `rgb(${v},${v + 4},${v + 10})`;
-      ctx.fillRect(x + rng.next() * 12, rng.next() * 128, 1.5, 2.5);
+  // Base: white with a faint cool tint.
+  ctx.fillStyle = '#eef3f8';
+  ctx.fillRect(0, 0, S, S);
+  // Soft drifts: big blurred blobs of light blue shade and pure white, drawn three times across the seam (tiles cleanly).
+  // Stretched along the road, so they read as wind-blown snow and not as spots.
+  const blob = (x, y, r, color) => {
+    for (const dy of [-S, 0, S]) {
+      ctx.save();
+      ctx.translate(x, y + dy);
+      ctx.scale(1, 3);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+      g.addColorStop(0, color);
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(-r, -r, r * 2, r * 2);
+      ctx.restore();
     }
+  };
+  for (let i = 0; i < 22; i++) blob(rng.next() * S, rng.next() * S, 10 + rng.next() * 16, 'rgba(176,196,222,0.16)');
+  for (let i = 0; i < 16; i++) blob(rng.next() * S, rng.next() * S, 10 + rng.next() * 14, 'rgba(255,255,255,0.6)');
+  // Glints: tiny bright points, some with a little cross of light.
+  for (let i = 0; i < 260; i++) {
+    const x = rng.next() * S, y = rng.next() * S;
+    ctx.fillStyle = rng.chance(0.75) ? 'rgba(255,255,255,1)' : 'rgba(190,215,245,0.9)';
+    ctx.fillRect(x, y, 1.5, 1.5);
+    if (rng.chance(0.08)) { ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillRect(x - 2, y + 0.5, 5.5, 0.6); ctx.fillRect(x + 0.5, y - 2, 0.6, 5.5); }
   }
-  // Loose snow: bright flakes and soft blue shadows.
-  for (let i = 0; i < 500; i++) {
-    ctx.fillStyle = rng.chance(0.7) ? 'rgba(255,255,255,0.9)' : 'rgba(150,170,200,0.35)';
-    ctx.fillRect(rng.next() * 128, rng.next() * 128, 1.5, 1.5);
+  // Snowbanks along both edges: wavy, white on top with a blue shadow on the road side.
+  for (const side of [0, 1]) {
+    ctx.beginPath();
+    const edge = side ? S : 0, dir = side ? -1 : 1;
+    ctx.moveTo(edge, 0);
+    for (let y = 0; y <= S; y += 4) ctx.lineTo(edge + dir * (13 + 4 * Math.sin((y / S) * Math.PI * 6) + 2 * Math.sin((y / S) * Math.PI * 14)), y);
+    ctx.lineTo(edge, S);
+    ctx.closePath();
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = 'rgba(110,140,180,0.6)';
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetX = dir * 3;
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
   }
-  // Painted lines, faded under the snow.
-  ctx.fillStyle = 'rgba(244,241,232,0.55)';
-  ctx.fillRect(62, 0, 4, 40);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, 7, 128); // snow banks along the edges
-  ctx.fillRect(121, 0, 7, 128);
   const t = new CanvasTexture(c);
   t.colorSpace = SRGBColorSpace;
   t.wrapS = t.wrapT = RepeatWrapping;
-  t.anisotropy = 4;
+  t.anisotropy = 8;
   return t;
+}
+
+// Falling snow: flakes in a box that follows the camera, drifting down and sideways; out of the box, back to the top.
+function snowfall(group, track) {
+  const N = 700, W = 34, H = 16, D = 60;
+  const pos = new Float32Array(N * 3), seed = new Float32Array(N);
+  const rng = createRng(19);
+  for (let i = 0; i < N; i++) {
+    pos[i * 3] = (rng.next() - 0.5) * W;
+    pos[i * 3 + 1] = rng.next() * H;
+    pos[i * 3 + 2] = -rng.next() * D;
+    seed[i] = rng.next() * Math.PI * 2;
+  }
+  const geo = track(new BufferGeometry());
+  geo.setAttribute('position', new BufferAttribute(pos, 3));
+  const c = document.createElement('canvas');
+  c.width = c.height = 32;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.5, 'rgba(255,255,255,0.8)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 32, 32);
+  const sprite = track(new CanvasTexture(c));
+  const points = new Points(geo, track(new PointsMaterial({ size: 0.32, map: sprite, transparent: true, depthWrite: false, color: 0xffffff })));
+  points.frustumCulled = false;
+  group.add(points);
+  let t = 0;
+  return (dt, camera) => {
+    t += dt;
+    for (let i = 0; i < N; i++) {
+      let y = pos[i * 3 + 1] - dt * (1.4 + (seed[i] % 1) * 0.8);
+      if (y < 0) y += H;
+      pos[i * 3 + 1] = y;
+      pos[i * 3] += Math.sin(t * 1.3 + seed[i]) * dt * 0.6;
+      if (pos[i * 3] > W / 2) pos[i * 3] -= W; else if (pos[i * 3] < -W / 2) pos[i * 3] += W;
+    }
+    geo.attributes.position.needsUpdate = true;
+    if (camera) points.position.set(camera.position.x, 0, camera.position.z + 6);
+  };
 }
 
 // River stage: blue water with light ripples (scrolled by tick() so it flows).
@@ -111,7 +172,7 @@ export function buildWorld(scene, level) {
   const track = (o) => { disposables.push(o); return o; };
 
   const roadTex = track(river ? waterTexture() : theme === 'snow' ? snowRoadTexture() : roadTexture());
-  roadTex.repeat.set(1, len / 7);
+  roadTex.repeat.set(1, len / (theme === 'snow' ? 14 : 7));
   const road = new Mesh(track(new PlaneGeometry(ROAD_HALF * 2 + 0.4, len)), track(new MeshLambertMaterial({ map: roadTex })));
   road.rotation.x = -Math.PI / 2;
   road.position.set(0, 0, -(start + len / 2));
@@ -198,10 +259,15 @@ export function buildWorld(scene, level) {
     group.add(mesh);
   }
 
+  const snow = theme === 'snow' ? snowfall(group, track) : null;
+
   scene.add(group);
   return {
-    // The river flows toward the camera.
-    tick(dt) { if (river) roadTex.offset.y -= dt * 0.6; },
+    // The river flows toward the camera; on the snow scenery, flakes keep falling around the camera.
+    tick(dt, camera) {
+      if (river) roadTex.offset.y -= dt * 0.6;
+      snow?.(dt, camera);
+    },
     dispose() {
       scene.remove(group);
       for (const d of disposables) d.dispose?.();

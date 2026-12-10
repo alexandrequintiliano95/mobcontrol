@@ -6,7 +6,7 @@ import {
 import { soldierGeometry, legGeometry, zombieGeometry, zombieLegGeometry, rocketGeometry, dogGeometry, goldArmorGeometry, goldLegGeometry, buoyGeometry, fishGeometry, sharkGeometry, batBodyGeometry, batWingGeometry, mineGeometry } from './geometry.js';
 import { WEAPONS, PLATOON, ZOMBIES, SKINS } from '../config.js';
 import { platoonCount } from '../formation.js';
-import { AdditiveBlending, SphereGeometry } from 'three';
+import { AdditiveBlending, NormalBlending, SphereGeometry } from 'three';
 
 const CAP = { soldiers: 360, zombies: 400, bullets: 2000, shadows: 800, bars: 400, rockets: 400, trails: 600, smoke: 250 };
 // Muzzle flash size per weapon (sniper and bazooka kick much harder than a rifle).
@@ -175,6 +175,15 @@ export function createActors(scene, skin = 'blue', renderer = null) {
 
   function sync(game, time, camera) {
     const river = !!game.level.bonus;
+    // On snow, bright tracers vanish against the white road: they turn dark (normal blending, since additive light
+    // cannot get darker than the ground). The owner asked for black shots there.
+    const dark = game.level.theme === 'snow';
+    if (bullets.material.userData.dark !== dark) {
+      bullets.material.userData.dark = dark;
+      bullets.material.color.set(dark ? 0x141414 : 0xffe27a);
+      bullets.material.blending = dark ? NormalBlending : AdditiveBlending;
+      bullets.material.needsUpdate = true;
+    }
     sn2 = 0;
     let bn = 0;
     const minZ = game.squad.z - 12, maxZ = game.squad.z + 80;

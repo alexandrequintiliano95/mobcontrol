@@ -56,7 +56,7 @@ export function createView(container) {
     time += dt;
     watchFps(dt);
     placeCamera(game, dt);
-    world?.tick?.(dt);
+    world?.tick?.(dt, camera);
     actors?.sync(game, time, camera);
     for (const e of extras) {
       for (const ev of events) e.handle?.(ev);
