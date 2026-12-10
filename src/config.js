@@ -116,7 +116,7 @@ export const UPGRADES = deepFreeze({
   arsenal: { label: 'Arsenal', tip: 'Começa a fase com Metralhadora em vez de Fuzil', max: 1, cost: 3000, growth: 1, step: 1, from: 20 },
   cardTime: { label: 'Cartas duradouras', tip: '+20% de duração dos bônus das cartas', max: 5, cost: 600, growth: 1.5, step: 0.2 },
   cardChoice: { label: 'Mais opções', tip: 'Cartas com 3 opções desde a Operação 8', max: 1, cost: 4000, growth: 1, step: 1 },
-  rareCard: { label: 'Carta rara', tip: '+7% de chance de aparecer a carta Elite (Dano extra e Fúria juntos)', max: 3, cost: 1500, growth: 1.6, step: 0.07 },
+  rareCard: { label: 'Carta rara', tip: '+4% de chance, em cada portão de cartas, de aparecer a carta Elite (Dano extra e Fúria juntos)', max: 3, cost: 1500, growth: 1.6, step: 0.04 },
 });
 // Training: a maxed upgrade of `ids` can be trained without end, each training adding `step` (+1%) and costing `growth`
 // times the one before (the first costs `growth` times the upgrade's last level). Each training is a point of merit,
@@ -164,7 +164,7 @@ export const ITEMS = deepFreeze({
   airstrike: { label: 'Ataque aéreo', tip: 'Destrói os zumbis da tela e tira 10% da vida do chefão', cost: 90, perRun: 1, range: 45, bossDamage: 0.1 },
   // Speed: a short sprint along the road (not in the boss fight), so a card still on reaches the boss (the owner's
   // idea: the end of a road is often empty).
-  speed: { label: 'Velocidade', tip: 'O esquadrão corre 3x mais rápido por 4 segundos (só na estrada). Bom para chegar ao chefão com uma carta ainda ativa', cost: 80, perRun: 1, speed: 3, seconds: 4 },
+  speed: { label: 'Velocidade', tip: 'O esquadrão corre 3x mais rápido por 2,5 segundos (só na estrada). Bom para chegar ao chefão com uma carta ainda ativa', cost: 80, perRun: 1, speed: 3, seconds: 2.5 },
   medkit: { label: 'Kit médico', tip: 'Recupera metade de todos os soldados perdidos na fase (melhor perto do fim ou no chefão)', cost: 70, perRun: 1, share: 0.5, min: 5 },
 });
 
