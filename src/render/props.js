@@ -1,5 +1,5 @@
 // Barrels (with riders or a weapon on top), gates and the boss.
-import { Group, Mesh, MeshLambertMaterial, MeshBasicMaterial, PlaneGeometry, BoxGeometry, SphereGeometry, DoubleSide, AdditiveBlending } from 'three';
+import { Group, Mesh, MeshLambertMaterial, MeshBasicMaterial, PlaneGeometry, BoxGeometry, SphereGeometry, DoubleSide, AdditiveBlending, CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three';
 import { ROAD_HALF, BARREL_RADIUS, CARDS, MODIFIERS, WEAPONS } from '../config.js';
 import { barrelGeometry, soldierGeometry, weaponGeometry, gateFrameGeometry, bossGeometry, bossArmGeometry, raftGeometry } from './geometry.js';
 import { BOSS } from '../config.js';
@@ -9,6 +9,22 @@ const RED = 0xe5484d, BLUE = 0x3b82f6, GRAY = 0x9aa0a6;
 // Card panel colors.
 // Name tag colors of weapon pickups, so each one reads at a glance.
 const WEAPON_TAG = { smg: '#0ea5e9', sniper: '#7c3aed', bazooka: '#4d7c0f', ak47: '#b45309', minigun: '#dc2626', shotgun: '#be185d', tank: '#3f6212' };
+// The Elite card panel: the gold of the new-weapon notice, with a band of light that sweeps across it.
+function eliteTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 16;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 256, 0);
+  g.addColorStop(0, '#f2b705'); g.addColorStop(0.3, '#ffd23f'); g.addColorStop(0.45, '#ffe066');
+  g.addColorStop(0.5, '#fff6c2'); g.addColorStop(0.55, '#ffe066'); g.addColorStop(0.7, '#ffd23f'); g.addColorStop(1, '#f2b705');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 16);
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  t.wrapS = RepeatWrapping;
+  t.repeat.set(0.6, 1);
+  return t;
+}
 const CARD_COLOR = { fire: 0xff7a1a, pierce: 0x9b5de5, fury: 0xffd23f, shield: 0x22c55e, airstrike: 0x64748b, reinforce: 0x0ea5e9 };
 const visibleZ = (game, z) => z > game.squad.z - 12 && z < game.squad.z + 80;
 
@@ -95,7 +111,10 @@ export function createProps(scene, game) {
       const post = new Mesh(frame.frame, material);
       post.position.x = x;
       group.add(post);
-      const mat = new MeshBasicMaterial({ color: CARD_COLOR[id] ?? GRAY, transparent: true, opacity: 0.55, side: DoubleSide, depthWrite: false });
+      const elite = id === 'elite';
+      const mat = elite
+        ? new MeshBasicMaterial({ map: eliteTexture(), transparent: true, opacity: 0.95, side: DoubleSide, depthWrite: false })
+        : new MeshBasicMaterial({ color: CARD_COLOR[id] ?? GRAY, transparent: true, opacity: 0.55, side: DoubleSide, depthWrite: false });
       const panel = new Mesh(frame.panel, mat);
       panel.position.set(x, 0.95, 0);
       group.add(panel);
@@ -192,7 +211,8 @@ export function createProps(scene, game) {
       for (const p of cd.panels) {
         // After the pick, the chosen panel flashes and the others fade out.
         const chosen = o.passed && p.id === o.picked;
-        p.mat.opacity = o.passed ? (chosen ? 0.9 * cd.fade : 0.2 * cd.fade) : 0.45 + 0.2 * pulse;
+        p.mat.opacity = o.passed ? (chosen ? 0.9 * cd.fade : 0.2 * cd.fade) : p.id === 'elite' ? 0.95 : 0.45 + 0.2 * pulse;
+        if (p.mat.map) p.mat.map.offset.x = (time * 0.35) % 1;
       }
     }
     const tk = g.tank;
@@ -238,7 +258,7 @@ export function createProps(scene, game) {
       scene.remove(root);
       for (const l of labels) l.dispose();
       for (const gt of gates) gt.panelMat.dispose();
-      for (const cd of cards) for (const p of cd.panels) p.mat.dispose();
+      for (const cd of cards) for (const p of cd.panels) { p.mat.map?.dispose(); p.mat.dispose(); }
       for (const f of Object.values(cardFrames)) { f.frame.dispose(); f.panel.dispose(); }
       shared.barrel.dispose(); shared.raft?.dispose(); shared.rider.dispose(); shared.frame.dispose(); shared.panel.dispose();
       for (const w of Object.values(shared.weapons)) w.dispose();

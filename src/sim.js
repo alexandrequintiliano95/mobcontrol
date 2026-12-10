@@ -17,8 +17,9 @@ const NO_PERKS = Object.freeze({ damage: 1, rate: 1, soldiers: 0, tankHp: 1, sta
 // Seconds left on a timed card bonus (0 when it is not active).
 export const buffLeft = (game, id) => Math.max(0, (game.buffs[id] ?? 0) - game.time);
 const buffOn = (game, id) => buffLeft(game, id) > 0;
-const fireDamage = (game) => game.perks.damage * (buffOn(game, 'fire') ? CARDS.fire.damage : 1);
-const fireRate = (game, w) => w.rate * game.perks.rate * (buffOn(game, 'fury') ? CARDS.fury.rate : 1);
+// The Elite card counts as Dano extra and Fúria at once (on top of them if those are on too).
+const fireDamage = (game) => game.perks.damage * (buffOn(game, 'fire') ? CARDS.fire.damage : 1) * (buffOn(game, 'elite') ? CARDS.elite.damage : 1);
+const fireRate = (game, w) => w.rate * game.perks.rate * (buffOn(game, 'fury') ? CARDS.fury.rate : 1) * (buffOn(game, 'elite') ? CARDS.elite.rate : 1);
 
 function makeZombie(id, kind, x, z, hp, active) {
   const spec = ZOMBIES[kind];
@@ -339,7 +340,7 @@ function applyCard(game, id) {
     // Bullets in flight keep their old stats; soldiers pick up the new rate on their next shot.
     return;
   }
-  if (id === 'reinforce' || id === 'elite') {
+  if (id === 'reinforce') {
     addSoldiers(game, Math.max(spec.min, Math.round(game.soldiers.length * spec.share)), { x: game.squad.x, z: game.squad.z });
   } else if (id === 'airstrike') {
     airStrike(game, spec.range);

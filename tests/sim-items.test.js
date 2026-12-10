@@ -43,10 +43,28 @@ test('upgrades: Arsenal starts with the SMG, longer cards, three options and rar
   const rare = createGame(emptyLevel({ cards: [{ id: 50, z: 30, options: ['fire', 'shield'] }] }), { perks: { rareChance: 1 } });
   assert.ok(rare.cards[0].options.includes('elite'));
 });
-test('the elite card adds half the squad', () => {
+test('the elite card is Dano extra and Fúria together for a while (no soldiers)', async () => {
+  const { UPGRADES } = await import('../src/config.js');
   const g = createGame(emptyLevel({ cards: [{ id: 50, z: 1, options: ['elite', 'elite'] }] }));
   addSoldiers(g, 39); run(g, 0.5);
-  assert.equal(g.soldiers.length, 60);
+  assert.equal(g.soldiers.length, 40, 'no soldiers');
+  assert.ok(g.buffs.elite > g.time);
+  assert.equal(CARDS.elite.damage, CARDS.fire.damage);
+  assert.equal(CARDS.elite.rate, CARDS.fury.rate);
+  assert.equal(CARDS.elite.seconds, CARDS.fire.seconds);
+  assert.ok(UPGRADES.rareCard.step < 0.1, 'it shows up a little less often than before');
+});
+test('with the elite card on, the squad deals more damage and fires faster', () => {
+  const make = (options) => {
+    const g = createGame(emptyLevel({ cards: options ? [{ id: 50, z: 1, options }] : [], barrels: [{ id: 2, x: 0, z: 18, hp: 1e6, reward: { kind: 'soldiers', count: 1 } }] }));
+    addSoldiers(g, 9);
+    run(g, 2);
+    return g;
+  };
+  const plain = make(null), elite = make(['elite', 'elite']);
+  const dealt = (g) => 1e6 - g.barrels[0].hp;
+  assert.ok(elite.shots > plain.shots * 1.3, `shots ${elite.shots} vs ${plain.shots}`);
+  assert.ok(dealt(elite) > dealt(plain) * 1.8, `damage ${dealt(elite)} vs ${dealt(plain)}`);
 });
 test('the rare card is never placed by the level itself', async () => {
   const { generateLevel } = await import('../src/level.js');

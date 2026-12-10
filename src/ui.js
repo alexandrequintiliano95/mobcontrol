@@ -354,7 +354,7 @@ export function createUi(doc) {
       last.buffs = key;
       $('hud-buffs').replaceChildren(...list.map((b) => {
         const el = doc.createElement('div');
-        el.className = b.left < 3 ? 'buff low' : 'buff';
+        el.className = `buff${b.id === 'elite' ? ' elite' : ''}${b.left < 3 ? ' low' : ''}`;
         el.textContent = `${CARDS[b.id].label.toUpperCase()} ${Math.ceil(b.left)}s`;
         return el;
       }));

@@ -35,7 +35,7 @@ test('buying spends coins and raises the level; without coins nothing changes', 
 });
 test('upgrades turn into perks for the run', () => {
   assert.deepEqual(perksFrom(fresh().upgrades), { damage: 1, rate: 1, soldiers: 0, tankHp: 1, startWeapon: 'rifle', cardTime: 1, threeOptions: false, rareChance: 0 });
-  assert.deepEqual(perksFrom({ arsenal: 1, cardTime: 2, cardChoice: 1, rareCard: 3 }), { damage: 1, rate: 1, soldiers: 0, tankHp: 1, startWeapon: 'smg', cardTime: 1.4, threeOptions: true, rareChance: 0.30000000000000004 });
+  assert.deepEqual(perksFrom({ arsenal: 1, cardTime: 2, cardChoice: 1, rareCard: 3 }), { damage: 1, rate: 1, soldiers: 0, tankHp: 1, startWeapon: 'smg', cardTime: 1.4, threeOptions: true, rareChance: 3 * UPGRADES.rareCard.step });
   const p = perksFrom({ damage: 2, rate: 3, squad: 4, tank: 1 });
   assert.ok(p.damage > 1 && p.rate > 1 && p.tankHp > 1);
   assert.equal(p.soldiers, 4);

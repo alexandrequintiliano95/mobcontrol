@@ -110,7 +110,7 @@ export const UPGRADES = deepFreeze({
   arsenal: { label: 'Arsenal', tip: 'Começa a fase com Metralhadora em vez de Fuzil', max: 1, cost: 3000, growth: 1, step: 1, from: 20 },
   cardTime: { label: 'Cartas duradouras', tip: '+20% de duração dos bônus das cartas', max: 5, cost: 600, growth: 1.5, step: 0.2 },
   cardChoice: { label: 'Mais opções', tip: 'Cartas com 3 opções desde a Operação 8', max: 1, cost: 4000, growth: 1, step: 1 },
-  rareCard: { label: 'Carta rara', tip: '+10% de chance de aparecer a carta Elite (+50% de soldados)', max: 3, cost: 1500, growth: 1.6, step: 0.1 },
+  rareCard: { label: 'Carta rara', tip: '+7% de chance de aparecer a carta Elite (Dano extra e Fúria juntos)', max: 3, cost: 1500, growth: 1.6, step: 0.07 },
 });
 // Training: a maxed upgrade of `ids` can be trained without end, each training adding `step` (+1%) and costing `growth`
 // times the one before (the first costs `growth` times the upgrade's last level). Each training is a point of merit,
@@ -146,8 +146,9 @@ export const CARDS = deepFreeze({
   shield: { label: 'Escudo', tip: 'Zumbis não matam ninguém por 8s', seconds: 8 },
   airstrike: { label: 'Bombardeio', tip: 'Destrói os zumbis à frente', range: 40 },
   reinforce: { label: 'Reforços', tip: '+15% de soldados', share: 0.15, min: 3 },
-  // Rare card: never placed by the level, only swapped in by the "Carta rara" upgrade.
-  elite: { label: 'Elite', tip: '+50% de soldados', share: 0.5, min: 10, rare: true },
+  // Rare card: never placed by the level, only swapped in by the "Carta rara" upgrade. Dano extra and Fúria at once
+  // (it used to add soldiers, but late squads already reach the 300 cap without it).
+  elite: { label: 'Elite', tip: '+50% de dano e +50% de tiros por 12s', seconds: 12, damage: 1.5, rate: 1.5, rare: true },
 });
 
 // Items bought in the barracks and used with a button during a run (at most `perRun` of each per run).
