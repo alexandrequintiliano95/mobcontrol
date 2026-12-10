@@ -16,7 +16,7 @@ export const GAPS = {
   shot: 0.07, hit: 0.05, zombieDown: 0.06, soldierDown: 0.08, recruit: 0.05, rocketBoom: 2,
   // Shot sounds per weapon: the gap sets how often the squad's fire is heard (fast guns rattle, heavy ones thump).
   shot_rifle: 0.09, shot_smg: 0.06, shot_ak47: 0.075, shot_minigun: 0.045,
-  shot_sniper: 1.1, shot_shotgun: 0.4, shot_bazooka: 0.45,
+  shot_sniper: 1.1, shot_shotgun: 0.8, shot_bazooka: 0.45,
 };
 // Recorded sounds (files in sounds/, cut and leveled from a free sound button). `gain` sets the volume, `rate` plays
 // it slower/lower. Until a file is loaded (or if it fails) the synthesized version plays instead. Only the bark is
