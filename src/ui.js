@@ -72,7 +72,7 @@ export function createUi(doc) {
         }), ...(data.medals ?? []).map((m) => {
           const el = doc.createElement('div');
           el.className = 'medal';
-          el.textContent = `CONQUISTA: ${m.label.toUpperCase()}`;
+          el.textContent = `CONQUISTA: ${m.label.toUpperCase()} +${m.reward.toLocaleString('pt-BR')}`;
           return el;
         }));
       }
@@ -271,7 +271,7 @@ export function createUi(doc) {
     shop(save, tab = 'upgrades', medals = []) {
       const { coins = 0 } = save;
       $('shop-medal').hidden = !medals.length;
-      $('shop-medal').textContent = medals.map((m) => `CONQUISTA: ${m.label.toUpperCase()}`).join(' · ');
+      $('shop-medal').textContent = medals.map((m) => `CONQUISTA: ${m.label.toUpperCase()} +${m.reward.toLocaleString('pt-BR')}`).join(' · ');
       $('shop-coins').textContent = String(coins);
       const rk = rankOf(meritOf(save));
       $('shop-rank').replaceChildren(emblemEl(doc, rk.index), doc.createTextNode(`PATENTE: ${rk.label.toUpperCase()} · ${rk.merit} de mérito${rk.next !== null ? ` (${rk.nextLabel}: ${rk.next})` : ''}`));
@@ -316,8 +316,9 @@ export function createUi(doc) {
         const head = (text) => el('h3', 'shop-head', text);
         rows = [
           head(`CONQUISTAS (${(save.achievements ?? []).length} de ${Object.keys(ACHIEVEMENTS).length})`),
-          el('p', 'shop-note', 'Medalhas para sempre. O total aparece ao lado do seu nome no ranking.'),
-          ...Object.entries(ACHIEVEMENTS).map(([id, a]) => {
+          el('p', 'shop-note', 'Cada conquista paga moedas uma vez e vira uma medalha para sempre. O total aparece ao lado do seu nome no ranking.'),
+          // The ones still to do on top, the ones done below.
+          ...Object.entries(ACHIEVEMENTS).sort(([x], [y]) => (save.achievements ?? []).includes(x) - (save.achievements ?? []).includes(y)).map(([id, a]) => {
             const got = (save.achievements ?? []).includes(id);
             let tip = a.text, bar = null;
             if (!got && a.stat) {
@@ -325,7 +326,7 @@ export function createUi(doc) {
               tip = `${a.text} · ${have.toLocaleString('pt-BR')}/${a.goal.toLocaleString('pt-BR')}`;
               bar = el('div', 'shop-bar'); const fill = el('span'); fill.style.width = `${(100 * have) / a.goal}%`; bar.append(fill);
             }
-            return row(a.label, tip, bar, el('div', got ? 'shop-reward medal-on' : 'shop-reward medal-off', got ? 'MEDALHA' : '—'), got ? 'done' : '');
+            return row(a.label, tip, bar, el('div', got ? 'shop-reward medal-on' : 'shop-reward', got ? 'MEDALHA' : `+${a.reward.toLocaleString('pt-BR')}`), got ? 'done' : '');
           }),
         ];
       } else {

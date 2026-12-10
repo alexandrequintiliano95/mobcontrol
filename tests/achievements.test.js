@@ -51,3 +51,27 @@ test('the ranking score carries how many achievements the player has', async () 
   const s = normalizeSave({ season: SEASON, level: 3, achievements: ['firstWin', 'army'] });
   assert.equal(rankingScore(s, '2026-W50').medals, 2);
 });
+
+test('every achievement pays its coins once, the moment it is unlocked', async () => {
+  for (const a of Object.values(ACHIEVEMENTS)) assert.ok(a.reward > 0);
+  const { SEASON } = await import('../src/config.js');
+  const s = normalizeSave({ season: SEASON, level: 2 });
+  const before = s.coins;
+  const got = checkAchievements(s, { won: true, stars: 1, kills: 0, bossLosses: 3 });
+  assert.deepEqual(got.map((m) => m.id), ['firstWin']);
+  assert.equal(got[0].reward, ACHIEVEMENTS.firstWin.reward);
+  assert.equal(s.coins - before, ACHIEVEMENTS.firstWin.reward);
+  checkAchievements(s, { won: true, stars: 1, kills: 0, bossLosses: 3 });
+  assert.equal(s.coins - before, ACHIEVEMENTS.firstWin.reward, 'paid only once');
+});
+
+test('medals unlocked before the prizes existed are paid once, later', async () => {
+  const { SEASON } = await import('../src/config.js');
+  const s = normalizeSave({ season: SEASON, level: 60, coins: 0, achievements: ['firstWin', 'op50'] });
+  const got = checkAchievements(s, null);
+  assert.deepEqual(got, []);
+  assert.equal(s.coins, ACHIEVEMENTS.firstWin.reward + ACHIEVEMENTS.op50.reward);
+  checkAchievements(s, null);
+  assert.equal(s.coins, ACHIEVEMENTS.firstWin.reward + ACHIEVEMENTS.op50.reward);
+  assert.deepEqual(saveData(s).medalsPaid, ['firstWin', 'op50']);
+});

@@ -180,9 +180,12 @@ export function createActors(scene, skin = 'blue', renderer = null) {
     const dark = game.level.theme === 'snow';
     if (bullets.material.userData.dark !== dark) {
       bullets.material.userData.dark = dark;
-      bullets.material.color.set(dark ? 0x141414 : 0xffe27a);
-      bullets.material.blending = dark ? NormalBlending : AdditiveBlending;
-      bullets.material.needsUpdate = true;
+      // Regular tracers, and the sniper's trail and bright head.
+      for (const [mesh, light] of [[bullets, 0xffe27a], [trails, 0xdff6ff], [trailHeads, 0xffffff]]) {
+        mesh.material.color.set(dark ? 0x141414 : light);
+        mesh.material.blending = dark ? NormalBlending : AdditiveBlending;
+        mesh.material.needsUpdate = true;
+      }
     }
     sn2 = 0;
     let bn = 0;

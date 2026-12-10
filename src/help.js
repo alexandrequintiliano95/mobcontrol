@@ -81,7 +81,7 @@ export function helpSections() {
       { name: 'Login', text: 'Não é preciso para jogar. Com login, o progresso fica salvo na nuvem (vale no celular e no computador) e você aparece no ranking.' },
       { name: 'Missões', text: `Todo dia aparecem ${DAILY_MISSIONS} missões diárias novas. O prêmio cresce com a sua operação: pequeno no começo, cheio a partir da 100. Os ${LONG_MISSIONS} desafios são mais difíceis e pagam bem mais; ficam até serem feitos, e quando acabam todos vem uma série nova, mais difícil. Veja na aba Missões do Quartel.` },
       { name: 'Baú', text: 'Toda operação vencida com 3 estrelas abre um baú: metade das vezes dá moedas (de uma a duas vitórias de 1 estrela daquela operação), na outra metade um item, às vezes dois.' },
-      { name: 'Conquistas', text: `${Object.keys(ACHIEVEMENTS).length} medalhas que ficam para sempre: ${Object.values(ACHIEVEMENTS).map((a) => `${a.label} (${a.text.toLowerCase()})`).join('; ')}. Veja quais faltam na aba Conquistas do Quartel; o total aparece ao lado do seu nome no ranking.` },
+      { name: 'Conquistas', text: `${Object.keys(ACHIEVEMENTS).length} medalhas que ficam para sempre, e cada uma paga moedas uma vez: ${Object.values(ACHIEVEMENTS).map((a) => `${a.label} (${a.text.toLowerCase()}, ${a.reward.toLocaleString('pt-BR')} moedas)`).join('; ')}. Veja quais faltam na aba Conquistas do Quartel; o total aparece ao lado do seu nome no ranking.` },
     ] },
   ];
 }

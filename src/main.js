@@ -248,6 +248,10 @@ const menuData = () => ({ level: levelNumber, coins: save.coins, user: userName(
 function menuPopups() {
   if (state !== 'menu' || popupOpen || DEMO) return;
   if (newsPending(storageOrNull(), save.level <= 1 && !auth)) { popupOpen = true; ui.news(NEWS); return; }
+  // Medals won before they paid prizes: paid once here (after the cloud save, so never twice).
+  const coinsBefore = save.coins;
+  checkAchievements(save, null);
+  if (save.coins !== coinsBefore) { persist(); ui.show('menu', menuData()); }
   const got = claimStreak(save, today());
   if (got) {
     persist();

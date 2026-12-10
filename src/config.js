@@ -235,20 +235,21 @@ export const BONUS = deepFreeze({ first: 15, every: 10, pay: 3, hordeHp: 0.4, re
 
 // Achievements (medals): kept forever, each unlocked once. `stat` goals add up over runs (`save.stats`), `level` is the
 // highest operation won, the others are checked in progress.js (`checkAchievements`). Their count shows on the ranking.
+// Each one pays `reward` coins once, when unlocked (medals from before the prizes existed are paid later, once).
 export const ACHIEVEMENTS = deepFreeze({
-  firstWin: { label: 'Primeira vitória', text: 'Vença uma operação', level: 1 },
-  op50: { label: 'Veterano', text: 'Vença a Operação 50', level: 50 },
-  op100: { label: 'Centenário', text: 'Vença a Operação 100', level: 100 },
-  op200: { label: 'Lenda', text: 'Vença a Operação 200', level: 200 },
-  untouched: { label: 'Intocável', text: 'Vença um chefão sem perder soldado para ele' },
-  army: { label: 'Exército completo', text: 'Chegue ao chefão com 300 soldados' },
-  dogs: { label: 'Caçador de cachorros', text: 'Mate 100 cachorros zumbis', stat: 'dogs', goal: 100 },
-  killer: { label: 'Exterminador', text: 'Mate 50.000 zumbis', stat: 'kills', goal: 50000 },
-  cards: { label: 'Mestre das cartas', text: 'Pegue 300 cartas', stat: 'cards', goal: 300 },
-  sailor: { label: 'Marinheiro', text: 'Vença 5 fases bônus no rio', stat: 'river', goal: 5 },
-  perfect: { label: 'Perfeccionista', text: 'Vença 50 operações com 3 estrelas', stat: 'stars3', goal: 50 },
-  wardrobe: { label: 'Colecionador', text: 'Tenha todos os uniformes' },
-  marshal: { label: 'Marechal', text: 'Chegue à patente de Marechal' },
+  firstWin: { label: 'Primeira vitória', text: 'Vença uma operação', level: 1, reward: 200 },
+  op50: { label: 'Veterano', text: 'Vença a Operação 50', level: 50, reward: 2000 },
+  op100: { label: 'Centenário', text: 'Vença a Operação 100', level: 100, reward: 5000 },
+  op200: { label: 'Lenda', text: 'Vença a Operação 200', level: 200, reward: 10000 },
+  untouched: { label: 'Intocável', text: 'Vença um chefão sem perder soldado para ele', reward: 1500 },
+  army: { label: 'Exército completo', text: 'Chegue ao chefão com 300 soldados', reward: 1500 },
+  dogs: { label: 'Caçador de cachorros', text: 'Mate 100 cachorros zumbis', stat: 'dogs', goal: 100, reward: 2000 },
+  killer: { label: 'Exterminador', text: 'Mate 50.000 zumbis', stat: 'kills', goal: 50000, reward: 4000 },
+  cards: { label: 'Mestre das cartas', text: 'Pegue 300 cartas', stat: 'cards', goal: 300, reward: 2000 },
+  sailor: { label: 'Marinheiro', text: 'Vença 5 fases bônus no rio', stat: 'river', goal: 5, reward: 1500 },
+  perfect: { label: 'Perfeccionista', text: 'Vença 50 operações com 3 estrelas', stat: 'stars3', goal: 50, reward: 5000 },
+  wardrobe: { label: 'Colecionador', text: 'Tenha todos os uniformes', reward: 3000 },
+  marshal: { label: 'Marechal', text: 'Chegue à patente de Marechal', reward: 10000 },
 });
 export const ACHIEVEMENT_STATS = deepFreeze(['kills', 'dogs', 'cards', 'river', 'stars3']);
 

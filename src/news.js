@@ -3,7 +3,7 @@ export const NEWS = Object.freeze({
   id: '2026-12-10b',
   title: 'CHEFÕES, CENÁRIOS E CONQUISTAS!',
   items: Object.freeze([
-    ['Conquistas', '13 medalhas que ficam para sempre, na aba CONQUISTAS do Quartel. O total aparece ao lado do seu nome no ranking.'],
+    ['Conquistas', '13 medalhas que ficam para sempre e pagam de 200 a 10.000 moedas, na aba CONQUISTAS do Quartel. O total aparece ao lado do seu nome no ranking.'],
     ['Baú', 'Toda operação vencida com 3 estrelas abre um baú com moedas ou itens.'],
     ['Faltou pouco', 'Perdeu com o chefão quase morto? A tela mostra quanto de vida ele tinha.'],
     ['Cenários', 'A cada 50 operações o cenário muda, cada um com uma regra: neve (51 a 100), floresta (101 a 150) e base militar com minas (151 a 200).'],
@@ -26,6 +26,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 // will notice.
 export const UPDATES = Object.freeze([
   ['10/12/2026', [
+    'Conquistas pagam moedas (de 200 a 10.000) quando são completadas; quem já tinha medalhas recebe o prêmio ao abrir o jogo. As que faltam ficam no topo da lista.',
     'Zumbis, cachorro zumbi e chefões redesenhados, com mais detalhes: costelas, sangue, dentes, chifres, ombreiras com espinhos e corrente.',
     'No cenário de neve, a rua fica coberta de neve, com montes nas beiradas, neve caindo e tiros pretos para aparecerem melhor.',
     'Floresta com trilha de terra, folhas no chão e folhas caindo; base militar com pista de concreto, faixas zebradas nas beiradas e cinzas no ar.',

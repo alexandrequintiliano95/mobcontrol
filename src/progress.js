@@ -252,7 +252,14 @@ export function checkAchievements(save, r) {
     const ok = a.level ? won >= a.level : a.stat ? st[a.stat] >= a.goal : !!met[id];
     if (!ok) continue;
     got.push(id);
-    now.push({ id, label: a.label });
+    now.push({ id, label: a.label, reward: a.reward });
+  }
+  // Every medal pays its prize once (`medalsPaid`), the ones just won and any from before the prizes existed.
+  const paid = (save.medalsPaid ??= []);
+  for (const id of got) {
+    if (paid.includes(id)) continue;
+    paid.push(id);
+    save.coins = (save.coins ?? 0) + ACHIEVEMENTS[id].reward;
   }
   return now;
 }
