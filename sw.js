@@ -6,6 +6,7 @@ const ASSETS = [
   './manifest.webmanifest',
   './css/style.css',
   './sounds/bark.mp3',
+  './sounds/shotgun.mp3',
   './icons/apple-touch-icon.png',
   './icons/favicon-32.png',
   './icons/icon-192.png',

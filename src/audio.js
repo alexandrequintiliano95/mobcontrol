@@ -16,13 +16,16 @@ export const GAPS = {
   shot: 0.07, hit: 0.05, zombieDown: 0.06, soldierDown: 0.08, recruit: 0.05, rocketBoom: 2,
   // Shot sounds per weapon: the gap sets how often the squad's fire is heard (fast guns rattle, heavy ones thump).
   shot_rifle: 0.09, shot_smg: 0.06, shot_ak47: 0.075, shot_minigun: 0.045,
-  shot_sniper: 1.1, shot_shotgun: 0.28, shot_bazooka: 0.45,
+  shot_sniper: 1.1, shot_shotgun: 0.4, shot_bazooka: 0.45,
 };
 // Recorded sounds (files in sounds/, cut and leveled from a free sound button). `gain` sets the volume, `rate` plays
 // it slower/lower. Until a file is loaded (or if it fails) the synthesized version plays instead. Only the bark is
-// recorded: the owner tried recorded gunshots and explosions too and asked for the synthesized ones back.
+// recorded with the shotgun: the owner tried recorded gunshots and explosions and asked for the synthesized ones back,
+// then wanted the shotgun recording again, one shot at a time.
+// `solo`: one at a time; a new one cuts the one still ringing (a stream of overlapping shots sounded like many guns).
 export const SAMPLES = {
   bark: { file: './sounds/bark.mp3', gain: 0.8 },
+  shot_shotgun: { file: './sounds/shotgun.mp3', gain: 0.7, solo: true },
 };
 
 const SHOTS = new Set(['rifle', 'smg', 'ak47', 'minigun', 'sniper', 'shotgun', 'bazooka']);
@@ -106,7 +109,7 @@ export function createAudio() {
 
   // A gunshot the way a real one is built: a sharp high crack (the bullet and the powder), a short body of mid noise,
   // a low thump in the chest and, for big guns, an echo. No musical tones. `p` sets the weapon; `size` (0 to 1, from the
-  // squad size) makes a big squad sound fuller: louder and with extra shots a few milliseconds apart.
+  // squad size) makes a big squad a little louder.
   function gunshot(p, size = 0) {
     const vary = () => 0.85 + Math.random() * 0.3;
     const vol = (p.gain ?? 1) * (1.1 + 0.5 * size);
@@ -115,9 +118,8 @@ export function createAudio() {
       noise(p.body, p.bodyVol * v * vol, p.bodyHz * vary(), 0.9, delay, 'lowpass', 0.25, 0.002);
       if (p.thump) tone('sine', p.thumpHz * vary(), p.thumpHz * 0.45, p.thump, p.thumpVol * v * vol, delay);
     };
+    // One shot only (extra shots layered on top for big squads sounded like many guns at once).
     shoot(0, 1);
-    const extra = Math.round(size * (p.layers ?? 2));
-    for (let i = 0; i < extra; i++) shoot(0.008 + Math.random() * 0.03, 0.35 + Math.random() * 0.25);
     if (p.echo) noise(p.echo, p.echoVol * vol, 900 * vary(), 0.5, 0.06 + Math.random() * 0.03, 'lowpass', 0.3, 0.03);
   }
   const GUN = {
@@ -204,21 +206,23 @@ export function createAudio() {
     }
   }
 
-  // Plays a recorded sound, a little higher or lower each time so a stream of shots does not sound like a loop. For
-  // shots, a bigger squad (`size` up to 1) is louder and adds a couple of extra shots a few milliseconds apart.
+  // Plays a recorded sound, a little higher or lower each time so a stream of shots does not sound like a loop. A
+  // bigger squad (`size` up to 1) only makes shots louder. A `solo` sound cuts its previous play (quick fade).
+  const playing = new Map();
   function playSample(name, spec, buf, size) {
-    const shot = name.startsWith('shot');
-    const one = (delay, vol) => {
-      const src = ctx.createBufferSource(), g = ctx.createGain();
-      src.buffer = buf;
-      src.playbackRate.value = (spec.rate ?? 1) * (0.93 + Math.random() * 0.14);
-      g.gain.value = vol;
-      src.connect(g).connect(master);
-      src.start(ctx.currentTime + delay);
-    };
-    const vol = spec.gain * (shot ? 0.8 + 0.5 * size : 1);
-    one(0, vol);
-    if (shot) for (let i = 0; i < Math.round(size * 2); i++) one(0.01 + Math.random() * 0.03, vol * (0.3 + Math.random() * 0.2));
+    const t = ctx.currentTime;
+    if (spec.solo && playing.has(name)) {
+      const prev = playing.get(name);
+      prev.g.gain.setTargetAtTime(0, t, 0.015);
+      prev.src.stop(t + 0.08);
+    }
+    const src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = buf;
+    src.playbackRate.value = (spec.rate ?? 1) * (0.95 + Math.random() * 0.1);
+    g.gain.value = spec.gain * (name.startsWith('shot') ? 0.8 + 0.4 * size : 1);
+    src.connect(g).connect(master);
+    src.start(t);
+    if (spec.solo) playing.set(name, { src, g });
   }
 
   // `size` (0 to 1) is how big the squad is, for the shots (fuller with more soldiers).

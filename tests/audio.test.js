@@ -20,10 +20,11 @@ test('every weapon has its own shot sound, slow guns spaced out more than fast o
   assert.ok(GAPS[shotSound('bazooka')] > GAPS[shotSound('minigun')] && GAPS[shotSound('sniper')] > GAPS[shotSound('rifle')]);
   assert.equal(shotSound('laser'), 'shot');
 });
-test('the dog bark is a recorded sound; the gunshots stay synthesized', async () => {
+test('the bark and the shotgun are recorded; the shotgun plays one shot at a time', async () => {
   const { SAMPLES } = await import('../src/audio.js');
   const { existsSync } = await import('node:fs');
   assert.ok(SAMPLES.bark);
-  assert.ok(!Object.keys(SAMPLES).some((n) => n.startsWith('shot')));
+  assert.equal(SAMPLES.shot_shotgun.solo, true);
+  assert.deepEqual(Object.keys(SAMPLES).filter((n) => n.startsWith('shot')), ['shot_shotgun']);
   for (const s of Object.values(SAMPLES)) assert.ok(existsSync(s.file.replace(/^\.\//, '')), s.file);
 });
