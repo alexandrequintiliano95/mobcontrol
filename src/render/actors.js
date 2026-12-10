@@ -3,7 +3,7 @@ import {
   InstancedMesh, MeshLambertMaterial, MeshBasicMaterial, MeshStandardMaterial, BoxGeometry, CircleGeometry, PlaneGeometry,
   OctahedronGeometry, Object3D, Color, Matrix4, DynamicDrawUsage, PMREMGenerator, CanvasTexture, EquirectangularReflectionMapping, SRGBColorSpace,
 } from 'three';
-import { soldierGeometry, legGeometry, zombieGeometry, zombieLegGeometry, rocketGeometry, dogGeometry, goldArmorGeometry, goldLegGeometry } from './geometry.js';
+import { soldierGeometry, legGeometry, zombieGeometry, zombieLegGeometry, rocketGeometry, dogGeometry, goldArmorGeometry, goldLegGeometry, buoyGeometry } from './geometry.js';
 import { WEAPONS, PLATOON, ZOMBIES, SKINS } from '../config.js';
 import { platoonCount } from '../formation.js';
 import { AdditiveBlending, SphereGeometry } from 'three';
@@ -79,6 +79,8 @@ export function createActors(scene, skin = 'blue', renderer = null) {
   const goldGlow = gold ? instanced(armor.glow, new MeshBasicMaterial({ vertexColors: true }), CAP.soldiers) : null;
   const sparkles = gold ? instanced(new OctahedronGeometry(0.07, 0), new MeshBasicMaterial({ color: 0xfff1b0, transparent: true, opacity: 0.95, blending: AdditiveBlending, depthWrite: false }), SPARKLES) : null;
   const mtx = new Matrix4();
+  // River stage: every soldier (and platoon) floats in a swim ring.
+  const buoys = instanced(buoyGeometry(), lambert, CAP.soldiers);
   const zombieBodies = instanced(zombieGeometry({ legs: false }), zombieMat, CAP.zombies);
   const zombieLegs = instanced(zombieLegGeometry(), zombieMat, CAP.zombies * 2);
   const dogs = instanced(dogGeometry(), lambert, 8);
@@ -114,6 +116,8 @@ export function createActors(scene, skin = 'blue', renderer = null) {
   zombieBodies.setColorAt(0, WHITE);
   const all = [dogs, dogHalo, dogAura, puddles, soldierBodies, soldierLegs, zombieBodies, zombieLegs, shields, bullets, trails, trailHeads, rockets, smoke, shells, flashes, shadows, barBack, barFill];
   if (gold) all.push(goldGlow, sparkles);
+  all.push(buoys);
+  scene.add(buoys);
   for (const m of all) scene.add(m);
 
   const d = new Object3D();
@@ -128,9 +132,10 @@ export function createActors(scene, skin = 'blue', renderer = null) {
     return i + 1;
   }
 
-  function putFigure(bodies, legs, i, x, z, scale, phase, speed, facing, legHip) {
+  // `sink` lowers the figure into the water (river stage), legs hidden below the surface.
+  function putFigure(bodies, legs, i, x, z, scale, phase, speed, facing, legHip, sink = 0) {
     const bob = Math.abs(Math.sin(phase)) * 0.06 * speed;
-    d.position.set(x, bob * scale, -z);
+    d.position.set(x, (bob - sink) * scale, -z);
     d.rotation.set(0, facing, 0);
     d.scale.set(scale, scale, scale);
     d.updateMatrix();
@@ -148,6 +153,7 @@ export function createActors(scene, skin = 'blue', renderer = null) {
   }
 
   function sync(game, time, camera) {
+    const river = !!game.level.bonus;
     const minZ = game.squad.z - 12, maxZ = game.squad.z + 80;
     const running = game.phase === 'run' ? 1 : 0.5;
     let s = 0, sh = 0, f = 0;
@@ -170,20 +176,30 @@ export function createActors(scene, skin = 'blue', renderer = null) {
         d.updateMatrix();
         flashes.setMatrixAt(f++, d.matrix);
       }
-      putFigure(soldierBodies, soldierLegs, s, sol.x, sol.z, big, time * 13 + sol.id, running, 0, 0.36);
+      if (river) {
+        // Floating: no running legs, the body sits in the ring and rocks on the water.
+        const wave = Math.sin(time * 2.2 + sol.id * 0.7) * 0.04;
+        putFigure(soldierBodies, soldierLegs, s, sol.x, sol.z, big, 0, 0, 0, 0.36, 0.32 - wave);
+        d.position.set(sol.x, (0.12 + wave) * big, -sol.z);
+        d.rotation.set(0, 0, Math.sin(time * 1.7 + sol.id) * 0.06);
+        d.scale.set(big, big, big);
+        d.updateMatrix();
+        buoys.setMatrixAt(s, d.matrix);
+      } else putFigure(soldierBodies, soldierLegs, s, sol.x, sol.z, big, time * 13 + sol.id, running, 0, 0.36);
       soldierBodies.setColorAt(s, big > 1 ? (gold ? GOLD_PLATOON : PLATOON_TINT) : WHITE);
       sh = putShadow(sh, sol.x, sol.z, big);
       s++;
     }
     for (const r of game.recruits) {
       if (s >= CAP.soldiers) break;
-      putFigure(soldierBodies, soldierLegs, s, r.x, r.z, 1.1, time * 16 + r.id, 1.2, Math.PI, 0.36);
+      putFigure(soldierBodies, soldierLegs, s, r.x, r.z, 1.1, time * 16 + r.id, 1.2, Math.PI, 0.36, river ? 0.32 : 0);
       soldierBodies.setColorAt(s, GLOW);
       sh = putShadow(sh, r.x, r.z, 1);
       s++;
     }
     soldierBodies.count = s;
-    soldierLegs.count = s * 2;
+    soldierLegs.count = river ? 0 : s * 2;
+    buoys.count = river ? s : 0;
     if (gold) syncGold(game, time, s);
 
     let z = 0, b = 0, sz = 0;
@@ -227,7 +243,8 @@ export function createActors(scene, skin = 'blue', renderer = null) {
         continue;
       }
       const speed = zb.active ? (zb.kind === 'runner' ? 1.4 : 0.8) : 0.15;
-      putFigure(zombieBodies, zombieLegs, z, zb.x, zb.z, look.scale, time * 7 + zb.id * 1.7, speed, Math.PI, 0.38);
+      // On the river the zombies swim: half under water, bobbing.
+      putFigure(zombieBodies, zombieLegs, z, zb.x, zb.z, look.scale, time * 7 + zb.id * 1.7, river ? speed * 0.5 : speed, Math.PI, 0.38, river ? 0.42 : 0);
       zombieBodies.setColorAt(z, zb.kind === 'bomber' && Math.sin(time * 14 + zb.id) > 0 ? GLOW : look.color);
       if (zb.shield > 0) {
         d.position.set(zb.x, 0.62 * look.scale, -zb.z + 0.38);
@@ -269,7 +286,7 @@ export function createActors(scene, skin = 'blue', renderer = null) {
     puddles.count = pd;
     d.scale.set(1, 1, 1);
     zombieBodies.count = z;
-    zombieLegs.count = z * 2;
+    zombieLegs.count = river ? 0 : z * 2;
     shields.count = sz;
     barBack.count = barFill.count = b;
 

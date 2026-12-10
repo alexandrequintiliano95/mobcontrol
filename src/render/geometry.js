@@ -2,7 +2,7 @@
 // Convention: feet at y = 0, models face -z (the direction the squad runs in world space).
 import {
   BufferGeometry, Float32BufferAttribute, Matrix4, Euler, Quaternion, Vector3, Color,
-  BoxGeometry, SphereGeometry, CylinderGeometry, IcosahedronGeometry, ConeGeometry,
+  BoxGeometry, SphereGeometry, CylinderGeometry, IcosahedronGeometry, ConeGeometry, TorusGeometry,
 } from 'three';
 import { BARREL_RADIUS, ROAD_HALF } from '../config.js';
 
@@ -340,4 +340,20 @@ export function goldLegGeometry() {
     part(box(0.15, 0.06, 0.15), GOLD.bright, 0, -0.12, -0.01),          // knee guard
     part(box(0.15, 0.08, 0.19), GOLD.dark, 0, -0.33, -0.02),
   ]);
+}
+
+// River stage: a swim ring for each soldier (orange with white bands), lying flat at the waterline.
+export function buoyGeometry() {
+  const ring = new TorusGeometry(0.3, 0.11, 8, 18).rotateX(Math.PI / 2);
+  const bands = [0, 1, 2, 3].map((k) => {
+    const a = (k * Math.PI) / 2 + Math.PI / 4;
+    return part(box(0.13, 0.235, 0.235), 0xffffff, Math.cos(a) * 0.3, 0, Math.sin(a) * 0.3, 0, -a, 0);
+  });
+  return mergeColored([{ geometry: ring, color: 0xff6a1a }, ...bands]);
+}
+// River stage: a small wooden raft under each barrel (planks and two crossbars).
+export function raftGeometry() {
+  const planks = [-0.72, -0.36, 0, 0.36, 0.72].map((x, i) => part(box(0.32, 0.12, 1.8), i % 2 ? 0x9c6b3c : 0x8a5a2e, x, 0.06, 0));
+  const bars = [-0.6, 0.6].map((z) => part(box(1.9, 0.08, 0.16), 0x5e3b1c, 0, 0.15, z));
+  return mergeColored([...planks, ...bars]);
 }

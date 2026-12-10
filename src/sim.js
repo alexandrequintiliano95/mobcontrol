@@ -52,7 +52,7 @@ export function createGame(level, options = {}) {
     peak: 0,
     casualties: 0, // soldiers lost in the run, whatever killed them (the medkit brings half of them back)
     zombies: [],
-    boss: { x: 0, z: level.length + BOSS_GAP, hp: level.boss.hp, maxHp: level.boss.hp, active: false, alive: true, biteTimer: 0, kind: level.boss.kind ?? 'brute', summonTimer: 0, dogsLeft: level.boss.dogs ?? 0, dogHp: level.boss.dogHp ?? ZOMBIES.dog.hp, dogTimer: 0 },
+    boss: { x: 0, z: level.length + BOSS_GAP, hp: level.boss.hp, maxHp: level.boss.hp, active: false, alive: !level.bonus, biteTimer: 0, kind: level.boss.kind ?? 'brute', summonTimer: 0, dogsLeft: level.boss.dogs ?? 0, dogHp: level.boss.dogHp ?? ZOMBIES.dog.hp, dogTimer: 0 },
     tank: null,
     tankShots: 0,
     kills: 0,

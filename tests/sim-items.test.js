@@ -86,3 +86,18 @@ test('in the boss fight the grenade is thrown at the boss, even when it is right
   assert.ok(before - g.boss.hp >= g.boss.maxHp * ITEMS.grenade.bossDamage - 1e-6);
   assert.ok(ITEMS.grenade.radius >= 5);
 });
+
+test('zombies killed by a grenade or an air strike count like shot ones (free soldier every 20, missions)', () => {
+  const horde = (n, z) => Array.from({ length: n }, (_, i) => ({ id: 100 + i, kind: 'walker', hp: 5, x: (i % 5) * 0.3 - 0.6, z: z + Math.floor(i / 5) * 0.3 }));
+  const g = createGame(emptyLevel({ zombies: horde(10, 11) }), { items: { grenade: 1, airstrike: 1 } });
+  run(g, 0.05);
+  const before = g.kills;
+  useItem(g, 'grenade');
+  assert.ok(g.kills - before >= 8, `grenade counted ${g.kills - before}`);
+  const g2 = createGame(emptyLevel({ zombies: horde(20, 25) }), { items: { airstrike: 1 } });
+  run(g2, 0.05);
+  const n = g2.soldiers.length;
+  useItem(g2, 'airstrike');
+  assert.equal(g2.kills, 20);
+  assert.equal(g2.soldiers.length, n + 1, '20 kills give the free soldier');
+});

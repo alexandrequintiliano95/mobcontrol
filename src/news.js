@@ -30,6 +30,7 @@ export const UPDATES = Object.freeze([
     'Emblema de patente no estilo do Exército ao lado de cada nome no ranking, no menu e no quartel: divisas para os praças e platinas com estrelas para os oficiais.',
     'No ranking, os números do 4º lugar em diante ficaram verde claro; ouro, prata e bronze só para os três primeiros.',
     'Correnteza da fase bônus no rio mais forte.',
+    'No rio, os soldados flutuam em boias, os barris vêm em jangadas, os zumbis nadam e o chefão não aparece mais no fim.',
     'Sniper com som de tiro gravado, um disparo de cada vez e mais espaçado.',
   ]],
   ['09/12/2026', [

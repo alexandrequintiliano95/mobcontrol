@@ -1,7 +1,7 @@
 // Barrels (with riders or a weapon on top), gates and the boss.
 import { Group, Mesh, MeshLambertMaterial, MeshBasicMaterial, PlaneGeometry, BoxGeometry, SphereGeometry, DoubleSide, AdditiveBlending } from 'three';
 import { ROAD_HALF, BARREL_RADIUS, CARDS, MODIFIERS, WEAPONS } from '../config.js';
-import { barrelGeometry, soldierGeometry, weaponGeometry, gateFrameGeometry, bossGeometry, bossArmGeometry } from './geometry.js';
+import { barrelGeometry, soldierGeometry, weaponGeometry, gateFrameGeometry, bossGeometry, bossArmGeometry, raftGeometry } from './geometry.js';
 import { BOSS } from '../config.js';
 import { createLabel } from './labels.js';
 
@@ -22,6 +22,8 @@ export function createProps(scene, game) {
     frame: gateFrameGeometry(ROAD_HALF),
     panel: new PlaneGeometry(ROAD_HALF - 0.16, 1.72),
     weapons: {},
+    // River stage: barrels float on rafts.
+    raft: game.level.bonus ? raftGeometry() : null,
   };
   const labels = [];
   const label = (opts) => { const l = createLabel(opts); labels.push(l); return l; };
@@ -30,6 +32,7 @@ export function createProps(scene, game) {
     const group = new Group();
     const body = new Mesh(shared.barrel, material);
     group.add(body);
+    if (shared.raft) { group.add(new Mesh(shared.raft, material)); body.position.y = 0.19; }
     const hp = label({ width: 256, height: 128, worldHeight: 0.75 });
     hp.sprite.position.set(0, 0.7, BARREL_RADIUS + 0.05);
     group.add(hp.sprite);
@@ -154,6 +157,8 @@ export function createProps(scene, game) {
       if (o.hp !== b.lastHp) { b.pulse = 0.09; b.lastHp = o.hp; }
       b.pulse = Math.max(0, b.pulse - dt);
       b.body.scale.setScalar(1 + b.pulse);
+      // On the river the rafts bob on the water.
+      if (shared.raft) { b.group.position.y = Math.sin(time * 2 + o.id) * 0.05; b.group.rotation.z = Math.sin(time * 1.6 + o.id * 2) * 0.04; }
       b.hp.sprite.scale.set(1.5 * (1 + b.pulse * 4), 0.75 * (1 + b.pulse * 4), 1);
       b.hp.set(String(Math.max(1, Math.ceil(o.hp))), b.pulse > 0 ? '#ffe066' : '#ffffff');
       // A barrel of the weapon the squad already has gives extra ammo: its tag says so.
@@ -235,7 +240,7 @@ export function createProps(scene, game) {
       for (const gt of gates) gt.panelMat.dispose();
       for (const cd of cards) for (const p of cd.panels) p.mat.dispose();
       for (const f of Object.values(cardFrames)) { f.frame.dispose(); f.panel.dispose(); }
-      shared.barrel.dispose(); shared.rider.dispose(); shared.frame.dispose(); shared.panel.dispose();
+      shared.barrel.dispose(); shared.raft?.dispose(); shared.rider.dispose(); shared.frame.dispose(); shared.panel.dispose();
       for (const w of Object.values(shared.weapons)) w.dispose();
       bossBody.geometry.dispose();
       armGeo.dispose();

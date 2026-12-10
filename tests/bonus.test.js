@@ -62,3 +62,8 @@ test('the current stays small, so the squad can always reach both sides of the r
   for (let t = 0; t < 16 * 60; t++) { run(right, 1 / 60, { targetX: 6 }); run(left, 1 / 60, { targetX: -6 }); }
   assert.ok(right.squad.x > 4 && left.squad.x < -4, `${right.squad.x} ${left.squad.x}`);
 });
+
+test('the river stage has no boss at all (not even standing at the end of the road)', () => {
+  const g = createGame(generateBonus(25));
+  assert.equal(g.boss.alive, false);
+});
