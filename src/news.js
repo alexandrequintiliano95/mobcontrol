@@ -3,7 +3,7 @@ export const NEWS = Object.freeze({
   id: '2026-12-10',
   title: 'VELOCIDADE E CARTA ELITE NOVA!',
   items: Object.freeze([
-    ['Velocidade', 'Item novo no quartel: o batalhão corre 3x mais rápido por 2,5 segundos. Use no fim da estrada, quando não tem mais nada pela frente, para chegar ao chefão com a carta ainda ativa. Custa 80 moedas, um por fase.'],
+    ['Velocidade', 'Item novo no quartel: o batalhão corre 3x mais rápido por 2 segundos. Use no fim da estrada, quando não tem mais nada pela frente, para chegar ao chefão com a carta ainda ativa. Custa 80 moedas, um por fase.'],
     ['Carta Elite', 'Renovada: agora é Dano extra e Fúria juntos por 12 segundos (+50% de dano e +50% de tiros). Ficou dourada na pista, aparece menos (com a melhoria Carta rara) e nunca vem junto com Dano extra ou Fúria.'],
     ['Armas variadas', 'Cada tentativa sorteia armas diferentes na estrada, e a arma de escolha pode ser Sniper ou Escopeta.'],
     ['Fase bônus no rio', 'Boias, jangadas, peixes e tubarões zumbis, e sem chefão no fim.'],
@@ -35,7 +35,7 @@ export const UPDATES = Object.freeze([
     'Zumbi morrendo não faz mais barulho.',
     'A carta Fogo agora se chama Dano extra.',
     'O desafio de vencer operações com 3 estrelas paga bem mais (10.000 na série 5).',
-    'Item novo: Velocidade, o batalhão corre 3x mais rápido por 2,5 segundos.',
+    'Item novo: Velocidade, o batalhão corre 3x mais rápido por 2 segundos.',
     'A barra do chefão mostra qual é (Brutamontes, Invocador ou Corredor), o que ele faz e se solta cachorros; no rio ela não aparece mais.',
     'O jogo agora se chama só Peteco.',
     'Armas mais variadas: cada tentativa sorteia armas diferentes na estrada, e a arma de escolha ao lado da primeira pode ser Sniper ou Escopeta.',
