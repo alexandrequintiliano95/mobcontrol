@@ -357,3 +357,25 @@ export function raftGeometry() {
   const bars = [-0.6, 0.6].map((z) => part(box(1.9, 0.08, 0.16), 0x5e3b1c, 0, 0.15, z));
   return mergeColored([...planks, ...bars]);
 }
+
+// River stage: the zombies show up as zombie fish (a rotten green body, a tail, red eyes and teeth), facing the squad.
+// Feet at y = 0 convention: the fish swims at the waterline (its belly a little under it).
+export function fishGeometry() {
+  const body = new SphereGeometry(0.34, 12, 8).scale(0.68, 0.75, 1.5);
+  const parts = [
+    { geometry: body, color: 0x6f9a4a, matrix: new Matrix4().makeTranslation(0, 0.18, 0) },
+    part(new SphereGeometry(0.22, 10, 6).scale(0.8, 0.45, 1.25), 0xc9d6a0, 0, 0.06, 0),     // pale belly
+    part(new ConeGeometry(0.36, 0.5, 4).scale(0.1, 1, 1.15), 0x4d6e30, 0, 0.2, 0.7, -Math.PI / 2, 0, 0),           // tail (an upright fan)
+    part(new ConeGeometry(0.2, 0.42, 4).scale(0.18, 1, 1.4), 0x3f5c26, 0, 0.52, 0.08, -0.35), // tall back fin
+    part(new ConeGeometry(0.1, 0.26, 4).scale(1.4, 1, 0.15), 0x4d6e30, -0.27, 0.1, -0.05, 0, 0, -1.1), // side fins
+    part(new ConeGeometry(0.1, 0.26, 4).scale(1.4, 1, 0.15), 0x4d6e30, 0.27, 0.1, -0.05, 0, 0, 1.1),
+    part(ball(0.07, 8, 6), 0xffffff, -0.18, 0.3, -0.3),                                    // eyes
+    part(ball(0.07, 8, 6), 0xffffff, 0.18, 0.3, -0.3),
+    part(ball(0.04, 6, 4), 0xff3b30, -0.21, 0.31, -0.35),
+    part(ball(0.04, 6, 4), 0xff3b30, 0.21, 0.31, -0.35),
+    part(box(0.26, 0.06, 0.06), 0x3a1a1a, 0, 0.12, -0.44),                                // mouth
+    ...[-0.08, 0, 0.08].map((x) => part(new ConeGeometry(0.025, 0.07, 3), 0xffffff, x, 0.16, -0.45, Math.PI)), // teeth
+    part(box(0.12, 0.08, 0.03), 0x8a3a3a, -0.2, 0.2, 0.1),                                // wound
+  ];
+  return mergeColored(parts);
+}

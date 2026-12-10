@@ -32,6 +32,7 @@ export const UPDATES = Object.freeze([
     'Correnteza da fase bônus no rio mais forte.',
     'No rio, os soldados flutuam em boias, os barris vêm em jangadas, os zumbis nadam e o chefão não aparece mais no fim.',
     'Na pausa, dá para tirar o som de cada grupo separado: armas, explosões, cachorro e zumbis, e jogo.',
+    'No rio, os zumbis viraram peixes zumbis.',
     'Sniper com som de tiro gravado, um disparo de cada vez e mais espaçado.',
     'Operações que tinham saído pesadas demais (como a 149) ficaram no nível das vizinhas.',
   ]],

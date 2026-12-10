@@ -3,7 +3,7 @@ import {
   InstancedMesh, MeshLambertMaterial, MeshBasicMaterial, MeshStandardMaterial, BoxGeometry, CircleGeometry, PlaneGeometry,
   OctahedronGeometry, Object3D, Color, Matrix4, DynamicDrawUsage, PMREMGenerator, CanvasTexture, EquirectangularReflectionMapping, SRGBColorSpace,
 } from 'three';
-import { soldierGeometry, legGeometry, zombieGeometry, zombieLegGeometry, rocketGeometry, dogGeometry, goldArmorGeometry, goldLegGeometry, buoyGeometry } from './geometry.js';
+import { soldierGeometry, legGeometry, zombieGeometry, zombieLegGeometry, rocketGeometry, dogGeometry, goldArmorGeometry, goldLegGeometry, buoyGeometry, fishGeometry } from './geometry.js';
 import { WEAPONS, PLATOON, ZOMBIES, SKINS } from '../config.js';
 import { platoonCount } from '../formation.js';
 import { AdditiveBlending, SphereGeometry } from 'three';
@@ -81,6 +81,8 @@ export function createActors(scene, skin = 'blue', renderer = null) {
   const mtx = new Matrix4();
   // River stage: every soldier (and platoon) floats in a swim ring.
   const buoys = instanced(buoyGeometry(), lambert, CAP.soldiers);
+  // River stage: zombies are drawn as zombie fish.
+  const fish = instanced(fishGeometry(), lambert, CAP.zombies);
   const zombieBodies = instanced(zombieGeometry({ legs: false }), zombieMat, CAP.zombies);
   const zombieLegs = instanced(zombieLegGeometry(), zombieMat, CAP.zombies * 2);
   const dogs = instanced(dogGeometry(), lambert, 8);
@@ -116,8 +118,8 @@ export function createActors(scene, skin = 'blue', renderer = null) {
   zombieBodies.setColorAt(0, WHITE);
   const all = [dogs, dogHalo, dogAura, puddles, soldierBodies, soldierLegs, zombieBodies, zombieLegs, shields, bullets, trails, trailHeads, rockets, smoke, shells, flashes, shadows, barBack, barFill];
   if (gold) all.push(goldGlow, sparkles);
-  all.push(buoys);
-  scene.add(buoys);
+  all.push(buoys, fish);
+  scene.add(buoys, fish);
   for (const m of all) scene.add(m);
 
   const d = new Object3D();
@@ -243,10 +245,22 @@ export function createActors(scene, skin = 'blue', renderer = null) {
         continue;
       }
       const speed = zb.active ? (zb.kind === 'runner' ? 1.4 : 0.8) : 0.15;
-      // On the river the zombies swim: half under water, bobbing.
-      putFigure(zombieBodies, zombieLegs, z, zb.x, zb.z, look.scale, time * 7 + zb.id * 1.7, river ? speed * 0.5 : speed, Math.PI, 0.38, river ? 0.42 : 0);
-      zombieBodies.setColorAt(z, zb.kind === 'bomber' && Math.sin(time * 14 + zb.id) > 0 ? GLOW : look.color);
-      if (zb.shield > 0) {
+      const tint = zb.kind === 'bomber' && Math.sin(time * 14 + zb.id) > 0 ? GLOW : look.color;
+      if (river) {
+        // A zombie fish swimming at the squad: its body sways side to side and it bobs on the water.
+        const sway = Math.sin(time * 9 + zb.id * 1.3);
+        d.position.set(zb.x + sway * 0.05 * look.scale, Math.sin(time * 3 + zb.id) * 0.04, -zb.z);
+        // Turned a little to one side (each fish its own way) so its profile, fins and tail show from the camera.
+        d.rotation.set(0, (zb.id % 2 ? 0.55 : -0.55) + sway * 0.3, 0);
+        d.scale.set(look.scale, look.scale, look.scale);
+        d.updateMatrix();
+        fish.setMatrixAt(z, d.matrix);
+        fish.setColorAt(z, tint);
+      } else {
+        putFigure(zombieBodies, zombieLegs, z, zb.x, zb.z, look.scale, time * 7 + zb.id * 1.7, speed, Math.PI, 0.38);
+        zombieBodies.setColorAt(z, tint);
+      }
+      if (zb.shield > 0 && !river) {
         d.position.set(zb.x, 0.62 * look.scale, -zb.z + 0.38);
         d.rotation.set(0, 0, 0);
         d.scale.set(1, 1, 1);
@@ -256,7 +270,7 @@ export function createActors(scene, skin = 'blue', renderer = null) {
       sh = putShadow(sh, zb.x, zb.z, look.scale * 1.1);
       z++;
       if (zb.hp < zb.maxHp && b < CAP.bars && camera) {
-        const y = 1.35 * look.scale;
+        const y = (river ? 0.85 : 1.35) * look.scale;
         d.position.set(zb.x - 0.3, y, -zb.z);
         d.quaternion.copy(camera.quaternion);
         d.scale.set(1, 1, 1);
@@ -285,8 +299,9 @@ export function createActors(scene, skin = 'blue', renderer = null) {
     }
     puddles.count = pd;
     d.scale.set(1, 1, 1);
-    zombieBodies.count = z;
     zombieLegs.count = river ? 0 : z * 2;
+    zombieBodies.count = river ? 0 : z;
+    fish.count = river ? z : 0;
     shields.count = sz;
     barBack.count = barFill.count = b;
 
