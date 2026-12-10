@@ -140,7 +140,7 @@ export const MODIFIERS = deepFreeze({
 // Card choices on the road: the squad runs through one panel and gets that bonus.
 export const CARD_FROM_LEVEL = 8;
 export const CARDS = deepFreeze({
-  fire: { label: 'Dano', tip: '+50% de dano por 12s', seconds: 12, damage: 1.5 },
+  fire: { label: 'Dano extra', tip: '+50% de dano por 12s', seconds: 12, damage: 1.5 },
   pierce: { label: 'Perfurante', tip: 'Balas atravessam +2 zumbis por 12s', seconds: 12, pierce: 2 },
   fury: { label: 'Fúria', tip: '+50% de tiros por 12s', seconds: 12, rate: 1.5 },
   shield: { label: 'Escudo', tip: 'Zumbis não matam ninguém por 8s', seconds: 8 },

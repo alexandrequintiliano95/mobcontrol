@@ -33,7 +33,7 @@ export const UPDATES = Object.freeze([
     'No rio, os soldados flutuam em boias, os barris vêm em jangadas, os zumbis nadam e o chefão não aparece mais no fim.',
     'Botão SOM no menu: dá para tirar o som de cada grupo separado (armas, explosões, cachorro e zumbis, e jogo).',
     'Zumbi morrendo não faz mais barulho.',
-    'A carta Fogo agora se chama Dano.',
+    'A carta Fogo agora se chama Dano extra.',
     'No rio, os zumbis viraram peixes zumbis, e os grandes (brutamontes e gordão) viraram tubarões.',
     'Sniper com som de tiro gravado, um disparo de cada vez e mais espaçado.',
     'Operações que tinham saído pesadas demais (como a 149) ficaram no nível das vizinhas.',
