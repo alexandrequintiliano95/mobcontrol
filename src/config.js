@@ -168,7 +168,8 @@ export const MISSION_SERIES = deepFreeze({ longGrowth: 0.5, longPay: 0.25 });
 export const MISSION_TYPES = deepFreeze({
   kills: { one: 'Mate 1 zumbi', many: 'Mate {n} zumbis', daily: [400, 100], long: [5000, 1200] },
   wins: { one: 'Vença 1 operação', many: 'Vença {n} operações', daily: [3, 120], long: [25, 1500] },
-  stars3: { one: 'Vença 1 operação com 3 estrelas', many: 'Vença {n} operações com 3 estrelas', daily: [2, 120], long: [15, 1500] },
+  // Many 3-star wins take long, so this challenge pays much more (the owner found 45 for 3.000 too little).
+  stars3: { one: 'Vença 1 operação com 3 estrelas', many: 'Vença {n} operações com 3 estrelas', daily: [2, 120], long: [15, 5000] },
   cards: { one: 'Pegue 1 carta', many: 'Pegue {n} cartas', daily: [5, 80], long: [40, 1000] },
   // Items cost coins that do not scale with the operation, so these pay in full from the start (`fullPay`) and their
   // goal does not grow with the series: they must always pay more than the items they ask for.
