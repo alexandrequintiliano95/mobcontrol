@@ -46,6 +46,7 @@ export function createGame(level, options = {}) {
     cards: (level.cards ?? []).map((c) => ({ id: c.id, z: c.z, options: [...c.options], passed: false, picked: null, pickedAt: null })),
     buffs: {},
     puddles: [],
+    spits: [], // spitter globs in flight
     perks: { ...NO_PERKS, ...options.perks },
     // Items this run may use (already capped to the per-run limit) and how many were used.
     itemsLeft: { ...Object.fromEntries(Object.keys(ITEMS).map((id) => [id, 0])), ...options.items },
@@ -157,6 +158,7 @@ export function stepGame(game, dt, input) {
   passGates(game);
   passCards(game);
   moveZombies(game, dt);
+  moveSpits(game, dt);
   stepOnPuddles(game);
   crashBarrels(game);
   moveBoss(game, dt);
@@ -291,6 +293,29 @@ function killInArea(game, hit, cause, cap = () => PLATOON.areaKills) {
   return doomed.length;
 }
 
+// Spitter: throws a glob at where the squad will be when it lands.
+function spit(game, zb, s, dt) {
+  zb.spitIn = (zb.spitIn ?? s.every * 0.5) - dt;
+  const dist = zb.z - game.squad.z;
+  if (zb.spitIn > 0 || dist < 3 || dist > s.range || !game.soldiers.length) return;
+  zb.spitIn = s.every;
+  const tz = game.squad.z + (game.phase === 'run' ? SQUAD_SPEED * s.flight : 0);
+  game.spits.push({ x0: zb.x, z0: zb.z, x: game.squad.x, z: tz, t: 0, dur: s.flight });
+  game.events.push({ type: 'spit', x: zb.x, z: zb.z, tx: game.squad.x, tz });
+}
+function moveSpits(game, dt) {
+  const s = ZOMBIES.spitter.spit;
+  for (const g of game.spits) {
+    g.t += dt;
+    if (g.t < g.dur) continue;
+    g.done = true;
+    game.events.push({ type: 'spitLand', x: g.x, z: g.z });
+    if (buffOn(game, 'shield')) continue;
+    killInArea(game, (so) => Math.hypot(so.x - g.x, so.z - g.z) < s.radius, 'zombie', () => s.kills);
+  }
+  game.spits = game.spits.filter((g) => !g.done);
+}
+
 function nearestSoldier(game, x, z) {
   let best = null, bestD = Infinity;
   for (const s of game.soldiers) { const d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < bestD) { bestD = d; best = s; } }
@@ -402,6 +427,8 @@ function moveZombies(game, dt) {
       zb.z -= spec.speed * (tankUp ? TANK.zombieSpeedup : 1) * dt;
       zb.x += clamp(squad.x - zb.x, -1, 1) * ZOMBIE_HOMING * spec.speed * dt;
       if (zb.kind === 'dog') runDog(game, zb, dt);
+      if (spec.weave) zb.x = clamp(zb.x + Math.cos(game.time * 3 + zb.id) * spec.weave * dt, -ROAD_HALF + 0.3, ROAD_HALF - 0.3);
+      if (spec.spit) spit(game, zb, spec.spit, dt);
     }
     if (zb.z < squad.z - 8) { zb.alive = false; continue; }
     if (tankUp && Math.hypot(game.tank.x - zb.x, game.tank.z - zb.z) < spec.radius + TANK.radius) {

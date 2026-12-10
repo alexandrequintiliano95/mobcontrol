@@ -59,6 +59,8 @@ export const WEAPON_ORDER = deepFreeze(['rifle', 'smg', 'sniper', 'bazooka', 'ak
 // The tank is an allied unit (one per operation), not a weapon. Zombies run faster while it is around.
 export const TANK = deepFreeze({ hp: 25, damage: 30, bossDamage: 90, rate: 1.2, splash: 2.6, radius: 0.9, zombieSpeedup: 1.6, fromLevel: 30 });
 
+export const SPITTER_FROM = 140;
+export const BAT_FROM = 150;
 export const ZOMBIES = deepFreeze({
   walker: { hp: 3, speed: 1.6, radius: 0.35, kills: 1 },
   runner: { hp: 1.5, speed: 3.6, radius: 0.3, kills: 1 },
@@ -67,6 +69,11 @@ export const ZOMBIES = deepFreeze({
   bomber: { hp: 2, speed: 2.4, radius: 0.35, kills: 0, blast: 1.4 },
   fatty: { hp: 12, speed: 0.9, radius: 0.55, kills: 2, splits: 6 },
   mini: { hp: 1, speed: 3.2, radius: 0.25, kills: 1 },
+  // Spitter (from SPITTER_FROM): every `every` s, when the squad is within `range`, it throws a glob that lands after
+  // `flight` s where the squad is heading; it kills up to `kills` soldiers per platoon within `radius` (moving dodges).
+  spitter: { hp: 4, speed: 1.0, radius: 0.38, kills: 1, spit: { every: 2.2, range: 22, flight: 0.9, radius: 0.9, kills: 2 } },
+  // Zombie bat (from BAT_FROM): fast and fragile, weaving from side to side as it flies in.
+  bat: { hp: 1.2, speed: 3.8, radius: 0.3, kills: 1, weave: 2.4 },
   // Zombie dog: waits out of sight, runs in zigzagging and pees radioactive puddles (see DOG).
   dog: { hp: 8, speed: 2.4, radius: 0.4, kills: 1 },
 });

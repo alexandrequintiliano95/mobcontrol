@@ -2,7 +2,7 @@
 import {
   WEAPONS, WEAPON_ORDER, ZOMBIES, CARDS, CARD_FROM_LEVEL, MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, ITEMS, UPGRADES,
   DOG, TANK, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL, BOSS_MINIONS, KILL_REWARD, PLATOON, BOSS_KINDS, COINS, DAILY_MISSIONS, LONG_MISSIONS,
-  TRAINING, RANKS, STREAK, BONUS,
+  TRAINING, RANKS, STREAK, BONUS, SPITTER_FROM, BAT_FROM,
 } from './config.js';
 
 const WEAPON_TEXT = {
@@ -22,6 +22,8 @@ const ZOMBIE_TEXT = {
   bomber: ['Zumbi-bomba', 'Pisca laranja. Explode quando morre: quem está no meio da explosão perde mais soldados, quem está na borda perde menos. Mate de longe.'],
   fatty: ['Gordão', `Quando morre, se divide em ${ZOMBIES.fatty.splits} zumbis pequenos.`],
   mini: ['Zumbi pequeno', 'Sai do Gordão. Fraco e rápido.'],
+  spitter: ['Cuspidor', `Aparece a partir da Operação ${SPITTER_FROM}. De longe, cospe uma gosma que cai onde o esquadrão vai estar: quem estiver ali morre. Mude de lado quando ele cuspir.`],
+  bat: ['Morcego zumbi', `Aparece a partir da Operação ${BAT_FROM}. Voa rápido em zigue-zague; é fraco, mas difícil de acertar.`],
   dog: ['Cachorro zumbi', `Aparece em algumas fases a partir da Operação ${DOG.fromLevel}. Entra correndo em zigue-zague e deixa poças de xixi radioativo. Pisar numa poça custa ${DOG.puddleKills} soldados. Mate ele logo e desvie das poças.`],
 };
 const BOSS_TEXT = {

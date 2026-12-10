@@ -400,3 +400,23 @@ export function sharkGeometry() {
   ];
   return mergeColored(parts);
 }
+
+// Zombie bat: a dark furry body, pointy ears, red eyes and two leathery wings (drawn as a separate mesh so they flap).
+export function batBodyGeometry() {
+  return mergeColored([
+    part(new SphereGeometry(0.2, 10, 8).scale(0.9, 0.85, 1.1), 0x3b2f3f, 0, 0, 0),
+    part(new ConeGeometry(0.06, 0.16, 4), 0x2a2030, -0.1, 0.2, -0.05),
+    part(new ConeGeometry(0.06, 0.16, 4), 0x2a2030, 0.1, 0.2, -0.05),
+    part(ball(0.035, 6, 4), 0xff3b30, -0.07, 0.05, -0.19),
+    part(ball(0.035, 6, 4), 0xff3b30, 0.07, 0.05, -0.19),
+    part(new ConeGeometry(0.02, 0.06, 3), 0xffffff, -0.04, -0.07, -0.2, Math.PI),
+    part(new ConeGeometry(0.02, 0.06, 3), 0xffffff, 0.04, -0.07, -0.2, Math.PI),
+  ]);
+}
+// One wing, hinged at x = 0 and spreading toward +x (mirrored for the other side).
+export function batWingGeometry() {
+  return mergeColored([
+    part(new ConeGeometry(0.28, 0.62, 3).scale(1, 1, 0.08), 0x4a3a52, 0.31, 0, 0, 0, 0, -Math.PI / 2),
+    part(box(0.6, 0.025, 0.03), 0x241a28, 0.3, 0.05, 0),
+  ]);
+}

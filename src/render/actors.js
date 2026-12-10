@@ -1,9 +1,9 @@
 // Instanced soldiers, recruits, zombies, bullets, blob shadows and zombie health bars.
 import {
   InstancedMesh, MeshLambertMaterial, MeshBasicMaterial, MeshStandardMaterial, BoxGeometry, CircleGeometry, PlaneGeometry,
-  OctahedronGeometry, Object3D, Color, Matrix4, DynamicDrawUsage, PMREMGenerator, CanvasTexture, EquirectangularReflectionMapping, SRGBColorSpace,
+  OctahedronGeometry, RingGeometry, Object3D, Color, Matrix4, DynamicDrawUsage, PMREMGenerator, CanvasTexture, EquirectangularReflectionMapping, SRGBColorSpace,
 } from 'three';
-import { soldierGeometry, legGeometry, zombieGeometry, zombieLegGeometry, rocketGeometry, dogGeometry, goldArmorGeometry, goldLegGeometry, buoyGeometry, fishGeometry, sharkGeometry } from './geometry.js';
+import { soldierGeometry, legGeometry, zombieGeometry, zombieLegGeometry, rocketGeometry, dogGeometry, goldArmorGeometry, goldLegGeometry, buoyGeometry, fishGeometry, sharkGeometry, batBodyGeometry, batWingGeometry } from './geometry.js';
 import { WEAPONS, PLATOON, ZOMBIES, SKINS } from '../config.js';
 import { platoonCount } from '../formation.js';
 import { AdditiveBlending, SphereGeometry } from 'three';
@@ -20,6 +20,8 @@ const ZOMBIE_LOOK = {
   fatty: { scale: 1.45, color: new Color(1.1, 0.8, 1.25) },
   mini: { scale: 0.6, color: new Color(1.25, 1.35, 0.9) },
   dog: { scale: 2.2, color: new Color(1, 1, 1) },
+  spitter: { scale: 1.08, color: new Color(0.85, 1.45, 0.55) },
+  bat: { scale: 1.2, color: new Color(1, 1, 1) },
 };
 const WHITE = new Color(1, 1, 1);
 // A matrix that draws an instance at zero size (a slot that has nothing to show this frame).
@@ -89,6 +91,13 @@ export function createActors(scene, skin = 'blue', renderer = null) {
   const sharks = instanced(sharkGeometry(), lambert, 64);
   const SHARK = new Set(['brute', 'fatty']);
   let sn2 = 0;
+  // Zombie bats (body and two flapping wings), spitter globs in flight and the mark where each one will land.
+  const bats = instanced(batBodyGeometry(), lambert, 64);
+  const wingGeo = batWingGeometry();
+  const wingsR = instanced(wingGeo, lambert, 64);
+  const wingsL = instanced(wingGeo.clone().scale(-1, 1, 1), lambert, 64);
+  const globs = instanced(new SphereGeometry(0.22, 8, 6), new MeshBasicMaterial({ color: 0xb6ff3b }), 32);
+  const globMarks = instanced(new RingGeometry(0.55, 0.9, 24).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: 0x9dff2e, transparent: true, opacity: 0.6, blending: AdditiveBlending, depthWrite: false }), 32);
   const zombieBodies = instanced(zombieGeometry({ legs: false }), zombieMat, CAP.zombies);
   const zombieLegs = instanced(zombieLegGeometry(), zombieMat, CAP.zombies * 2);
   const dogs = instanced(dogGeometry(), lambert, 8);
@@ -124,8 +133,8 @@ export function createActors(scene, skin = 'blue', renderer = null) {
   zombieBodies.setColorAt(0, WHITE);
   const all = [dogs, dogHalo, dogAura, puddles, soldierBodies, soldierLegs, zombieBodies, zombieLegs, shields, bullets, trails, trailHeads, rockets, smoke, shells, flashes, shadows, barBack, barFill];
   if (gold) all.push(goldGlow, sparkles);
-  all.push(buoys, fish, sharks);
-  scene.add(buoys, fish, sharks);
+  all.push(buoys, fish, sharks, bats, wingsR, wingsL, globs, globMarks);
+  scene.add(buoys, fish, sharks, bats, wingsR, wingsL, globs, globMarks);
   for (const m of all) scene.add(m);
 
   const d = new Object3D();
@@ -163,6 +172,7 @@ export function createActors(scene, skin = 'blue', renderer = null) {
   function sync(game, time, camera) {
     const river = !!game.level.bonus;
     sn2 = 0;
+    let bn = 0;
     const minZ = game.squad.z - 12, maxZ = game.squad.z + 80;
     const running = game.phase === 'run' ? 1 : 0.5;
     let s = 0, sh = 0, f = 0;
@@ -253,6 +263,29 @@ export function createActors(scene, skin = 'blue', renderer = null) {
       }
       const speed = zb.active ? (zb.kind === 'runner' ? 1.4 : 0.8) : 0.15;
       const tint = zb.kind === 'bomber' && Math.sin(time * 14 + zb.id) > 0 ? GLOW : look.color;
+      if (zb.kind === 'bat' && !river && bn < 64) {
+        // A bat flies at head height, bobbing, its wings beating fast.
+        const y = 1.3 + Math.sin(time * 6 + zb.id) * 0.15, flap = Math.sin(time * 22 + zb.id) * 0.7;
+        d.position.set(zb.x, y, -zb.z);
+        d.rotation.set(0, Math.PI, Math.cos(time * 3 + zb.id) * 0.3);
+        d.scale.setScalar(look.scale);
+        d.updateMatrix();
+        bats.setMatrixAt(bn, d.matrix);
+        d.rotation.set(0, Math.PI, -flap);
+        d.updateMatrix();
+        wingsR.setMatrixAt(bn, d.matrix);
+        d.rotation.set(0, Math.PI, flap);
+        d.updateMatrix();
+        wingsL.setMatrixAt(bn++, d.matrix);
+        d.scale.setScalar(1);
+        sh = putShadow(sh, zb.x, zb.z, 0.6);
+        zombieBodies.setMatrixAt(z, HIDDEN);
+        zombieLegs.setMatrixAt(z * 2, HIDDEN);
+        zombieLegs.setMatrixAt(z * 2 + 1, HIDDEN);
+        fish.setMatrixAt(z, HIDDEN);
+        z++;
+        continue;
+      }
       if (river) {
         // A zombie fish swimming at the squad: its body sways side to side and it bobs on the water.
         const sway = Math.sin(time * 9 + zb.id * 1.3);
@@ -320,6 +353,24 @@ export function createActors(scene, skin = 'blue', renderer = null) {
     zombieBodies.count = river ? 0 : z;
     fish.count = river ? z : 0;
     sharks.count = river ? sn2 : 0;
+    bats.count = wingsR.count = wingsL.count = bn;
+    // Spitter globs: a green blob flying in an arc, and a ring on the ground where it will land (step out of it).
+    let gn = 0;
+    for (const g of game.spits ?? []) {
+      if (gn >= 32) break;
+      const k = Math.min(1, g.t / g.dur);
+      d.rotation.set(0, 0, 0);
+      d.scale.setScalar(1);
+      d.position.set(g.x0 + (g.x - g.x0) * k, 0.6 + Math.sin(k * Math.PI) * 2.2, -(g.z0 + (g.z - g.z0) * k));
+      d.updateMatrix();
+      globs.setMatrixAt(gn, d.matrix);
+      d.position.set(g.x, 0.03, -g.z);
+      d.scale.setScalar(0.7 + 0.3 * k);
+      d.updateMatrix();
+      globMarks.setMatrixAt(gn++, d.matrix);
+    }
+    d.scale.setScalar(1);
+    globs.count = globMarks.count = gn;
     shields.count = sz;
     barBack.count = barFill.count = b;
 

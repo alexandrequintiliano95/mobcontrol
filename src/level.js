@@ -1,7 +1,7 @@
 // Procedural level ("Operação N") generator. Deterministic per level number.
 import { createRng } from './rng.js';
 import { ROAD_HALF, WEAPONS, WEAPON_ORDER, ZOMBIES, MAX_SOLDIERS, BOSS_KINDS, TANK, SQUAD_SPEED, BOSS_GAP, BOSS, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL,
-  MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, CARDS, CARD_FROM_LEVEL, DOG, BONUS } from './config.js';
+  MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, CARDS, CARD_FROM_LEVEL, DOG, BONUS, SPITTER_FROM, BAT_FROM } from './config.js';
 
 // Difficulty knobs, grouped for tuning.
 export const DIFFICULTY = {
@@ -236,6 +236,8 @@ export function generateLevel(n, attempt = 0, { plain = false } = {}) {
       if (late && n >= 3) specials.push('brute');
       if (late && n >= 5) specials.push('bomber');
       if (late && n >= 6) specials.push('fatty');
+      if (late && n >= SPITTER_FROM) specials.push('spitter');
+      if (late && n >= BAT_FROM) specials.push('bat');
       if (specials.length && rng.chance(0.5)) add(rng.pick(specials));
       if (mod('bombers')) add('bomber');
       const maxHorde = D.maxHorde * (mod('doubleHorde') ? MODIFIERS.doubleHorde.horde : 1);
