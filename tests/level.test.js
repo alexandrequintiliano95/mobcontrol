@@ -103,3 +103,16 @@ test('each attempt can draw different weapons, while the road layout stays the s
   assert.ok(new Set(tries.map(weapons)).size >= 2);
   for (const l of tries) assert.equal(layout(l), layout(generateLevel(52)));
 });
+test('from operation 50 no road carries more zombie hp (shields included) than DIFFICULTY.roadHp allows', async () => {
+  const { DIFFICULTY, roadHpCap } = await import('../src/level.js');
+  const { MODIFIERS } = await import('../src/config.js');
+  const roadHp = (l) => l.zombies.filter((z) => z.kind !== 'dog')
+    .reduce((s, z) => s + z.hp * (1 + (ZOMBIES[z.kind].shield ?? 0) / ZOMBIES[z.kind].hp), 0);
+  for (const n of [149, 150, 165, 214, 237]) {
+    const l = generateLevel(n);
+    const cap = roadHpCap(n) * (l.modifiers.includes('doubleHorde') ? MODIFIERS.doubleHorde.horde : 1) * (l.modifiers.includes('runners') ? MODIFIERS.runners.horde : 1);
+    assert.ok(roadHp(l) <= cap + 1, `operação ${n}: ${Math.round(roadHp(l))} > ${Math.round(cap)}`);
+  }
+  // Below DIFFICULTY.roadHp.from nothing changes.
+  assert.equal(roadHpCap(DIFFICULTY.roadHp.from - 1), Infinity);
+});

@@ -31,6 +31,7 @@ export const UPDATES = Object.freeze([
     'No ranking, os números do 4º lugar em diante ficaram verde claro; ouro, prata e bronze só para os três primeiros.',
     'Correnteza da fase bônus no rio mais forte.',
     'Sniper com som de tiro gravado, um disparo de cada vez e mais espaçado.',
+    'Operações que tinham saído pesadas demais (como a 149) ficaram no nível das vizinhas.',
   ]],
   ['09/12/2026', [
     'Sons novos: tiros com estalo, corpo e eco, mais cheios com esquadrão grande; latido de cachorro gravado de verdade; sem o bip a cada acerto.',
