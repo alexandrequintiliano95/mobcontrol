@@ -1,13 +1,13 @@
 // "What's new" notice: shown once per device on the menu when `id` changes (players who just started skip it).
 export const NEWS = Object.freeze({
-  id: '2026-12-09',
-  title: 'O BATALHÃO RECEBEU REFORÇOS!',
+  id: '2026-12-10',
+  title: 'VELOCIDADE E CARTA ELITE NOVA!',
   items: Object.freeze([
-    ['Jogue sem login', 'Dá para jogar sem criar conta. O login continua salvando o progresso na nuvem e colocando você no ranking.'],
-    ['Prêmio diário', 'Abra o jogo todo dia: os prêmios sobem até o 7º dia seguido. Faltou um dia, volta para o dia 1.'],
-    ['Patentes', 'Melhoria no máximo vira TREINAR: +1% a cada treino, sem limite. Cada treino dá mérito, e o mérito sobe a sua patente, de Recruta a Marechal. Tem aba nova no ranking.'],
-    ['Fase bônus no rio', 'Depois das Operações 15, 25, 35 e assim por diante, aparece uma fase extra no rio, sem chefão, com correnteza e o triplo de moedas.'],
-    ['Uniforme Dourado', 'Virou armadura de ouro polido, com visor brilhando e faíscas, e deixa o seu nome dourado no ranking.'],
+    ['Velocidade', 'Item novo no quartel: o batalhão corre 3x mais rápido por 4 segundos. Use no fim da estrada, quando não tem mais nada pela frente, para chegar ao chefão com a carta ainda ativa. Custa 50 moedas, um por fase.'],
+    ['Carta Elite', 'Renovada: agora é Dano extra e Fúria juntos por 12 segundos (+50% de dano e +50% de tiros). Ficou dourada na pista, aparece um pouco menos (com a melhoria Carta rara) e nunca vem junto com Dano extra ou Fúria.'],
+    ['Armas variadas', 'Cada tentativa sorteia armas diferentes na estrada, e a arma de escolha pode ser Sniper ou Escopeta.'],
+    ['Fase bônus no rio', 'Boias, jangadas, peixes e tubarões zumbis, e sem chefão no fim.'],
+    ['Som', 'Botão SOM no menu para tirar o som de cada grupo separado.'],
   ]),
 });
 export const NEWS_KEY = 'esquadrao-z/news-seen';
@@ -35,6 +35,7 @@ export const UPDATES = Object.freeze([
     'Zumbi morrendo não faz mais barulho.',
     'A carta Fogo agora se chama Dano extra.',
     'O desafio de vencer operações com 3 estrelas paga bem mais (10.000 na série 5).',
+    'Item novo: Velocidade, o batalhão corre 3x mais rápido por 4 segundos.',
     'O jogo agora se chama só Peteco.',
     'Armas mais variadas: cada tentativa sorteia armas diferentes na estrada, e a arma de escolha ao lado da primeira pode ser Sniper ou Escopeta.',
     'Carta Elite renovada: agora junta Dano extra e Fúria por 12 segundos, ficou dourada, aparece um pouco menos (7% por nível de Carta rara) e nunca vem junto com Dano extra ou Fúria.',

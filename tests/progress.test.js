@@ -4,7 +4,7 @@ import { winCoins, lossCoins, upgradeCost, buyUpgrade, perksFrom, starsFor, buyI
 import { UPGRADES, ITEMS, SKINS, MISSION_TYPES, DAILY_MISSIONS, LONG_MISSIONS } from '../src/config.js';
 
 const UP = Object.fromEntries(Object.keys(UPGRADES).map((id) => [id, 0]));
-const fresh = (coins = 0) => ({ coins, upgrades: { ...UP }, items: { grenade: 0, airstrike: 0, medkit: 0 }, missions: null, skins: ['blue'], skin: 'blue' });
+const fresh = (coins = 0) => ({ coins, upgrades: { ...UP }, items: { grenade: 0, airstrike: 0, medkit: 0, speed: 0 }, missions: null, skins: ['blue'], skin: 'blue' });
 
 test('a win pays more for higher operations and more stars', () => {
   assert.ok(winCoins(10, 1) < winCoins(100, 1));
@@ -46,7 +46,7 @@ test('items are bought one at a time and a run takes at most perRun of each', ()
   for (let i = 0; i < 5; i++) assert.equal(buyItem(s, 'grenade'), true);
   assert.equal(buyItem(s, 'grenade'), false);
   assert.equal(s.items.grenade, 5);
-  assert.deepEqual(runItems(s), { grenade: ITEMS.grenade.perRun, airstrike: 0, medkit: 0 });
+  assert.deepEqual(runItems(s), { grenade: ITEMS.grenade.perRun, airstrike: 0, medkit: 0, speed: 0 });
 });
 test('a look is bought once and can then be worn for free', () => {
   const s = fresh(SKINS.camo.cost);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { loadSave, saveSave, SAVE_KEY, normalizeSave, pickSave } from '../src/storage.js';
 
 const UP = { damage: 0, rate: 0, squad: 0, tank: 0, arsenal: 0, cardTime: 0, cardChoice: 0, rareCard: 0 };
-const EXTRA = { items: { grenade: 0, airstrike: 0, medkit: 0 }, missions: null, skins: ['blue'], skin: 'blue', rank: { stars: 0, missions: 0, coins: 0, week: '', weekWins: 0 }, updatedAt: 0, prankSeen: 0, streak: { day: '', count: 0 }, training: { damage: 0, rate: 0, tank: 0, cardTime: 0 }, bonusDone: 0, soundsOff: [] };
+const EXTRA = { items: { grenade: 0, airstrike: 0, medkit: 0, speed: 0 }, missions: null, skins: ['blue'], skin: 'blue', rank: { stars: 0, missions: 0, coins: 0, week: '', weekWins: 0 }, updatedAt: 0, prankSeen: 0, streak: { day: '', count: 0 }, training: { damage: 0, rate: 0, tank: 0, cardTime: 0 }, bonusDone: 0, soundsOff: [] };
 const DEFAULTS = { level: 1, sound: true, vibe: true, seen: ['rifle'], coins: 0, upgrades: UP, ...EXTRA };
 const mem = (data = {}) => ({ data, getItem(k) { return k in this.data ? this.data[k] : null; }, setItem(k, v) { this.data[k] = String(v); } });
 test('a fresh device starts at operation 1 with sound and vibration on', () => assert.deepEqual(loadSave(mem()), DEFAULTS));
@@ -38,11 +38,11 @@ test('items, missions and looks survive a reload, and nonsense is dropped', () =
   const missions = { day: '2026-12-10', series: 2, daily: [{ type: 'kills', goal: 400, reward: 100, progress: 50, done: false }], long: [{ type: 'wins', goal: 30, reward: 1800, progress: 3, done: false }] };
   saveSave({ level: 9, sound: true, vibe: true, seen: ['rifle'], coins: 5, upgrades: UP, items: { grenade: 4, medkit: 1 }, missions, skins: ['blue', 'camo'], skin: 'camo' }, s);
   const l = loadSave(s);
-  assert.deepEqual(l.items, { grenade: 4, airstrike: 0, medkit: 1 });
+  assert.deepEqual(l.items, { grenade: 4, airstrike: 0, medkit: 1, speed: 0 });
   assert.deepEqual(l.missions, missions);
   assert.deepEqual(l.skins, ['blue', 'camo']); assert.equal(l.skin, 'camo');
   const bad = loadSave(mem({ [SAVE_KEY]: '{"season":3,"level":2,"coins":1,"items":{"grenade":-2,"nuke":5},"missions":["kills1k"],"skins":["gold"],"skin":"gold"}' }));
-  assert.deepEqual(bad.items, { grenade: 0, airstrike: 0, medkit: 0 });
+  assert.deepEqual(bad.items, { grenade: 0, airstrike: 0, medkit: 0, speed: 0 });
   assert.equal(bad.missions, null, 'old or broken missions are dropped (new ones are drawn)');
   assert.deepEqual(bad.skins, ['blue', 'gold']);
   assert.equal(bad.skin, 'gold');

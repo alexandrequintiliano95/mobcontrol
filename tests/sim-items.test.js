@@ -130,3 +130,31 @@ test('when the Elite card shows up, Dano extra and Fúria are not offered beside
     }
   }
 });
+
+test('the speed item makes the squad run much faster for a few seconds, only on the road', () => {
+  const plain = createGame(emptyLevel({ length: 1000 }), { items: items({ speed: 1 }) });
+  const fast = createGame(emptyLevel({ length: 1000 }), { items: items({ speed: 1 }) });
+  assert.equal(useItem(fast, 'speed'), true);
+  run(plain, 2); run(fast, 2);
+  assert.ok(fast.squad.z > plain.squad.z * (ITEMS.speed.speed - 0.2), `${fast.squad.z} vs ${plain.squad.z}`);
+  const before = fast.squad.z;
+  run(fast, ITEMS.speed.seconds); run(plain, ITEMS.speed.seconds);
+  const zAfter = fast.squad.z; run(fast, 1); run(plain, 1);
+  assert.ok(Math.abs((fast.squad.z - zAfter) - 7) < 0.5, 'back to the normal speed afterwards');
+  assert.ok(before > 0);
+});
+test('a card still on reaches the boss sooner with the speed item', () => {
+  const g = createGame(emptyLevel({ length: 60, cards: [{ id: 50, z: 1, options: ['fire', 'fire'] }] }), { items: items({ speed: 1 }) });
+  run(g, 0.3);
+  useItem(g, 'speed');
+  run(g, 4);
+  assert.equal(g.phase, 'boss');
+  assert.ok(g.buffs.fire > g.time, 'the card is still on at the boss');
+});
+test('the speed item cannot be used in the boss fight (and is not spent there)', () => {
+  const g = createGame(emptyLevel({ length: 5 }), { items: items({ speed: 1 }) });
+  run(g, 1.5);
+  assert.equal(g.phase, 'boss');
+  assert.equal(useItem(g, 'speed'), false);
+  assert.equal(g.itemsLeft.speed, 1);
+});

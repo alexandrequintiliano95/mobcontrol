@@ -406,6 +406,7 @@ function afterSteps(events) {
     if (e.type === 'bossDog') ui.toast('O CHEFÃO SOLTOU UM CACHORRO!', 'bad');
     if (e.type === 'card') ui.toast(`${CARDS[e.card].label.toUpperCase()}!`, 'good');
     if (e.type === 'medkit') ui.toast(`+${e.count} SOLDADOS`, 'good');
+    if (e.type === 'speed') ui.toast('VELOCIDADE!', 'info');
     // The current is explained once, when it first pulls; after that the squad's sway shows it.
     if (e.type === 'current' && !tally.current) { tally.current = true; ui.toast('CORRENTEZA! ARRASTE CONTRA ELA', 'info'); }
     if (e.type === 'card') tally.cards++;

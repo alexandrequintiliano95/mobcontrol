@@ -91,6 +91,8 @@ function tuneCards(game) {
 // Uses one item from the run's stock. Returns false when none is left or the run is over.
 export function useItem(game, id) {
   if (!ITEMS[id] || !(game.itemsLeft[id] > 0) || (game.phase !== 'run' && game.phase !== 'boss')) return false;
+  // Speed only works on the road (and is not spent in the boss fight).
+  if (id === 'speed' && game.phase !== 'run') return false;
   // A medkit with nobody to bring back (none lost, or the squad full) is not wasted.
   if (id === 'medkit' && (game.casualties <= 0 || game.soldiers.length >= MAX_SOLDIERS)) return false;
   game.itemsLeft[id]--;
@@ -114,6 +116,9 @@ export function useItem(game, id) {
     airStrike(game, spec.range);
     const boss = game.boss;
     if (boss.active && boss.alive) damageBoss(game, boss, boss.maxHp * spec.bossDamage);
+  } else if (id === 'speed') {
+    game.sprintUntil = game.time + spec.seconds;
+    game.events.push({ type: 'speed', x: squad.x, z: squad.z });
   } else if (id === 'medkit') {
     const lost = game.casualties;
     const back = addSoldiers(game, Math.min(lost, Math.max(spec.min, Math.round(lost * spec.share))), { x: squad.x, z: squad.z });
@@ -492,7 +497,7 @@ function crashBarrels(game) {
 function moveSquad(game, dt, input) {
   const { squad } = game;
   if (game.phase === 'run') {
-    squad.z += SQUAD_SPEED * dt;
+    squad.z += SQUAD_SPEED * dt * (game.time < (game.sprintUntil ?? 0) ? ITEMS.speed.speed : 1);
     // River stage: the end of the road is the finish line (no boss).
     if (game.level.bonus && squad.z >= game.level.length) {
       squad.z = game.level.length;

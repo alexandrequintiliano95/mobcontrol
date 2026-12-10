@@ -7,7 +7,7 @@ import { UPDATES } from './news.js';
 import { rankEmblem } from './emblem.js';
 import { BOARD_INFO } from './ranking.js';
 
-const ITEM_SHORT = { grenade: 'GRANADA', airstrike: 'AÉREO', medkit: 'KIT' };
+const ITEM_SHORT = { grenade: 'GRANADA', airstrike: 'AÉREO', medkit: 'KIT', speed: 'VELOC.' };
 // A rank emblem element (the SVG is built by emblem.js from fixed shapes, never from player text).
 function emblemEl(doc, index, cls = 'rank-emblem') {
   const e = doc.createElement('span');
@@ -15,7 +15,7 @@ function emblemEl(doc, index, cls = 'rank-emblem') {
   e.innerHTML = rankEmblem(index);
   return e;
 }
-const ITEM_PLURAL = { grenade: 'granadas', airstrike: 'ataques aéreos', medkit: 'kits médicos' };
+const ITEM_PLURAL = { grenade: 'granadas', airstrike: 'ataques aéreos', medkit: 'kits médicos', speed: 'velocidades' };
 
 const NEW_PICKUP = {
   smg: { name: 'Metralhadora', tip: 'Atira o dobro de rápido' },
