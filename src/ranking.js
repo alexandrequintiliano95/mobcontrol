@@ -1,9 +1,9 @@
 // Online ranking (client side): sends the player's totals and reads the boards from the serverless functions in api/.
 // The nickname rule lives here so the game and the server clean names the same way.
 
-// Letters (accents too), digits, space, _ and -; 2 to 16 characters. Null when nothing usable is left.
+// Letters (accents too), digits, space, _ and -; 2 to 20 characters. Null when nothing usable is left.
 export function cleanName(name) {
-  const clean = String(name ?? '').replace(/[^\p{L}\p{N} _-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16).trim();
+  const clean = String(name ?? '').replace(/[^\p{L}\p{N} _-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 20).trim();
   return clean.length >= 2 ? clean : null;
 }
 

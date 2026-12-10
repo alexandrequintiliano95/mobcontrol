@@ -16,7 +16,7 @@ test('there are six boards: general, weekly, missions, stars, coins and merit', 
 test('nicknames are trimmed and only plain characters are kept', () => {
   assert.equal(cleanName('  Zé_Matador 99!!<b> '), 'Zé_Matador 99b');
   assert.equal(cleanName('a'), null, 'too short');
-  assert.equal(cleanName('x'.repeat(40)).length, 16);
+  assert.equal(cleanName('x'.repeat(40)).length, 20);
 });
 test('impossible scores are refused', () => {
   assert.ok(checkScore(score(), NOW, ANA));

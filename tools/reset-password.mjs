@@ -5,7 +5,7 @@ import { cleanUsername, passwordFields, LOGIN } from '../api/_account.js';
 
 export async function resetCommands(username, password) {
   const name = cleanUsername(username);
-  if (!name) throw new Error('Usuário inválido (3 a 16 letras, números, _ . -).');
+  if (!name) throw new Error('Usuário inválido (3 a 20 letras, números, espaço, _ . -).');
   if (typeof password !== 'string' || password.length < LOGIN.minPassword) throw new Error(`A senha precisa de pelo menos ${LOGIN.minPassword} caracteres.`);
   const key = name.toLowerCase();
   const { salt, hash } = await passwordFields(password);

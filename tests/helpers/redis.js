@@ -11,6 +11,7 @@ export function fakeRedis() {
       case 'ZSCORE': { const v = zset(a[0]).get(a[1]); return v === undefined ? null : String(v); }
       case 'HSET': { const k = a[0]; if (!h.has(k)) h.set(k, new Map()); for (let i = 1; i < a.length; i += 2) h.get(k).set(a[i], String(a[i + 1])); return 1; }
       case 'HSETNX': { const k = a[0]; if (!h.has(k)) h.set(k, new Map()); if (h.get(k).has(a[1])) return 0; h.get(k).set(a[1], String(a[2])); return 1; }
+      case 'RENAMENX': { if (!h.has(a[0])) throw new Error('no such key'); if (h.has(a[1])) return 0; h.set(a[1], h.get(a[0])); h.delete(a[0]); return 1; }
       case 'HGET': return h.get(a[0])?.get(a[1]) ?? null;
       case 'HMGET': return a.slice(1).map((f) => h.get(a[0])?.get(f) ?? null);
       case 'SET': { const [k, v, ...opts] = a; if (opts.includes('NX') && kv.has(k)) return null; kv.set(k, String(v)); return 'OK'; }

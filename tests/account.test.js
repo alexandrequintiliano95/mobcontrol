@@ -3,14 +3,15 @@ import assert from 'node:assert/strict';
 import { cleanUsername, signUp, logIn, sessionUser, putSave, getSave, logOut, LOGIN } from '../api/_account.js';
 import { fakeRedis } from './helpers/redis.js';
 
-test('usernames: 3 to 16 letters, digits, _ . or -, compared without case', () => {
+test('usernames: 3 to 20 letters, digits, _ . or -, compared without case', () => {
   assert.equal(cleanUsername(' Ana_Moreira '), 'Ana_Moreira');
   assert.equal(cleanUsername('ab'), null);
   assert.equal(cleanUsername('com espaço'), 'com espaço', 'a space between words is fine');
   assert.equal(cleanUsername('  Ana   Paula  '), 'Ana Paula', 'spaces at the ends go, repeated ones become one');
   assert.equal(cleanUsername('a b'), 'a b');
   assert.equal(cleanUsername('   '), null);
-  assert.equal(cleanUsername('x'.repeat(17)), null);
+  assert.equal(cleanUsername('x'.repeat(21)), null);
+  assert.equal(cleanUsername('TUBALHÃO A SACINO'), 'TUBALHÃO A SACINO', 'up to 20 characters');
   assert.equal(cleanUsername('zé.123'), 'zé.123');
 });
 test('signing up makes an account and a session; the name is taken after that, in any case', async () => {
@@ -68,4 +69,23 @@ test('names with spaces are one account however the spaces are typed', async () 
   assert.equal((await signUp({ username: 'Ana Paula', password: 'segredo1' }, redis)).ok, true);
   assert.equal((await logIn({ username: '  ana   paula ', password: 'segredo1' }, redis)).user.name, 'Ana Paula');
   assert.equal((await signUp({ username: 'ANA  PAULA', password: 'segredo2' }, redis)).status, 409);
+});
+
+test('the rename tool moves an account to a new name, keeping its id and password', async () => {
+  const { renameCommands } = await import('../tools/rename-account.mjs');
+  const redis = fakeRedis();
+  const made = await signUp({ username: 'Tubalhao', password: 'segredo1' }, redis);
+  const cmds = renameCommands('tubalhao', 'TUBALHÃO A SACINO');
+  // A tiny stand-in for the console: splits the line keeping quoted words together.
+  const parse = (line) => [...line.matchAll(/"((?:[^"\\]|\\.)*)"|(\S+)/g)].map((m) => (m[1] !== undefined ? m[1].replace(/\\(.)/g, '$1') : m[2]));
+  for (const line of cmds) {
+    const out = (await redis([parse(line.replace('<ID>', made.user.id))]))[0];
+    if (line.startsWith('HGET')) assert.equal(out, made.user.id);
+    if (line.startsWith('RENAMENX')) assert.equal(out, 1);
+  }
+  const back = await logIn({ username: 'tubalhão a sacino', password: 'segredo1' }, redis);
+  assert.equal(back.ok, true);
+  assert.equal(back.user.id, made.user.id);
+  assert.equal(back.user.name, 'TUBALHÃO A SACINO');
+  assert.equal((await logIn({ username: 'Tubalhao', password: 'segredo1' }, redis)).ok, false, 'the old name is free again');
 });

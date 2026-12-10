@@ -25,7 +25,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 // will notice.
 export const UPDATES = Object.freeze([
   ['10/12/2026', [
-    'O nome de usuário do login pode ter espaço entre as palavras.',
+    'O nome de usuário do login pode ter espaço entre as palavras e até 20 caracteres.',
   ]],
   ['09/12/2026', [
     'Sons novos: tiros com estalo, corpo e eco, mais cheios com esquadrão grande; latido de cachorro gravado de verdade; sem o bip a cada acerto.',
