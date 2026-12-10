@@ -29,7 +29,7 @@ const NEW_PICKUP = {
 
 export function createUi(doc) {
   const $ = (id) => doc.getElementById(id);
-  const screens = { menu: $('screen-menu'), pause: $('screen-pause'), won: $('screen-won'), lost: $('screen-lost'), shop: $('screen-shop'), help: $('screen-help'), rank: $('screen-rank'), account: $('screen-account') };
+  const screens = { menu: $('screen-menu'), pause: $('screen-pause'), won: $('screen-won'), lost: $('screen-lost'), shop: $('screen-shop'), help: $('screen-help'), rank: $('screen-rank'), account: $('screen-account'), sound: $('screen-sound') };
   const hud = $('hud');
   const toastEl = $('hud-toast');
   let toastTimer = 0;
@@ -51,7 +51,7 @@ export function createUi(doc) {
     onAction(fn) { handler = fn; },
     show(screen, data = {}) {
       for (const [name, el] of Object.entries(screens)) el.hidden = name !== screen;
-      hud.hidden = screen === 'menu' || screen === 'shop' || screen === 'help' || screen === 'rank' || screen === 'account';
+      hud.hidden = screen === 'menu' || screen === 'shop' || screen === 'help' || screen === 'rank' || screen === 'account' || screen === 'sound';
       if (screen === 'help') this.help();
       if (screen === 'menu') {
         $('menu-level').textContent = `Operação ${data.level ?? 1}`;
@@ -401,7 +401,10 @@ export function createUi(doc) {
     },
     setToggles({ sound, vibe, soundsOff = [] }) {
       $('btn-sound').textContent = `SOM: ${sound ? 'LIGADO' : 'DESLIGADO'}`;
-      // One switch per sound group (only matters while the sound is on).
+      // Sound screen (menu): the main switch, one switch per sound group (only while the sound is on) and vibration.
+      $('snd-all').textContent = `SOM: ${sound ? 'LIGADO' : 'DESLIGADO'}`;
+      $('snd-vibe').textContent = `VIBRAÇÃO: ${vibe ? 'LIGADA' : 'DESLIGADA'}`;
+      $('snd-why').hidden = !sound;
       $('sound-groups').hidden = !sound;
       $('sound-groups').replaceChildren(...Object.entries(SOUND_GROUPS).map(([id, g]) => {
         const b = doc.createElement('button');

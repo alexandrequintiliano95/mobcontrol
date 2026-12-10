@@ -62,6 +62,7 @@
       <button class="ghost" data-action="shop">QUARTEL</button>
       <button class="ghost" data-action="rank">RANKING</button>
       <button class="ghost" data-action="help">COMO JOGAR</button>
+      <button class="ghost" data-action="sound">SOM</button>
       <button class="ghost" data-action="account" id="btn-account">LOGIN</button>
       <p class="tip">Arraste para mover. Destrua barris para resgatar soldados. Fuja dos portões vermelhos.</p>
       <button class="ghost" data-action="install-open" id="btn-install" hidden>BAIXAR O APP</button>
@@ -74,7 +75,6 @@
       <button class="ghost" data-action="help">COMO JOGAR</button>
       <div class="toggles">
         <button class="toggle" data-action="toggle-sound" id="btn-sound">SOM: LIGADO</button>
-        <div class="sound-groups" id="sound-groups"></div>
         <button class="toggle" data-action="toggle-vibe" id="btn-vibe">VIBRAÇÃO: LIGADA</button>
       </div>
       <button class="ghost" data-action="menu">MENU</button>
@@ -153,6 +153,17 @@
       </div>
       <p id="acc-msg" class="acc-msg"></p>
       <button class="ghost back" data-action="menu" id="acc-back">‹ VOLTAR</button>
+    </section>
+
+    <section id="screen-sound" class="screen" hidden>
+      <h2>SOM</h2>
+      <div class="toggles">
+        <button class="toggle" data-action="toggle-sound" id="snd-all">SOM: LIGADO</button>
+        <p class="tip small" id="snd-why">Escolha quais sons quer ouvir:</p>
+        <div class="sound-groups" id="sound-groups"></div>
+        <button class="toggle" data-action="toggle-vibe" id="snd-vibe">VIBRAÇÃO: LIGADA</button>
+      </div>
+      <button class="ghost back" data-action="menu">‹ VOLTAR</button>
     </section>
 
     <section id="screen-help" class="screen" hidden>

@@ -267,6 +267,7 @@ function setState(next) {
   else if (next === 'shop') { refreshMissions(save, today()); persist(); ui.show('shop', { save, tab: shopTab }); }
   else if (next === 'account') { ui.show('account'); ui.account({ name: userName() }); }
   else if (next === 'help') ui.show('help');
+  else if (next === 'sound') { ui.show('sound'); ui.setToggles(save); }
   else if (next === 'rank') showRank();
   else if (next === 'playing') ui.show(null);
   else if (next === 'paused') ui.show('pause');
@@ -302,6 +303,7 @@ ui.onAction((action) => {
     case 'shop': setState('shop'); break;
     // Opened from the menu or from the pause screen; "voltar" goes back to where it came from.
     case 'help': helpFrom = state; setState('help'); break;
+    case 'sound': setState('sound'); break;
     case 'rank': setState('rank'); break;
     case 'account': setState('account'); break;
     case 'acc-login': accountAction('login'); break;
