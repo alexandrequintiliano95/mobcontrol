@@ -27,6 +27,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 export const UPDATES = Object.freeze([
   ['10/12/2026', [
     'No cenário de neve, a rua fica coberta de neve, com montes nas beiradas, neve caindo e tiros pretos para aparecerem melhor.',
+    'Floresta com trilha de terra, folhas no chão e folhas caindo; base militar com pista de concreto, faixas zebradas nas beiradas e cinzas no ar.',
     'O nome de usuário do login pode ter espaço entre as palavras e até 20 caracteres.',
     'Quem usa o uniforme Dourado aparece no ranking com o nome numa moldura dourada brilhante.',
     'Emblema de patente no estilo do Exército ao lado de cada nome no ranking, no menu e no quartel: divisas para os praças e platinas com estrelas para os oficiais.',
