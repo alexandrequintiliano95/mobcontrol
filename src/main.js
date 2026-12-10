@@ -50,7 +50,8 @@ const FEEDBACK = {
   barrelCrash: ['explode', 'heavy'],
   recruitJoined: ['recruit'],
   weapon: ['weapon', 'medium'],
-  zombieKilled: ['zombieDown'],
+  // No sound when a zombie dies (the owner found it strange); the splash on screen is enough.
+  zombieKilled: null,
   soldierKilled: ['soldierDown', 'light'],
   bossSpawn: ['bossRoar', 'heavy'],
   bossKilled: ['explode'],
