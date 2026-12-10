@@ -16,7 +16,7 @@ test('the service worker precaches every file the game needs', () => {
   const sw = readFileSync('sw.js', 'utf8');
   const assets = [...sw.match(/const ASSETS = \[([\s\S]*?)\]/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
   for (const a of assets.filter((a) => a !== './')) assert.ok(existsSync(a), `missing ${a}`);
-  const needed = ['./index.html', './manifest.webmanifest', ...['src', 'css', 'vendor', 'icons'].flatMap((d) => readdirSync(d, { recursive: true }).filter((f) => /\.\w+$/.test(f)).map((f) => `./${d}/${f.split(String.fromCharCode(92)).join('/')}`))];
+  const needed = ['./index.html', './manifest.webmanifest', ...['src', 'css', 'vendor', 'icons', 'sounds'].flatMap((d) => readdirSync(d, { recursive: true }).filter((f) => /\.\w+$/.test(f)).map((f) => `./${d}/${f.split(String.fromCharCode(92)).join('/')}`))];
   for (const f of needed) assert.ok(assets.includes(f), `sw.js does not precache ${f}`);
 });
 test('index.html links the manifest and the iPhone icon', () => {

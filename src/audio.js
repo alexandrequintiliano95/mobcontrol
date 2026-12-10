@@ -15,15 +15,35 @@ export function createLimiter(gaps) {
 export const GAPS = {
   shot: 0.07, hit: 0.05, zombieDown: 0.06, soldierDown: 0.08, recruit: 0.05, rocketBoom: 2,
   // Shot sounds per weapon: the gap sets how often the squad's fire is heard (fast guns rattle, heavy ones thump).
-  shot_rifle: 0.09, shot_smg: 0.06, shot_ak47: 0.075, shot_minigun: 0.045,
+  // With recorded shots (each a few tenths of a second long) the gaps are wider than with the synthesized ones; the
+  // minigun file already holds four quick shots, so it is played back to back.
+  shot_rifle: 0.12, shot_smg: 0.06, shot_ak47: 0.1, shot_minigun: 0.4,
   shot_sniper: 1.1, shot_shotgun: 0.28, shot_bazooka: 0.45,
 };
+// Recorded sounds (files in sounds/, cut and leveled from free sound buttons). `gain` levels them against each other,
+// `rate` plays them slower/lower. Until a file is loaded (or if it fails) the synthesized version plays instead.
+export const SAMPLES = {
+  shot: { file: './sounds/rifle.mp3', gain: 0.5 },
+  shot_rifle: { file: './sounds/rifle.mp3', gain: 0.5 },
+  shot_smg: { file: './sounds/smg.mp3', gain: 0.45 },
+  shot_ak47: { file: './sounds/ak47.mp3', gain: 0.5 },
+  shot_minigun: { file: './sounds/minigun.mp3', gain: 0.45 },
+  shot_sniper: { file: './sounds/sniper.mp3', gain: 0.75 },
+  shot_shotgun: { file: './sounds/shotgun.mp3', gain: 0.6 },
+  shot_bazooka: { file: './sounds/bazooka.mp3', gain: 0.65 },
+  explode: { file: './sounds/explosion.mp3', gain: 0.7 },
+  cannon: { file: './sounds/explosion.mp3', gain: 0.6, rate: 0.9 },
+  rocketBoom: { file: './sounds/explosion.mp3', gain: 0.4, rate: 0.8 },
+  bark: { file: './sounds/bark.mp3', gain: 0.8 },
+};
+
 const SHOTS = new Set(['rifle', 'smg', 'ak47', 'minigun', 'sniper', 'shotgun', 'bazooka']);
 // Name of the shot sound for a weapon (falls back to the generic one).
 export const shotSound = (weapon) => (SHOTS.has(weapon) ? `shot_${weapon}` : 'shot');
 
 export function createAudio() {
   let ctx = null, master = null, noiseBuf = null;
+  const buffers = new Map(); // file -> decoded AudioBuffer
   const allow = createLimiter(GAPS);
   const audio = { enabled: true };
 
@@ -43,6 +63,7 @@ export function createAudio() {
         noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
         const data = noiseBuf.getChannelData(0);
         for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        loadSamples();
       }
       if (ctx.state !== 'running') ctx.resume();
     } catch { /* audio unavailable */ }
@@ -185,11 +206,42 @@ export function createAudio() {
     sizzle: () => { noise(0.35, 0.2, 5000, 0.6); tone('sine', 900, 1400, 0.2, 0.04); },
   };
 
+  // Loads every recorded sound once; a file that fails just leaves the synthesized sound in its place.
+  function loadSamples() {
+    for (const file of new Set(Object.values(SAMPLES).map((s) => s.file))) {
+      fetch(file).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(file))))
+        .then((data) => new Promise((ok, fail) => { const p = ctx.decodeAudioData(data, ok, fail); if (p?.then) p.then(ok, fail); }))
+        .then((buf) => buffers.set(file, buf))
+        .catch(() => { /* keep the synthesized sound */ });
+    }
+  }
+
+  // Plays a recorded sound, a little higher or lower each time so a stream of shots does not sound like a loop. For
+  // shots, a bigger squad (`size` up to 1) is louder and adds a couple of extra shots a few milliseconds apart.
+  function playSample(name, spec, buf, size) {
+    const shot = name.startsWith('shot');
+    const one = (delay, vol) => {
+      const src = ctx.createBufferSource(), g = ctx.createGain();
+      src.buffer = buf;
+      src.playbackRate.value = (spec.rate ?? 1) * (0.93 + Math.random() * 0.14);
+      g.gain.value = vol;
+      src.connect(g).connect(master);
+      src.start(ctx.currentTime + delay);
+    };
+    const vol = spec.gain * (shot ? 0.8 + 0.5 * size : 1);
+    one(0, vol);
+    if (shot) for (let i = 0; i < Math.round(size * 2); i++) one(0.01 + Math.random() * 0.03, vol * (0.3 + Math.random() * 0.2));
+  }
+
   // `size` (0 to 1) is how big the squad is, for the shots (fuller with more soldiers).
   audio.play = (name, size = 0) => {
     if (!audio.enabled || !ctx || ctx.state !== 'running') return;
     if (!allow(name, ctx.currentTime)) return;
-    try { SOUNDS[name]?.(size); } catch { /* ignore */ }
+    try {
+      const spec = SAMPLES[name], buf = spec && buffers.get(spec.file);
+      if (buf) playSample(name, spec, buf, size);
+      else SOUNDS[name]?.(size);
+    } catch { /* ignore */ }
   };
 
   return audio;

@@ -20,3 +20,11 @@ test('every weapon has its own shot sound, slow guns spaced out more than fast o
   assert.ok(GAPS[shotSound('bazooka')] > GAPS[shotSound('minigun')] && GAPS[shotSound('sniper')] > GAPS[shotSound('rifle')]);
   assert.equal(shotSound('laser'), 'shot');
 });
+test('every weapon, the bark and the blast have a recorded sound file', async () => {
+  const { SAMPLES } = await import('../src/audio.js');
+  const { WEAPONS } = await import('../src/config.js');
+  const { existsSync } = await import('node:fs');
+  for (const id of Object.keys(WEAPONS).filter((w) => w !== 'tank')) assert.ok(SAMPLES[`shot_${id}`], id);
+  for (const name of ['bark', 'explode']) assert.ok(SAMPLES[name], name);
+  for (const s of Object.values(SAMPLES)) assert.ok(existsSync(s.file.replace(/^\.\//, '')), s.file);
+});
