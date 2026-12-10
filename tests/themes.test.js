@@ -46,15 +46,3 @@ test('the river bonus keeps its own look and has no mines', () => {
   assert.equal(b.theme, 'river');
   assert.equal(b.mines.length, 0);
 });
-
-test('each try draws its scenery: from operation 51 any of the five, before that desert or city', () => {
-  const seen = (n) => new Set(Array.from({ length: 60 }, (_, i) => generateLevel(n, i + 1).theme));
-  assert.deepEqual([...seen(20)].sort(), ['city', 'desert']);
-  assert.deepEqual([...seen(120)].sort(), ['base', 'city', 'desert', 'forest', 'snow']);
-  // The same try always gets the same scenery, and mines come only with the military base.
-  assert.equal(generateLevel(120, 7).theme, generateLevel(120, 7).theme);
-  for (let a = 1; a <= 30; a++) {
-    const l = generateLevel(120, a);
-    assert.equal(l.mines.length > 0, l.theme === 'base');
-  }
-});

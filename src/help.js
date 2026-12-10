@@ -64,7 +64,7 @@ export function helpSections() {
       ...Object.values(CARDS).map((c) => ({ name: c.label, text: c.rare ? `${c.tip}. Carta rara: só aparece com a melhoria Carta rara.` : c.tip })),
     ] },
     { id: 'modifiers', title: 'Regras da operação', entries: [
-      { name: 'Cenários', text: `Cada tentativa sorteia o cenário. Até a Operação ${THEME_BLOCK}, deserto ou cidade; da ${THEME_BLOCK + 1} em diante pode vir também ${['snow', 'forest', 'base'].map((t) => `${THEMES[t].label.toLowerCase()} (${THEMES[t].rule.toLowerCase()})`).join(', ')}. A regra do cenário aparece no cartão antes do 3-2-1.` },
+      { name: 'Cenários', text: `A cada ${THEME_BLOCK} operações o cenário muda: deserto e cidade, depois ${['snow', 'forest', 'base'].map((t) => `${THEMES[t].label.toLowerCase()} (${THEMES[t].rule.toLowerCase()})`).join(', ')}, e o ciclo recomeça. A regra do cenário aparece no cartão antes do 3-2-1.` },
       { name: 'Modificadores', text: `A partir da Operação ${MODIFIER_FROM_LEVEL}, cada fase tem uma regra especial (duas a partir da ${MODIFIER_TWO_FROM}), mostrada antes do 3-2-1. Cada uma dá +${Math.round(COINS.modifierBonus * 100)}% de moedas se você vencer.` },
       ...Object.values(MODIFIERS).map((m) => ({ name: m.label, text: m.tip })),
     ] },
