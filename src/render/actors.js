@@ -186,6 +186,11 @@ export function createActors(scene, skin = 'blue', renderer = null) {
         mesh.material.blending = dark ? NormalBlending : AdditiveBlending;
         mesh.material.needsUpdate = true;
       }
+      // The tank's shells and the muzzle flashes keep their orange, drawn solid so they still show on white.
+      for (const mesh of [shells, flashes]) {
+        mesh.material.blending = dark ? NormalBlending : AdditiveBlending;
+        mesh.material.needsUpdate = true;
+      }
     }
     sn2 = 0;
     let bn = 0;

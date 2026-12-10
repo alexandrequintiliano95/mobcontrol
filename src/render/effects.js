@@ -1,7 +1,7 @@
 // Explosions, zombie goo, recruit rings, floating numbers and camera shake.
 import {
   InstancedMesh, BoxGeometry, CircleGeometry, RingGeometry, MeshBasicMaterial, Object3D, Color, DynamicDrawUsage,
-  SphereGeometry, AdditiveBlending,
+  SphereGeometry, AdditiveBlending, NormalBlending,
 } from 'three';
 import { createLabel } from './labels.js';
 
@@ -18,12 +18,14 @@ function instanced(geometry, material, count, color = true) {
   return m;
 }
 
-export function createEffects(scene) {
+export function createEffects(scene, game = null) {
   const particleMesh = instanced(new BoxGeometry(0.16, 0.16, 0.16), new MeshBasicMaterial(), CAP.particles);
   const gooMesh = instanced(new CircleGeometry(0.45, 10).rotateX(-Math.PI / 2), new MeshBasicMaterial({ transparent: true, opacity: 0.8, depthWrite: false }), CAP.goo);
   const ringMesh = instanced(new RingGeometry(0.35, 0.5, 20).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: 0xffe14d, transparent: true, opacity: 0.85, depthWrite: false }), CAP.rings, false);
   const blastMesh = instanced(new SphereGeometry(1, 12, 8), new MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.35, blending: AdditiveBlending, depthWrite: false }), CAP.blasts, false);
   const meshes = [particleMesh, gooMesh, ringMesh, blastMesh];
+  // On snow an additive glow on the white road vanishes: the explosion flash is drawn solid instead.
+  if (game?.level?.theme === 'snow') { blastMesh.material.blending = NormalBlending; blastMesh.material.opacity = 0.55; }
   const blasts = [];
   const blast = (x, z, size) => { if (blasts.length >= CAP.blasts) blasts.shift(); blasts.push({ x, z: -z, size, life: 0.35 }); };
   for (const m of meshes) scene.add(m);

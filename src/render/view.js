@@ -72,7 +72,7 @@ export function createView(container) {
     resize: stage.resize,
     get fps() { return 1 / avg; },
     // Later pieces (props, effects) register here: (scene, game) => { handle?, sync?, update?, shake?, dispose }.
-    extraFactories: [createProps, (scene) => createEffects(scene)],
+    extraFactories: [createProps, (scene, game) => createEffects(scene, game)],
   };
   return view;
 }
