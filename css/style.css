@@ -223,9 +223,9 @@ button.big { max-width: calc(100% - 16px); font-size: clamp(17px, 5.5vw, 22px); 
 .rank-row { display: flex; align-items: center; gap: 10px; padding: 8px 12px; margin-bottom: 5px; border-radius: 12px; background: rgba(20, 24, 40, 0.78);
   border: 1px solid rgba(255, 255, 255, 0.12); font-weight: 800; }
 .rank-row.me { border: 2px solid #ffd23f; background: rgba(90, 70, 10, 0.75); }
-.rank-pos { min-width: 34px; font-weight: 900; color: #9be8a6; }
+.rank-pos { min-width: 30px; font-weight: 900; color: #9be8a6; }
 .rank-row:nth-child(1) .rank-pos { color: #ffd700; } .rank-row:nth-child(2) .rank-pos { color: #d9d9d9; } .rank-row:nth-child(3) .rank-pos { color: #e0a060; }
-.rank-who { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-who { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rank-score { font-weight: 900; }
 .rank-msg { padding: 16px; font-weight: 800; opacity: 0.85; }
 
@@ -285,9 +285,15 @@ button.ghost.small { min-width: 0; min-height: 36px; font-size: 13px; padding: 0
 .news-item b { color: #ffd23f; font-size: 15px; }
 
 /* Ranks (patentes): insignia and name on the menu, barracks and ranking. */
-.rank-badge { margin: 2px 0 0; font-size: 13px; font-weight: 900; letter-spacing: 1px; color: #ffd23f; }
+.rank-badge { margin: 4px 0 0; font-size: 13px; font-weight: 900; letter-spacing: 1px; color: #ffd23f; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.rank-badge .rank-emblem { width: 20px; height: 23px; }
+/* Rank emblem: a small shield beside each name on the ranking. */
+.rank-person { flex: 1; display: flex; align-items: center; gap: 7px; min-width: 0; }
+.rank-emblem { flex: none; width: 26px; height: 30px; display: inline-block; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.45)); }
+.rank-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.promo-emblem { display: inline-block; width: 64px; height: 75px; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.5)); }
 .rank-badge:empty { display: none; }
-.rank-badge-mini { font-size: 11px; font-weight: 800; color: #ffd23f; opacity: 0.85; }
+.rank-badge-mini { display: block; font-size: 11px; font-weight: 800; color: #ffd23f; opacity: 0.85; }
 /* Golden uniform on the ranking: the name in a gold frame, in the gold of the new-weapon notice, with a sheen of light
    sweeping across it and a soft glow. */
 .rank-who.gold { color: inherit; text-shadow: none; overflow: visible; padding: 4px 0 2px 4px; min-width: 0; }
@@ -298,7 +304,7 @@ button.ghost.small { min-width: 0; min-height: 36px; font-size: 13px; padding: 0
   animation: gold-glow 1.8s ease-in-out infinite;
 }
 .rank-who.gold .gold-text {
-  font-weight: 900; letter-spacing: 0.2px; font-size: 0.9em;
+  font-weight: 900; letter-spacing: 0; font-size: 0.8em;
   background-image: linear-gradient(115deg, #f2b705 0%, #ffd23f 35%, #fff6c2 50%, #ffd23f 65%, #f2b705 100%);
   background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
   animation: gold-sheen 2.6s linear infinite;

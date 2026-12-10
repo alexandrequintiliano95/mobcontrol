@@ -31,3 +31,12 @@ test('the update history lists dates newest first, each with what changed', asyn
   for (let i = 1; i < UPDATES.length; i++) assert.ok(day(UPDATES[i - 1]) > day(UPDATES[i]));
   for (const [, items] of UPDATES) assert.ok(items.length > 0 && items.every((t) => typeof t === 'string' && t.length > 5));
 });
+
+test('every rank has its own emblem', async () => {
+  const { rankEmblem } = await import('../src/emblem.js');
+  const { RANKS } = await import('../src/config.js');
+  const all = RANKS.map((_, i) => rankEmblem(i));
+  assert.equal(new Set(all.map((svg) => svg.replace(/em\d+-\d+/g, ''))).size, RANKS.length);
+  assert.notEqual(rankEmblem(0), rankEmblem(0), 'two emblems never share a gradient id');
+  for (const svg of all) assert.ok(svg.startsWith('<svg') && svg.endsWith('</svg>'));
+});

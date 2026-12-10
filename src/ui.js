@@ -3,12 +3,17 @@ import { WEAPONS, UPGRADES, MODIFIERS, CARDS, COINS, ITEMS, SKINS, STREAK } from
 import { upgradeCost, missionText, missionPay, upgradeLocked, streakPay, trainCost, canTrain, meritOf, rankOf } from './progress.js';
 import { helpSections } from './help.js';
 import { UPDATES } from './news.js';
+import { rankEmblem } from './emblem.js';
 import { BOARD_INFO } from './ranking.js';
 
 const ITEM_SHORT = { grenade: 'GRANADA', airstrike: 'AÉREO', medkit: 'KIT' };
-// Rank insignia: chevrons up to Sargento, bars for Tenente and Capitão, stars from Major.
-const INSIGNIA = ['', '▾', '▾▾', '▾▾▾', '▮', '▮▮', '★', '★★', '★★★', '★★★★'];
-export const rankText = (r) => `${INSIGNIA[r.index] ? `${INSIGNIA[r.index]} ` : ''}${r.label.toUpperCase()}`;
+// A rank emblem element (the SVG is built by emblem.js from fixed shapes, never from player text).
+function emblemEl(doc, index, cls = 'rank-emblem') {
+  const e = doc.createElement('span');
+  e.className = cls;
+  e.innerHTML = rankEmblem(index);
+  return e;
+}
 const ITEM_PLURAL = { grenade: 'granadas', airstrike: 'ataques aéreos', medkit: 'kits médicos' };
 
 const NEW_PICKUP = {
@@ -52,7 +57,8 @@ export function createUi(doc) {
         $('menu-coins').textContent = String(data.coins ?? 0);
         $('btn-account').textContent = data.user ? `LOGIN: ${data.user.toUpperCase()}` : 'LOGIN';
         $('btn-bonus').hidden = !data.bonus;
-        $('menu-rank').textContent = data.rank && data.rank.index > 0 ? `PATENTE: ${rankText(data.rank)}` : '';
+        if (data.rank) $('menu-rank').replaceChildren(emblemEl(doc, data.rank.index), doc.createTextNode(`PATENTE: ${data.rank.label.toUpperCase()}`));
+        else $('menu-rank').replaceChildren();
       }
       if (screen === 'shop') this.shop(data.save, data.tab);
       if (screen === 'won') $('won-coins').textContent = `+${data.coins ?? 0}`;
@@ -118,11 +124,18 @@ export function createUi(doc) {
       const el = (cls, text) => { const e = doc.createElement('div'); e.className = cls; e.textContent = text; return e; };
       const row = (r) => {
         const e = el(r.me ? 'rank-row me' : 'rank-row', '');
-        const who = el(r.gold ? 'rank-who gold' : 'rank-who', r.gold ? '' : r.name);
+        const who = el(r.gold ? 'rank-who gold' : 'rank-who', '');
         if (r.gold) { const frame = el('gold-name', ''); frame.append(el('gold-text', r.name)); who.append(frame); }
-        const rk = rankOf(r.merit ?? 0);
-        if (rk.index > 0) who.append(el('rank-badge-mini', ` ${INSIGNIA[rk.index]} ${rk.label}`));
-        e.append(el('rank-pos', `${r.rank}º`), who, el('rank-score', r.score.toLocaleString('pt-BR')));
+        else who.append(el('rank-name', r.name));
+        // The rank emblem beside every name (the row of a player outside the top 50 has no merit: no emblem there).
+        const person = el('rank-person', '');
+        if (r.merit !== undefined) {
+          const rk = rankOf(r.merit);
+          who.append(el('rank-badge-mini', rk.label));
+          person.append(emblemEl(doc, rk.index));
+        }
+        person.append(who);
+        e.append(el('rank-pos', `${r.rank}º`), person, el('rank-score', r.score.toLocaleString('pt-BR')));
         return e;
       };
       if (message || !board) { mine.replaceChildren(); list.replaceChildren(el('rank-msg', message ?? 'Carregando...')); return; }
@@ -171,7 +184,7 @@ export function createUi(doc) {
       p.textContent = rank.next !== null ? `Próxima patente: ${rank.nextLabel}, com ${rank.next} de mérito.` : 'Você chegou à patente mais alta do batalhão!';
       const big = doc.createElement('div');
       big.className = 'promo-insignia';
-      big.textContent = INSIGNIA[rank.index];
+      big.append(emblemEl(doc, rank.index, 'promo-emblem'));
       this.popup({ tag: 'PROMOÇÃO', title: `PROMOVIDO A ${rank.label.toUpperCase()}!`, body: [big, p], button: 'CONTINUAR' });
     },
     news({ title, items }) {
@@ -235,7 +248,7 @@ export function createUi(doc) {
       const { coins = 0 } = save;
       $('shop-coins').textContent = String(coins);
       const rk = rankOf(meritOf(save));
-      $('shop-rank').textContent = `PATENTE: ${rankText(rk)} · ${rk.merit} de mérito${rk.next !== null ? ` (${rk.nextLabel}: ${rk.next})` : ''}`;
+      $('shop-rank').replaceChildren(emblemEl(doc, rk.index), doc.createTextNode(`PATENTE: ${rk.label.toUpperCase()} · ${rk.merit} de mérito${rk.next !== null ? ` (${rk.nextLabel}: ${rk.next})` : ''}`));
       for (const b of doc.querySelectorAll('.shop-tabs button')) b.classList.toggle('on', b.dataset.tab === tab);
       const el = (tag, cls, text) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
       const row = (name, tip, extra, right, cls = '') => {
