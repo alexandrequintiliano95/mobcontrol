@@ -44,6 +44,18 @@ const ball = (r, w = 8, h = 6) => new SphereGeometry(r, w, h);
 const halfBall = (r) => new SphereGeometry(r, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2);
 const tube = (rt, rb, h, seg = 10) => new CylinderGeometry(rt, rb, h, seg);
 
+// A part with a different scale on each axis (ellipsoids, flattened shapes).
+function partS(geometry, color, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) {
+  const m = new Matrix4().compose(
+    new Vector3(x, y, z),
+    new Quaternion().setFromEuler(new Euler(rx, ry, rz)),
+    new Vector3(sx, sy, sz),
+  );
+  return { geometry, color, matrix: m };
+}
+// A limb along -z (forward): a cylinder laid down, from its start point `len` long.
+const forward = (rt, rb, len, color, x, y, z, tilt = 0, seg = 7) => part(tube(rb, rt, len, seg), color, x, y + Math.sin(tilt) * len / 2, z - Math.cos(tilt) * len / 2, -Math.PI / 2 + tilt);
+
 const SOLDIER = { uniform: 0x2f6fde, pants: 0x23407a, helmet: 0x1d3f7a, skin: 0xf1c27d, gun: 0x333333, boots: 0x1b1b1f, pack: 0x274f9e };
 const ZOMBIE = { skin: 0x7fbf4d, shirt: 0x6b5a48, pants: 0x3b3f58, eye: 0xff3b30, shoes: 0x2c2c2c };
 
@@ -87,26 +99,48 @@ export function soldierGeometry({ legs = true, look = null } = {}) {
 }
 
 export function zombieGeometry({ legs = true, skin = ZOMBIE.skin, shirt = ZOMBIE.shirt } = {}) {
-  const c = ZOMBIE;
+  // A hunched, rotting walker facing -z: torn shirt with blood, bare ribs, a sagging open jaw with teeth, a bit of brain
+  // showing, and both arms reaching forward with clawed hands. Darker patches of rot on the skin.
+  const c = ZOMBIE, rot = 0x557f33, blood = 0x6e1414, bone = 0xe8e0cc, dark = 0x2b2420;
   const parts = [
-    part(box(0.38, 0.38, 0.24), shirt, 0, 0.56, 0, 0.12),
-    part(box(0.2, 0.1, 0.25), skin, 0.06, 0.42, -0.01),
-    part(ball(0.16, 7, 5), skin, 0.02, 0.9, -0.05),
-    part(box(0.06, 0.04, 0.03), c.eye, -0.05, 0.93, -0.19),
-    part(box(0.06, 0.04, 0.03), c.eye, 0.08, 0.92, -0.19),
-    part(box(0.1, 0.1, 0.46), skin, -0.22, 0.7, -0.2, 0.15),
-    part(box(0.1, 0.1, 0.42), skin, 0.22, 0.66, -0.18, 0.3),
-    // Torn shirt, ribs, hair tufts, open mouth and claws.
-    part(box(0.14, 0.14, 0.02), skin, -0.08, 0.62, -0.13, 0.12),
-    part(box(0.12, 0.02, 0.02), 0xd9d2c5, -0.08, 0.66, -0.14, 0.12),
-    part(box(0.12, 0.02, 0.02), 0xd9d2c5, -0.08, 0.61, -0.14, 0.12),
-    part(box(0.1, 0.06, 0.03), 0x7a2020, 0.02, 0.84, -0.2),
-    part(box(0.06, 0.08, 0.06), 0x3b2a1a, -0.06, 1.05, 0, 0.3),
-    part(box(0.06, 0.06, 0.06), 0x3b2a1a, 0.07, 1.04, 0.03, -0.2),
-    part(box(0.12, 0.05, 0.08), skin, -0.22, 0.75, -0.44, 0.15),
-    part(box(0.12, 0.05, 0.08), skin, 0.22, 0.73, -0.4, 0.3),
-    part(box(0.4, 0.08, 0.26), 0x4e4033, 0, 0.38, 0),
+    part(box(0.36, 0.09, 0.22), 0x4e4033, 0, 0.39, 0), // belt
+    part(box(0.07, 0.06, 0.02), 0x9c8a4a, 0.04, 0.39, -0.115), // buckle
+    partS(tube(0.17, 0.15, 0.38, 7), shirt, 0, 0.6, 0, 1, 1, 0.68, 0.22), // torso, leaning forward
+    part(box(0.15, 0.13, 0.17), shirt, -0.19, 0.73, -0.03, 0, 0, 0.3), // shoulders
+    part(box(0.15, 0.13, 0.17), shirt, 0.19, 0.72, -0.03, 0, 0, -0.3),
+    // Torn shirt: skin and ribs showing, blood stains.
+    partS(box(0.15, 0.16, 0.02), skin, -0.06, 0.6, -0.13, 1, 1, 1, 0.22),
+    part(box(0.13, 0.018, 0.02), bone, -0.06, 0.65, -0.145, 0.22),
+    part(box(0.13, 0.018, 0.02), bone, -0.06, 0.61, -0.135, 0.22),
+    part(box(0.12, 0.018, 0.02), bone, -0.06, 0.57, -0.125, 0.22),
+    part(box(0.09, 0.07, 0.02), blood, 0.09, 0.52, -0.11, 0.22),
+    part(box(0.05, 0.1, 0.02), blood, 0.12, 0.66, -0.145, 0.22),
+    // Neck and head (a little tilted), with rot, sunken eyes, an open jaw with teeth, brain on top and hair tufts.
+    part(tube(0.06, 0.07, 0.12, 5), skin, 0.01, 0.8, -0.06, 0.4),
+    partS(ball(0.15, 8, 6), skin, 0.02, 0.92, -0.09, 1, 1.08, 1, 0, 0, 0.12),
+    partS(ball(0.06, 5, 3), rot, -0.1, 0.95, -0.17, 1, 1.2, 0.5),
+    part(box(0.07, 0.05, 0.03), dark, -0.05, 0.94, -0.225),
+    part(box(0.07, 0.05, 0.03), dark, 0.08, 0.93, -0.225),
+    part(box(0.05, 0.035, 0.03), c.eye, -0.05, 0.94, -0.235),
+    part(box(0.05, 0.035, 0.03), c.eye, 0.08, 0.93, -0.235),
+    part(box(0.11, 0.06, 0.03), 0x4a0e0e, 0.02, 0.84, -0.215), // mouth
+    part(box(0.13, 0.04, 0.12), skin, 0.02, 0.79, -0.16, 0.35), // hanging jaw
+    part(box(0.02, 0.025, 0.02), bone, -0.02, 0.865, -0.235),
+    part(box(0.02, 0.025, 0.02), bone, 0.02, 0.865, -0.235),
+    part(box(0.02, 0.025, 0.02), bone, 0.0, 0.81, -0.215),
+    partS(ball(0.07, 5, 3), 0xd98a95, 0.07, 1.03, -0.03, 1, 0.6, 1), // brain
+    part(box(0.05, 0.07, 0.05), 0x3b2a1a, -0.07, 1.04, 0.02, 0.3),
+    // Arms reaching forward: sleeve, rotten forearm, claw hand with fingers.
+    forward(0.055, 0.065, 0.2, shirt, -0.21, 0.72, -0.04, 0.12, 5),
+    forward(0.045, 0.05, 0.24, skin, -0.22, 0.74, -0.23, 0.1, 5),
+    part(box(0.06, 0.04, 0.08), rot, -0.22, 0.765, -0.32),
+    part(box(0.1, 0.05, 0.08), skin, -0.22, 0.76, -0.49),
+    forward(0.055, 0.065, 0.2, shirt, 0.21, 0.71, -0.04, 0.25, 5),
+    forward(0.045, 0.05, 0.22, skin, 0.22, 0.76, -0.22, 0.2, 5),
+    part(box(0.1, 0.05, 0.08), skin, 0.22, 0.8, -0.45),
   ];
+  // Claws: one dark strip at the tip of each hand (individual fingers cost too much for hundreds of zombies).
+  for (const [x, y, z] of [[-0.22, 0.76, -0.49], [0.22, 0.8, -0.45]]) parts.push(part(box(0.1, 0.02, 0.05), 0x3f5a22, x, y - 0.015, z - 0.06, 0.3));
   if (legs) {
     parts.push(part(box(0.14, 0.34, 0.15), c.pants, -0.1, 0.2, 0), part(box(0.14, 0.34, 0.15), c.pants, 0.1, 0.2, 0.03));
     parts.push(part(box(0.15, 0.06, 0.2), c.shoes, -0.1, 0.03, -0.02), part(box(0.15, 0.06, 0.2), c.shoes, 0.1, 0.03, 0.01));
@@ -114,33 +148,51 @@ export function zombieGeometry({ legs = true, skin = ZOMBIE.skin, shirt = ZOMBIE
   return mergeColored(parts);
 }
 
-// Zombie dog: a scrawny, rotting hound facing -z, with red eyes, bare ribs and a glowing radioactive collar.
+// Zombie dog: a scrawny, rotting hound facing -z. Deep chest and thin waist, bony spine, bare ribs on both sides, a long
+// snarling muzzle with teeth, torn ears, a spiked radioactive collar and glowing toxic spots, so it stands out.
 export function dogGeometry() {
-  // Brighter than the zombies (toxic green with glowing spots), so it stands out on the road.
-  const fur = 0x8fd14f, dark = 0x3f6a1c, bone = 0xf2eee5, eye = 0xff2020, glow = 0xeaff3b;
-  return mergeColored([
-    part(box(0.34, 0.3, 0.8), fur, 0, 0.48, 0),
-    part(box(0.36, 0.1, 0.5), dark, 0, 0.62, 0.05),
-    part(box(0.02, 0.04, 0.34), bone, 0.18, 0.46, 0.02),
-    part(box(0.02, 0.04, 0.34), bone, 0.18, 0.4, 0.02),
-    part(box(0.02, 0.04, 0.34), bone, -0.18, 0.43, 0.02),
-    part(box(0.28, 0.26, 0.3), fur, 0, 0.66, -0.48),
-    part(box(0.18, 0.14, 0.2), dark, 0, 0.6, -0.68),
-    part(box(0.16, 0.04, 0.16), 0x7a2020, 0, 0.53, -0.68),
-    part(box(0.05, 0.04, 0.03), eye, -0.08, 0.72, -0.64),
-    part(box(0.05, 0.04, 0.03), eye, 0.08, 0.72, -0.64),
-    part(box(0.07, 0.16, 0.05), dark, -0.1, 0.85, -0.42, 0, 0, 0.3),
-    part(box(0.07, 0.16, 0.05), dark, 0.1, 0.85, -0.42, 0, 0, -0.3),
-    part(box(0.34, 0.1, 0.1), glow, 0, 0.58, -0.32),
-    part(box(0.12, 0.02, 0.14), glow, 0.08, 0.64, 0.1),
-    part(box(0.1, 0.02, 0.1), glow, -0.08, 0.64, -0.12),
-    part(box(0.08, 0.02, 0.08), glow, 0.02, 0.64, 0.3),
-    part(box(0.06, 0.06, 0.3), fur, 0, 0.66, 0.5, -0.7),
-    part(box(0.09, 0.34, 0.09), dark, -0.12, 0.17, -0.28),
-    part(box(0.09, 0.34, 0.09), dark, 0.12, 0.17, -0.28),
-    part(box(0.09, 0.34, 0.09), dark, -0.12, 0.17, 0.3),
-    part(box(0.09, 0.34, 0.09), dark, 0.12, 0.17, 0.3),
-  ]);
+  const fur = 0x8fd14f, dark = 0x3f6a1c, bone = 0xf2eee5, eye = 0xff2020, glow = 0xeaff3b, mouth = 0x6e1414, nose = 0x1b1b1b;
+  const parts = [
+    partS(ball(0.2, 9, 7), fur, 0, 0.55, -0.2, 0.9, 1.05, 1.3), // chest
+    forward(0.15, 0.1, 0.46, fur, 0, 0.53, 0.42, 0.05), // waist, tapering to the back
+    partS(ball(0.15, 8, 6), fur, 0, 0.55, 0.36, 1, 1, 1.1), // hips
+    partS(ball(0.2, 8, 6), dark, 0, 0.67, -0.12, 0.7, 0.35, 1.2), // darker back fur
+    // Spine bumps.
+    ...[-0.22, -0.1, 0.02, 0.14, 0.26, 0.38].map((z, i) => part(new ConeGeometry(0.035, 0.08, 4), bone, 0, 0.72 - i * 0.012, z)),
+    // Ribs on both sides and a raw wound.
+    ...[-0.28, -0.2, -0.12].flatMap((z) => [part(box(0.02, 0.2, 0.03), bone, 0.175, 0.53, z, 0, 0, 0.15), part(box(0.02, 0.2, 0.03), bone, -0.175, 0.53, z, 0, 0, -0.15)]),
+    part(box(0.02, 0.1, 0.12), mouth, 0.14, 0.56, 0.18),
+    // Glowing toxic spots.
+    part(box(0.12, 0.02, 0.14), glow, 0.06, 0.71, 0.08),
+    part(box(0.09, 0.02, 0.09), glow, -0.06, 0.73, -0.16),
+    part(box(0.08, 0.02, 0.08), glow, 0.03, 0.69, 0.34),
+    // Neck, head, muzzle (open, with teeth), nose, ears and eyes.
+    forward(0.09, 0.11, 0.2, fur, 0, 0.66, -0.38, 0.75),
+    partS(ball(0.13, 8, 6), fur, 0, 0.8, -0.56, 1, 0.95, 1.1),
+    forward(0.055, 0.08, 0.2, dark, 0, 0.8, -0.64, -0.05), // upper muzzle
+    part(box(0.1, 0.035, 0.18), dark, 0, 0.7, -0.7, -0.35), // lower jaw, dropped
+    part(box(0.08, 0.05, 0.14), mouth, 0, 0.74, -0.7, -0.15),
+    ...[-0.03, 0.03].flatMap((x) => [part(new ConeGeometry(0.012, 0.04, 4), bone, x, 0.76, -0.8, Math.PI), part(new ConeGeometry(0.012, 0.04, 4), bone, x, 0.71, -0.76)]),
+    part(ball(0.035, 6, 4), nose, 0, 0.81, -0.85),
+    part(new ConeGeometry(0.05, 0.16, 4), dark, -0.08, 0.94, -0.5, 0.35, 0, 0.35),
+    part(new ConeGeometry(0.05, 0.13, 4), dark, 0.08, 0.92, -0.5, 0.5, 0, -0.5),
+    part(box(0.045, 0.03, 0.03), eye, -0.065, 0.85, -0.66),
+    part(box(0.045, 0.03, 0.03), eye, 0.065, 0.85, -0.66),
+    // Radioactive collar with spikes.
+    part(new TorusGeometry(0.115, 0.025, 5, 10), glow, 0, 0.7, -0.42, 0.75),
+    ...[-1, 0, 1].map((k) => part(new ConeGeometry(0.02, 0.06, 4), 0xd9d2c5, k * 0.09, 0.79 - Math.abs(k) * 0.04, -0.47 + Math.abs(k) * 0.02, 0.75)),
+    // Tail, ragged, raised.
+    forward(0.035, 0.02, 0.3, fur, 0, 0.62, 0.46, 2.3),
+    // Legs: front straight, back bent; paws.
+    ...[-0.1, 0.1].flatMap((x) => [
+      part(tube(0.05, 0.04, 0.4, 6), dark, x, 0.24, -0.27),
+      part(box(0.08, 0.05, 0.11), dark, x, 0.03, -0.3),
+      part(tube(0.07, 0.045, 0.24, 6), fur, x, 0.42, 0.38, -0.35),
+      part(tube(0.04, 0.035, 0.26, 6), dark, x, 0.17, 0.43, 0.25),
+      part(box(0.08, 0.05, 0.11), dark, x, 0.03, 0.41),
+    ]),
+  ];
+  return mergeColored(parts);
 }
 
 export function zombieLegGeometry() {
@@ -169,19 +221,61 @@ export function gateFrameGeometry(width = ROAD_HALF) {
 }
 
 export function bossGeometry({ arms = true, eyes = true } = {}) {
-  const skin = 0x6aa84f, armor = 0x5b3d7a, spike = 0xd9d2c5;
-  return mergeColored([
-    part(box(0.18, 0.36, 0.2), 0x2e2a3a, -0.13, 0.18, 0),
-    part(box(0.18, 0.36, 0.2), 0x2e2a3a, 0.13, 0.18, 0),
-    part(box(0.6, 0.5, 0.36), armor, 0, 0.62, 0, 0.1),
-    part(box(0.66, 0.12, 0.4), 0x3c2752, 0, 0.4, 0),
-    part(ball(0.2, 8, 6), skin, 0, 1.0, -0.06),
-    ...(eyes ? [part(box(0.07, 0.05, 0.03), 0xff2020, -0.07, 1.03, -0.24), part(box(0.07, 0.05, 0.03), 0xff2020, 0.07, 1.03, -0.24)] : []),
-    ...(arms ? [part(box(0.18, 0.42, 0.18), skin, -0.4, 0.6, -0.12, 0.5), part(box(0.18, 0.42, 0.18), skin, 0.4, 0.6, -0.12, 0.5)] : []),
-    part(new ConeGeometry(0.06, 0.2, 5), spike, -0.2, 0.92, 0.05),
-    part(new ConeGeometry(0.06, 0.2, 5), spike, 0.2, 0.92, 0.05),
-    part(new ConeGeometry(0.05, 0.16, 5), spike, 0, 1.22, 0),
-  ]);
+  // A hulking brute facing -z: muscled green skin under a purple armor harness, spiked shoulder plates, a chain across
+  // the chest, a skull buckle, tusks and horns, spikes down the back, armored knees and boots. (Its colors are tinted
+  // per boss kind in props.js.)
+  const skin = 0x6aa84f, shade = 0x4f7f3a, armor = 0x5b3d7a, armorDark = 0x3c2752, spike = 0xd9d2c5, metal = 0x8a8a96, boot = 0x2e2a3a;
+  const parts = [
+    // Legs.
+    part(tube(0.11, 0.09, 0.26, 8), skin, -0.14, 0.33, 0),
+    part(tube(0.11, 0.09, 0.26, 8), skin, 0.14, 0.33, 0),
+    part(box(0.16, 0.1, 0.06), armor, -0.14, 0.22, -0.09),
+    part(box(0.16, 0.1, 0.06), armor, 0.14, 0.22, -0.09),
+    part(box(0.2, 0.2, 0.24), boot, -0.14, 0.1, -0.02),
+    part(box(0.2, 0.2, 0.24), boot, 0.14, 0.1, -0.02),
+    part(box(0.21, 0.04, 0.25), metal, -0.14, 0.19, -0.02),
+    part(box(0.21, 0.04, 0.25), metal, 0.14, 0.19, -0.02),
+    // Hips: belt, skull buckle and armor flaps.
+    part(box(0.62, 0.12, 0.38), armorDark, 0, 0.44, 0),
+    partS(ball(0.05, 6, 5), spike, 0, 0.45, -0.2, 1, 1.1, 0.6),
+    part(box(0.03, 0.02, 0.02), 0x1b1b1b, -0.017, 0.46, -0.23),
+    part(box(0.03, 0.02, 0.02), 0x1b1b1b, 0.017, 0.46, -0.23),
+    part(box(0.18, 0.16, 0.03), armor, -0.13, 0.33, -0.19, -0.1),
+    part(box(0.18, 0.16, 0.03), armor, 0.13, 0.33, -0.19, -0.1),
+    // Torso: big muscled chest and belly, abs, armor harness.
+    partS(ball(0.33, 12, 9), skin, 0, 0.7, 0.02, 1, 0.82, 0.62),
+    partS(ball(0.12, 8, 6), shade, -0.1, 0.72, -0.15, 1, 0.8, 0.5),
+    partS(ball(0.12, 8, 6), shade, 0.1, 0.72, -0.15, 1, 0.8, 0.5),
+    ...[0.6, 0.54].flatMap((y) => [part(box(0.07, 0.045, 0.03), shade, -0.04, y, -0.19), part(box(0.07, 0.045, 0.03), shade, 0.04, y, -0.19)]),
+    part(box(0.09, 0.52, 0.04), armor, -0.12, 0.72, -0.17, 0, 0, 0.55),
+    part(box(0.09, 0.52, 0.04), armor, 0.12, 0.72, -0.17, 0, 0, -0.55),
+    partS(ball(0.33, 10, 8), armor, 0, 0.74, 0.14, 1, 0.8, 0.45), // back plate
+    // Chain across the chest.
+    ...[0, 1, 2, 3, 4, 5].map((i) => part(new TorusGeometry(0.03, 0.01, 4, 8), metal, -0.2 + i * 0.08, 0.86 - i * 0.06, -0.18, 0, i % 2 ? Math.PI / 2 : 0)),
+    // Shoulder plates with spikes.
+    partS(halfBall(0.16), armor, -0.36, 0.86, -0.02, 1, 0.8, 1, 0, 0, 0.35),
+    partS(halfBall(0.16), armor, 0.36, 0.86, -0.02, 1, 0.8, 1, 0, 0, -0.35),
+    part(new ConeGeometry(0.04, 0.16, 5), spike, -0.42, 0.98, -0.02, 0, 0, 0.5),
+    part(new ConeGeometry(0.04, 0.16, 5), spike, 0.42, 0.98, -0.02, 0, 0, -0.5),
+    part(new ConeGeometry(0.035, 0.12, 5), spike, -0.32, 1.0, 0.06, 0, 0, 0.2),
+    part(new ConeGeometry(0.035, 0.12, 5), spike, 0.32, 1.0, 0.06, 0, 0, -0.2),
+    // Back spikes.
+    ...[0.94, 0.8, 0.66].map((y) => part(new ConeGeometry(0.045, 0.16, 5), spike, 0, y, 0.3, 1.2)),
+    // Head: skull, heavy brow, wide jaw with tusks, horns.
+    part(tube(0.1, 0.13, 0.1, 8), skin, 0, 0.91, -0.04),
+    partS(ball(0.2, 10, 8), skin, 0, 1.0, -0.06, 1, 0.95, 1),
+    part(box(0.3, 0.06, 0.1), shade, 0, 1.08, -0.2, 0.2),
+    part(box(0.26, 0.11, 0.16), shade, 0, 0.91, -0.16),
+    part(box(0.18, 0.03, 0.02), 0x3a1010, 0, 0.93, -0.245),
+    part(new ConeGeometry(0.025, 0.1, 5), spike, -0.09, 0.97, -0.22, -0.2),
+    part(new ConeGeometry(0.025, 0.1, 5), spike, 0.09, 0.97, -0.22, -0.2),
+    part(new ConeGeometry(0.045, 0.24, 6), spike, -0.17, 1.17, -0.02, -0.3, 0, 0.6),
+    part(new ConeGeometry(0.045, 0.24, 6), spike, 0.17, 1.17, -0.02, -0.3, 0, -0.6),
+    part(new ConeGeometry(0.04, 0.14, 5), spike, 0, 1.22, 0.02, -0.3),
+  ];
+  if (eyes) parts.push(part(box(0.07, 0.05, 0.03), 0xff2020, -0.07, 1.03, -0.24), part(box(0.07, 0.05, 0.03), 0xff2020, 0.07, 1.03, -0.24));
+  if (arms) parts.push(part(box(0.18, 0.42, 0.18), skin, -0.4, 0.6, -0.12, 0.5), part(box(0.18, 0.42, 0.18), skin, 0.4, 0.6, -0.12, 0.5));
+  return mergeColored(parts);
 }
 
 export function weaponGeometry(id) {
@@ -285,12 +379,18 @@ export function rubbleGeometry() {
 }
 
 export function bossArmGeometry() {
-  // Pivot at the shoulder; the arm hangs down to a big fist (rotate on x to punch forward).
-  const skin = 0x6aa84f;
+  // Pivot at the shoulder; a muscled arm hangs down to a spiked bracer and a huge fist (rotate on x to punch forward).
+  const skin = 0x6aa84f, shade = 0x4f7f3a, armor = 0x5b3d7a, spike = 0xd9d2c5;
   return mergeColored([
-    part(box(0.18, 0.4, 0.18), skin, 0, -0.2, 0),
-    part(box(0.26, 0.22, 0.26), 0x4f7f3a, 0, -0.45, 0),
-    part(box(0.27, 0.05, 0.27), 0xd9d2c5, 0, -0.36, 0),
+    partS(ball(0.12, 8, 6), skin, 0, -0.12, 0, 1, 1.25, 1), // bicep
+    part(tube(0.1, 0.085, 0.24, 8), skin, 0, -0.3, 0),
+    part(tube(0.12, 0.12, 0.12, 8), armor, 0, -0.36, 0), // bracer
+    part(new ConeGeometry(0.025, 0.08, 4), spike, 0.12, -0.36, 0, 0, 0, -Math.PI / 2),
+    part(new ConeGeometry(0.025, 0.08, 4), spike, -0.12, -0.36, 0, 0, 0, Math.PI / 2),
+    part(new ConeGeometry(0.025, 0.08, 4), spike, 0, -0.36, -0.12, -Math.PI / 2),
+    part(box(0.26, 0.2, 0.26), shade, 0, -0.5, 0), // fist
+    ...[-0.08, 0, 0.08].map((x) => part(box(0.07, 0.06, 0.06), skin, x, -0.47, -0.13)), // knuckles
+    part(box(0.07, 0.12, 0.08), skin, 0.14, -0.49, -0.04), // thumb
   ]);
 }
 

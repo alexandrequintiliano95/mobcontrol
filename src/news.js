@@ -26,6 +26,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 // will notice.
 export const UPDATES = Object.freeze([
   ['10/12/2026', [
+    'Zumbis, cachorro zumbi e chefões redesenhados, com mais detalhes: costelas, sangue, dentes, chifres, ombreiras com espinhos e corrente.',
     'No cenário de neve, a rua fica coberta de neve, com montes nas beiradas, neve caindo e tiros pretos para aparecerem melhor.',
     'Floresta com trilha de terra, folhas no chão e folhas caindo; base militar com pista de concreto, faixas zebradas nas beiradas e cinzas no ar.',
     'O nome de usuário do login pode ter espaço entre as palavras e até 20 caracteres.',
