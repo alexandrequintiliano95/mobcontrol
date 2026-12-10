@@ -62,6 +62,9 @@ export function generateLevel(n, attempt = 0, { plain = false } = {}) {
   const rng = createRng(n * 9973 + 17);
   const weaponRng = createRng(n * 7919 + 101); // separate stream so weapon picks do not shift the layout
   const drawRng = attempt ? createRng(n * 7919 + 101 + attempt * 104729) : weaponRng;
+  // Own stream for the Sniper/Shotgun choice of a try, so it never shifts the weapon draw.
+  const twinRng = createRng(n * 6151 + 7 + attempt * 92821);
+  const drawnTiers = [];
   const length = D.baseLength + D.lengthPerLevel * Math.min(n - 1, D.maxLengthSteps);
   // From operation 9 the squad starts bigger, so the opening is not a death trap.
   const startSoldiers = Math.min(8, 1 + Math.floor(Math.max(0, n - 10) / 4));
@@ -169,9 +172,15 @@ export function generateLevel(n, attempt = 0, { plain = false } = {}) {
       const tier = weaponRng.int(minTier, maxTier);
       prevTier = tier;
       const weapon = WEAPON_ORDER[tier];
-      // This try's own draw, with the same rules.
-      if (drawRng !== weaponRng) drawTier = drawRng.int(Math.min(maxTier, Math.max(1, maxTier - 2, drawTier)), maxTier);
-      else drawTier = tier;
+      // This try's own draw: any of the three strongest weapons the slot allows, never the one an earlier slot drew
+      // (two different weapons on every road; the owner felt every try looked the same).
+      if (drawRng !== weaponRng) {
+        const low = Math.min(maxTier, Math.max(1, maxTier - 2));
+        const options = [];
+        for (let t = low; t <= maxTier; t++) if (!drawnTiers.includes(t)) options.push(t);
+        drawTier = options.length ? drawRng.pick(options) : drawRng.int(low, maxTier);
+      } else drawTier = tier;
+      drawnTiers.push(drawTier);
       // From operation 30 the last pickup is the tank instead of a weapon.
       const reward = n >= TANK.fromLevel && k === weaponSlots.length - 1 ? { kind: 'tank' } : { kind: 'weapon', weapon: WEAPON_ORDER[drawTier] };
       if (reward.kind === 'weapon') drawWeapon = reward.weapon;
@@ -182,7 +191,9 @@ export function generateLevel(n, attempt = 0, { plain = false } = {}) {
       const side = lane === 0 ? -LANE : lane;
       // Even operations: the first weapon comes with a shotgun on the other side; odd ones from SNIPER_FROM_LEVEL, with
       // a sniper. The player picks one.
-      const twin = n % 2 === 0 ? (n >= SHOTGUN_FROM_LEVEL ? 'shotgun' : null) : (n >= SNIPER_FROM_LEVEL ? 'sniper' : null);
+      // From SNIPER_FROM_LEVEL each try draws which of the two it is (the default draw keeps the even/odd rule).
+      const twin = n >= SNIPER_FROM_LEVEL && drawRng !== weaponRng ? (twinRng.chance(0.5) ? 'sniper' : 'shotgun')
+        : n % 2 === 0 ? (n >= SHOTGUN_FROM_LEVEL ? 'shotgun' : null) : (n >= SNIPER_FROM_LEVEL ? 'sniper' : null);
       if (k === 0 && twin) {
         addBarrel(side, z, hp, reward);
         addBarrel(-side, z, hp, { kind: 'weapon', weapon: twin });

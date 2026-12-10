@@ -95,3 +95,20 @@ test('from operation 30 the road has two weapon barrels before the tank', () => 
     assert.ok(tank && l.barrels.filter((b) => b.reward.kind === 'weapon').every((b) => b.z < tank.z), `op ${n}`);
   }
 });
+
+test('every try the two drawn weapons differ, and from operation 30 the choice beside the first is Sniper or Shotgun at random', () => {
+  for (const n of [35, 60, 100, 143]) {
+    const twins = new Set();
+    for (let a = 1; a <= 120; a++) {
+      const l = generateLevel(n, a);
+      const weapons = l.barrels.filter((b) => b.reward.kind === 'weapon' && !b.choice);
+      const pair = l.barrels.filter((b) => b.choice);
+      const main = l.barrels.filter((b) => b.reward.kind === 'weapon' && (!b.choice || pair.indexOf(b) === 0));
+      const drawn = [...main.map((b) => b.reward.weapon)];
+      assert.equal(new Set(drawn).size, drawn.length, `op ${n} try ${a}: ${drawn}`);
+      twins.add(pair.at(-1)?.reward.weapon);
+      assert.equal(weapons.length + pair.length, 3, `op ${n}`);
+    }
+    assert.deepEqual([...twins].sort(), ['shotgun', 'sniper'], `op ${n}`);
+  }
+});
