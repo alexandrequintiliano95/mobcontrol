@@ -27,6 +27,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 export const UPDATES = Object.freeze([
   ['11/12/2026', [
     'Portão azul dá no máximo +100 soldados, e o vermelho pode tirar até 120 (antes eram 60).',
+    'Quartel: nas melhorias, o que dá para treinar vem primeiro e o que já está no máximo fica embaixo.',
   ]],
   ['10/12/2026', [
     'Conquistas pagam moedas (de 200 a 10.000) quando são completadas; quem já tinha medalhas recebe o prêmio ao abrir o jogo. As que faltam ficam no topo da lista.',

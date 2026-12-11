@@ -287,7 +287,13 @@ export function createUi(doc) {
       const button = (action, text, disabled) => { const b = el('button', 'shop-buy', text); b.dataset.action = action; b.disabled = disabled; return b; };
       let rows = [];
       if (tab === 'upgrades') {
-        rows = Object.entries(UPGRADES).map(([id, u]) => {
+        // Order (the owner asked): what can be trained on top, then what can still be bought, then what unlocks later,
+        // and the upgrades already at their maximum (with nothing left to train) at the bottom.
+        const order = (id) => {
+          const cost = upgradeCost(id, save.upgrades?.[id] ?? 0);
+          return canTrain(save, id) ? 0 : cost === null ? 3 : upgradeLocked(save, id) ? 2 : 1;
+        };
+        rows = Object.entries(UPGRADES).sort(([a], [b]) => order(a) - order(b)).map(([id, u]) => {
           const level = save.upgrades?.[id] ?? 0, cost = upgradeCost(id, level);
           const pips = el('div', 'shop-pips');
           for (let i = 0; i < u.max; i++) pips.append(el('span', i < level ? 'on' : ''));
