@@ -36,6 +36,7 @@ O dono do projeto fala português e pede ajustes de jogabilidade em linguagem in
 ## Decisões já tomadas com o dono (não desfazer sem pedir)
 
 - Primeiro barril: 1 soldado, vida 4. Primeiro portão vermelho: -(4 + operação).
+- Portão azul dá no máximo +100 (`BLUE_GATE_MAX`; o valor é 3 a 6 + metade da operação, então o teto pega da Operação 188 em diante; o dono achou +146 fácil demais).
 - Tiro no portão vale 1 ponto com até 6 soldados e menos conforme o esquadrão cresce (`GATE_FULL_SQUAD`).
 - Zumbis andam reto, sem convergir para o esquadrão (`ZOMBIE_HOMING = 0`), e avançam desde o início da fase.
 - Até a Operação 19 a fase começa com mais barris antes da primeira horda; da 20 em diante o começo é curto.

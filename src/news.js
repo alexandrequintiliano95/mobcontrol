@@ -25,6 +25,9 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 // Update history shown in "Como jogar" (newest first). Add the new entry at the top when publishing changes players
 // will notice.
 export const UPDATES = Object.freeze([
+  ['11/12/2026', [
+    'Portão azul dá no máximo +100 soldados.',
+  ]],
   ['10/12/2026', [
     'Conquistas pagam moedas (de 200 a 10.000) quando são completadas; quem já tinha medalhas recebe o prêmio ao abrir o jogo. As que faltam ficam no topo da lista.',
     'Zumbis, cachorro zumbi e chefões redesenhados, com mais detalhes: costelas, sangue, dentes, chifres, ombreiras com espinhos e corrente.',

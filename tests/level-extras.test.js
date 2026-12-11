@@ -112,3 +112,11 @@ test('every try the two drawn weapons differ, and from operation 30 the choice b
     assert.deepEqual([...twins].sort(), ['shotgun', 'sniper'], `op ${n}`);
   }
 });
+
+test('a blue gate never gives more than BLUE_GATE_MAX soldiers', async () => {
+  const { BLUE_GATE_MAX } = await import('../src/config.js');
+  assert.equal(BLUE_GATE_MAX, 100);
+  for (const n of [150, 250, 300, 400]) for (const a of [0, 3, 9]) {
+    for (const g of generateLevel(n, a).gates) assert.ok(g.value <= BLUE_GATE_MAX, `op ${n}: ${g.value}`);
+  }
+});

@@ -27,6 +27,8 @@ export const SNIPER_FROM_LEVEL = 30;
 export const BARREL_RADIUS = 0.75;
 export const GATE_PER_DAMAGE = 1;
 export const GATE_MAX = 30;
+// A blue gate never gives more than this (the owner found +146 too easy in the high operations).
+export const BLUE_GATE_MAX = 100;
 export const GATE_FULL_SQUAD = 6;
 export const RECRUIT_SPEED = 12;
 export const ZOMBIE_ACTIVATE_DIST = Infinity; // zombies march from the start
