@@ -49,7 +49,7 @@ test('very high operations stay valid and bounded', () => {
     const l = generateLevel(n);
     assert.ok(l.length <= 420 && Number.isFinite(l.boss.hp) && l.boss.hp > 0);
     assert.ok(l.barrels.every((b) => Number.isFinite(b.hp) && b.hp > 0));
-    assert.ok(l.gates.every((g) => Number.isFinite(g.value) && g.value >= -60));
+    assert.ok(l.gates.every((g) => Number.isFinite(g.value) && g.value >= -120));
     assert.ok(l.zombies.length <= 1500 && l.zombies.every((z) => Number.isFinite(z.hp) && Number.isFinite(z.x)));
   }
 });

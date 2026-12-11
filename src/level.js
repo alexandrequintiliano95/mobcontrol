@@ -1,6 +1,6 @@
 // Procedural level ("Operação N") generator. Deterministic per level number.
 import { createRng } from './rng.js';
-import { BLUE_GATE_MAX, ROAD_HALF, WEAPONS, WEAPON_ORDER, ZOMBIES, MAX_SOLDIERS, BOSS_KINDS, TANK, SQUAD_SPEED, BOSS_GAP, BOSS, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL,
+import { BLUE_GATE_MAX, RED_GATE_MAX, ROAD_HALF, WEAPONS, WEAPON_ORDER, ZOMBIES, MAX_SOLDIERS, BOSS_KINDS, TANK, SQUAD_SPEED, BOSS_GAP, BOSS, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL,
   MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, CARDS, CARD_FROM_LEVEL, DOG, BONUS, SPITTER_FROM, BAT_FROM, NEW_BOSSES_FROM, ALL_BOSS_KINDS,
   THEME_BLOCK, THEME_CYCLE, THEMES } from './config.js';
 
@@ -122,7 +122,7 @@ export function generateLevel(n, attempt = 0, { plain = false } = {}) {
       value = Math.min(BLUE_GATE_MAX, rng.int(3, 6) + Math.floor(n / 2));
       expN += value * 0.5;
     } else {
-      value = -Math.min(60, rng.int(4, 8) + 2 * n + Math.floor(expN / 4));
+      value = -Math.min(RED_GATE_MAX, rng.int(4, 8) + 2 * n + Math.floor(expN / 4));
     }
     level.gates.push({ id: nextId++, side, z, value });
   };
@@ -152,7 +152,7 @@ export function generateLevel(n, attempt = 0, { plain = false } = {}) {
     if (i === 1) {
       const side = level.barrels[0].x < 0 ? 1 : -1;
       z = spaced('gate', slotZ);
-      level.gates.push({ id: nextId++, side, z, value: -Math.min(60, 4 + n) });
+      level.gates.push({ id: nextId++, side, z, value: -Math.min(RED_GATE_MAX, 4 + n) });
       lastWasGate = true;
       return;
     }
