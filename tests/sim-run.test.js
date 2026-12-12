@@ -88,3 +88,18 @@ test('breaking a barrel of the weapon the squad already has gives extra ammo (a 
   assert.ok(g.buffs.fury > g.time && g.buffs.fury - g.time <= CARDS.fury.seconds);
   assert.equal(eventsOf(g, 'weapon').length, 0);
 });
+
+test('late operations: barrels far tougher than the squad can shoot come down to it when they come into view', async () => {
+  const { WEAPON_BARREL, weaponDps } = await import('../src/config.js');
+  const g = createGame(emptyLevel({ number: WEAPON_BARREL.lateFrom, barrels: [
+    { id: 1, x: -3, z: 60, hp: 99999, reward: { kind: 'weapon', weapon: 'smg' } },
+    { id: 2, x: 3, z: 60, hp: 99999, reward: { kind: 'soldiers', count: 3 } },
+    { id: 3, x: 3, z: 200, hp: 6, reward: { kind: 'soldiers', count: 3 } },
+  ] }));
+  addSoldiers(g, 49);
+  run(g, (60 - WEAPON_BARREL.sizeAt) / 7 + 0.2, { targetX: 0 });
+  const fire = 50 * weaponDps(WEAPONS.rifle);
+  assert.ok(Math.abs(g.barrels[0].hp - fire * WEAPON_BARREL.lateHold) <= fire * 0.05, `arma ${g.barrels[0].hp}`);
+  assert.ok(Math.abs(g.barrels[1].hp - fire * WEAPON_BARREL.lateSoldier) <= fire * 0.05, `soldados ${g.barrels[1].hp}`);
+  assert.equal(g.barrels[2].hp, 6, 'a far barrel keeps its number; a weak one is never raised');
+});

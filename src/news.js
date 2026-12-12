@@ -25,6 +25,9 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 // Update history shown in "Como jogar" (newest first). Add the new entry at the top when publishing changes players
 // will notice.
 export const UPDATES = Object.freeze([
+  ['12/12/2026', [
+    'Da Operação 200 em diante, os barris se ajustam ao tamanho do seu batalhão quando aparecem: os de soldado e os de arma não ficam mais impossíveis de quebrar.',
+  ]],
   ['11/12/2026', [
     'Portão azul dá no máximo +100 soldados, e o vermelho pode tirar até 120 (antes eram 60).',
     'Quartel: nas melhorias, o que dá para treinar vem primeiro e o que já está no máximo fica embaixo.',

@@ -63,7 +63,8 @@ export function createGame(level, options = {}) {
   };
   // Upgraded firepower makes barrels, zombies and the boss partly tougher, so upgrades help without making every run a walk.
   game.toughness = (game.perks.damage * game.perks.rate) ** UPGRADE_TOUGHNESS;
-  game.barrels = level.barrels.map((b) => ({ id: b.id, x: b.x, z: b.z, hp: b.hp * game.toughness, maxHp: b.hp * game.toughness, reward: b.reward, choice: b.choice, alive: true }));
+  // Barrels already in view at the start keep their number (sizeBarrels only resizes the ones that come into view).
+  game.barrels = level.barrels.map((b) => ({ id: b.id, x: b.x, z: b.z, hp: b.hp * game.toughness, maxHp: b.hp * game.toughness, reward: b.reward, choice: b.choice, alive: true, sized: b.z <= WEAPON_BARREL.sizeAt }));
   game.zombies = level.zombies.map((z) => makeZombie(z.id, z.kind, z.x, z.z, z.hp * game.toughness, false));
   const ids = [...level.barrels, ...level.gates, ...level.zombies, ...(level.cards ?? [])].map((e) => e.id);
   game.nextId = (ids.length ? Math.max(...ids) : 0) + 1;
@@ -150,7 +151,7 @@ export function stepGame(game, dt, input) {
   if (game.phase === 'won' || game.phase === 'lost') return;
   game.time += dt;
   moveSquad(game, dt, input);
-  sizeWeaponBarrels(game);
+  sizeBarrels(game);
   moveSoldiers(game, dt);
   fire(game, dt);
   moveTank(game, dt);
@@ -541,14 +542,18 @@ function stepOnPuddles(game) {
   if (game.puddles.length > 60) game.puddles = game.puddles.filter((p) => p.alive);
 }
 
-// A weapon barrel coming into view toughens up to what the squad can fire in WEAPON_BARREL.holdSeconds.
-function sizeWeaponBarrels(game) {
+// A barrel coming into view is sized to the squad's real fire: a weapon barrel rises to WEAPON_BARREL.holdSeconds of it;
+// in the late operations a weapon barrel takes exactly `lateHold` of it and a soldier barrel at most `lateSoldier`.
+function sizeBarrels(game) {
   const dps = game.soldiers.length * bossDps(WEAPONS[game.squad.weapon]) * fireDamage(game) * game.perks.rate;
+  const late = game.level.number >= WEAPON_BARREL.lateFrom;
   for (const b of game.barrels) {
-    if (b.sized || !b.alive || b.reward.kind !== 'weapon' || b.z - game.squad.z > WEAPON_BARREL.sizeAt) continue;
+    if (b.sized || !b.alive || b.z - game.squad.z > WEAPON_BARREL.sizeAt) continue;
     b.sized = true;
-    const hp = dps * WEAPON_BARREL.holdSeconds;
-    if (hp > b.hp) b.hp = b.maxHp = hp;
+    if (b.reward.kind === 'weapon') {
+      const hp = dps * (late ? WEAPON_BARREL.lateHold : WEAPON_BARREL.holdSeconds);
+      if (late || hp > b.hp) b.hp = b.maxHp = Math.max(1, hp);
+    } else if (late && b.hp > dps * WEAPON_BARREL.lateSoldier) b.hp = b.maxHp = Math.max(1, dps * WEAPON_BARREL.lateSoldier);
   }
 }
 

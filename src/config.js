@@ -101,7 +101,10 @@ export const DOG = deepFreeze({ fromLevel: 12, chance: 0.5, twoFrom: 60, enterDi
 export const BOSS_MINIONS = deepFreeze({ speed: 6, turn: 4, ahead: 2.5, dogBite: 2, dogHold: 0.4, clear: 4, biteEvery: 0.8 });
 // Weapon barrels: when one comes within `sizeAt` of the squad, it toughens up to `holdSeconds` of the squad's
 // full fire (the number on it never goes down), so a big squad does not grab a weapon it did not aim at.
-export const WEAPON_BARREL = deepFreeze({ sizeAt: 35, holdSeconds: 1.5 });
+// Barrels sized to the squad's real fire when they come within `sizeAt`. A weapon barrel rises to `holdSeconds` of it (so it
+// is not broken by accident). From `lateFrom` on (the owner found barrels impossible from 300: the road expects a bigger
+// squad than players have) a weapon barrel takes exactly `lateHold` of it, and a soldier barrel at most `lateSoldier`.
+export const WEAPON_BARREL = deepFreeze({ sizeAt: 35, holdSeconds: 1.5, lateFrom: 200, lateHold: 1, lateSoldier: 0.8 });
 export const BOSS_KINDS = deepFreeze(['brute', 'summoner', 'charger']);
 // From NEW_BOSSES_FROM the three new bosses join the rotation (the owner asked for them in the high operations).
 export const NEW_BOSSES_FROM = 150;
