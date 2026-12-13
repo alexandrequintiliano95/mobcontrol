@@ -550,7 +550,9 @@ function sizeBarrels(game) {
   for (const b of game.barrels) {
     if (b.sized || !b.alive || b.z - game.squad.z > WEAPON_BARREL.sizeAt) continue;
     b.sized = true;
-    if (b.reward.kind === 'weapon') {
+    // A huge squad cannot bring all its guns onto one barrel, so the tank barrel counts at most `tankSquad` soldiers.
+    if (b.reward.kind === 'tank') b.hp = b.maxHp = Math.max(1, (dps * Math.min(game.soldiers.length, WEAPON_BARREL.tankSquad)) / Math.max(1, game.soldiers.length) * WEAPON_BARREL.tankHold);
+    else if (b.reward.kind === 'weapon') {
       const hp = dps * (late ? WEAPON_BARREL.lateHold : WEAPON_BARREL.holdSeconds);
       if (late || hp > b.hp) b.hp = b.maxHp = Math.max(1, hp);
     } else if (late && b.hp > dps * WEAPON_BARREL.lateSoldier) b.hp = b.maxHp = Math.max(1, dps * WEAPON_BARREL.lateSoldier);

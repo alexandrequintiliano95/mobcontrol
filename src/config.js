@@ -104,7 +104,9 @@ export const BOSS_MINIONS = deepFreeze({ speed: 6, turn: 4, ahead: 2.5, dogBite:
 // Barrels sized to the squad's real fire when they come within `sizeAt`. A weapon barrel rises to `holdSeconds` of it (so it
 // is not broken by accident). From `lateFrom` on (the owner found barrels impossible from 300: the road expects a bigger
 // squad than players have) a weapon barrel takes exactly `lateHold` of it, and a soldier barrel at most `lateSoldier`.
-export const WEAPON_BARREL = deepFreeze({ sizeAt: 35, holdSeconds: 1.5, lateFrom: 200, lateHold: 1, lateSoldier: 0.8 });
+// The tank barrel takes exactly `tankHold` of it at any operation, counting at most `tankSquad` soldiers (it fell almost
+// at once: the owner asked for more).
+export const WEAPON_BARREL = deepFreeze({ sizeAt: 35, holdSeconds: 1.5, lateFrom: 200, lateHold: 1, lateSoldier: 0.8, tankHold: 1.3, tankSquad: 150 });
 export const BOSS_KINDS = deepFreeze(['brute', 'summoner', 'charger']);
 // From NEW_BOSSES_FROM the three new bosses join the rotation (the owner asked for them in the high operations).
 export const NEW_BOSSES_FROM = 150;
@@ -238,7 +240,7 @@ export const THEMES = deepFreeze({
 // No boss: the end of the road is the finish. A current sways the squad sideways (up to `push` units each way, in a
 // smooth wave of `period` s); hordes are `hordeHp` as tough and red gates take `redGate` of their soldiers; a win pays `pay` times what
 // the operation pays. It is meant to be won most of the time (the autopilot with no upgrades wins about 13 in 14).
-export const BONUS = deepFreeze({ first: 15, every: 10, pay: 3, hordeHp: 0.4, redGate: 0.5, current: { push: 3.4, period: 8 } });
+export const BONUS = deepFreeze({ first: 15, every: 10, pay: 3, hordeHp: 0.4, redGate: 0.5, current: { push: 3.4, period: 4 } });
 
 // Achievements (medals): kept forever, each unlocked once. `stat` goals add up over runs (`save.stats`), `level` is the
 // highest operation won, the others are checked in progress.js (`checkAchievements`). Their count shows on the ranking.

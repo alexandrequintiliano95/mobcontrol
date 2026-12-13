@@ -25,6 +25,10 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 // Update history shown in "Como jogar" (newest first). Add the new entry at the top when publishing changes players
 // will notice.
 export const UPDATES = Object.freeze([
+  ['13/12/2026', [
+    'Barril do tanque mais resistente: agora cresce com o seu batalhão.',
+    'Fase bônus no rio: a correnteza vai e volta mais rápido.',
+  ]],
   ['12/12/2026', [
     'Da Operação 200 em diante, os barris se ajustam ao tamanho do seu batalhão quando aparecem: os de soldado e os de arma não ficam mais impossíveis de quebrar.',
   ]],

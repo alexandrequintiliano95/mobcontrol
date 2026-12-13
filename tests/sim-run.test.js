@@ -103,3 +103,14 @@ test('late operations: barrels far tougher than the squad can shoot come down to
   assert.ok(Math.abs(g.barrels[1].hp - fire * WEAPON_BARREL.lateSoldier) <= fire * 0.05, `soldados ${g.barrels[1].hp}`);
   assert.equal(g.barrels[2].hp, 6, 'a far barrel keeps its number; a weak one is never raised');
 });
+
+test('the tank barrel is sized to WEAPON_BARREL.tankHold seconds of the squad fire when it comes into view', async () => {
+  const { WEAPON_BARREL, weaponDps } = await import('../src/config.js');
+  for (const number of [30, WEAPON_BARREL.lateFrom]) {
+    const g = createGame(emptyLevel({ number, barrels: [{ id: 1, x: -3, z: 60, hp: 5, reward: { kind: 'tank' } }] }));
+    addSoldiers(g, 49);
+    run(g, (60 - WEAPON_BARREL.sizeAt) / 7 + 0.2, { targetX: 3 });
+    const want = 50 * weaponDps(WEAPONS.rifle) * WEAPON_BARREL.tankHold;
+    assert.ok(Math.abs(g.barrels[0].hp - want) <= want * 0.05, `op ${number}: ${g.barrels[0].hp} vs ${want}`);
+  }
+});
