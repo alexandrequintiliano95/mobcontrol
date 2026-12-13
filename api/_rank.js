@@ -11,6 +11,10 @@ const TOP = 50;
 const SUBMIT_EVERY_S = 5;
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const LIMITS = { level: 9999, missions: 1e5, coins: 1e8, weekWins: 5000, merit: 1e4, medals: 50 };
+// The general board only rises as fast as operations can be played: the shortest road takes about 31 s, so at most one
+// operation per `opSeconds` since the last score, plus `slack`. Offline play is fine (the time passed too); an operation
+// typed in the console is cut down to what fits. The first score of an account is taken as it is.
+export const PACE = { opSeconds: 30, slack: 3 };
 
 // One set of boards per season (see SEASON in config.js).
 const keyOf = (board, now) => (board === 'week' ? `rank:s${SEASON}:week:${weekKey(now)}` : `rank:s${SEASON}:${board}`);
@@ -44,6 +48,17 @@ export async function submitScore(body, redis, now = new Date()) {
   if (!s) return { status: 400, ok: false, error: 'pontuação inválida' };
   const [gate] = await redis([['SET', `rank:wait:${s.id}`, '1', 'NX', 'EX', String(SUBMIT_EVERY_S)]]);
   if (gate === null) return { status: 429, ok: false, error: 'aguarde um pouco' };
+  const paceKey = `rank:s${SEASON}:pace:${s.id}`;
+  const [lastRaw] = await redis([['GET', paceKey]]);
+  try {
+    const last = lastRaw ? JSON.parse(lastRaw) : null;
+    if (last && Number.isFinite(last.level) && Number.isFinite(last.at)) {
+      const allowed = last.level + Math.floor(Math.max(0, now.getTime() - last.at) / 1000 / PACE.opSeconds) + PACE.slack;
+      if (s.level > allowed) { s.level = allowed; s.stars = Math.min(s.stars, 3 * allowed); }
+      s.level = Math.max(s.level, last.level);
+    }
+  } catch { /* a broken record is replaced below */ }
+  await redis([['SET', paceKey, JSON.stringify({ level: s.level, at: now.getTime() })]]);
   const cmds = [['HSET', 'rank:names', s.id, s.name], ['HSET', BADGES, s.id, `${s.merit}|${s.gold ? 1 : 0}|${s.medals ?? 0}`]];
   for (const [board, field] of Object.entries(BOARDS)) cmds.push(['ZADD', keyOf(board, now), 'GT', String(s[field]), s.id]);
   cmds.push(['EXPIRE', keyOf('week', now), String(60 * 60 * 24 * 21)]);

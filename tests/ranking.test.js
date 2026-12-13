@@ -103,3 +103,20 @@ test('every row carries the player medal count (achievements); old scores have n
   const level = await readBoard('level', ana.user.id, redis, NOW);
   assert.equal(level.rows[0].medals, 7);
 });
+
+test('the general board only rises as fast as operations can be played since the last score (offline play is fine)', async () => {
+  const { PACE } = await import('../api/_rank.js');
+  const redis = fakeRedis();
+  const { token, user } = await signUp({ username: 'Ana', password: 'segredo1', email: 'a@x.com' }, redis);
+  const at = (ms) => new Date(NOW.getTime() + ms);
+  const level = async () => (await readBoard('level', user.id, redis, NOW)).rows.find((r) => r.me).score;
+  const send = async (o, ms) => { await redis([['DEL', `rank:wait:${user.id}`]]); return submitScore(score({ token, ...o }), redis, at(ms)); };
+  await send({ level: 10, stars: 20 }, 0);
+  assert.equal(await level(), 10);
+  // A minute later, operation 500 from the console: only what fits in a minute counts.
+  await send({ level: 500, stars: 1500 }, 60_000);
+  assert.equal(await level(), 10 + Math.floor(60 / PACE.opSeconds) + PACE.slack);
+  // Hours of offline play later, operation 150: all of it counts.
+  await send({ level: 150, stars: 400 }, 4 * 3600_000);
+  assert.equal(await level(), 150);
+});

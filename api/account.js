@@ -8,7 +8,9 @@ export default async function handler(req, res) {
   if (!redis) return reply(res, { status: 503, ok: false, error: 'Contas indisponíveis agora.' });
   try {
     const b = (typeof req.body === 'string' ? JSON.parse(req.body) : req.body) ?? {};
-    const out = b.action === 'signup' ? await signUp(b, redis)
+    // The caller's address (Vercel puts it first in x-forwarded-for), only to limit sign-ups.
+    const ip = String(req.headers?.['x-forwarded-for'] ?? '').split(',')[0].trim();
+    const out = b.action === 'signup' ? await signUp(b, redis, Date.now(), ip)
       : b.action === 'login' ? await logIn(b, redis)
       : b.action === 'logout' ? await logOut(b.token, redis)
       : b.action === 'save' ? await putSave(b.token, b.save, redis)

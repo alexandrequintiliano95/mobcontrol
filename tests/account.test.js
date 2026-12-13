@@ -130,3 +130,16 @@ test('a signed-in player can see whether the account has an e-mail and set or ch
   const [email] = await r([['HGET', 'account:velho', 'email']]);
   assert.equal(email, 'velho@x.com');
 });
+
+test('one internet address can only create a few accounts an hour', async () => {
+  const r = fakeRedis();
+  const make = (i, ip) => signUp({ username: `conta${i}`, password: 'segredo1', email: `c${i}@x.com` }, r, Date.now(), ip);
+  for (let i = 0; i < LOGIN.signupsPerHour; i++) assert.equal((await make(i, '1.2.3.4')).ok, true);
+  const blocked = await make(99, '1.2.3.4');
+  assert.equal(blocked.status, 429);
+  assert.match(blocked.error, /muitas contas/i);
+  assert.equal((await make(100, '5.6.7.8')).ok, true, 'another address is not affected');
+  const keys = [...r.kv.keys()].filter((k) => k.startsWith('signups:'));
+  assert.equal(keys.length, 2);
+  assert.ok(keys.every((k) => !k.includes('1.2.3.4')), 'the address itself is not stored');
+});

@@ -2,12 +2,12 @@
 // Keys: account:<name in lower case> (hash: id, name, salt, hash), session:<token> (JSON {id, name}, expires),
 // fails:<name> (wrong-password counter, expires), save:s<season>:<id> (the game's save as JSON; one per season, so an
 // older season's saves stay untouched).
-import { scrypt, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { scrypt, randomBytes, randomUUID, timingSafeEqual, createHash } from 'node:crypto';
 import { promisify } from 'node:util';
 import { SEASON } from '../src/config.js';
 
 const hashOf = promisify(scrypt);
-export const LOGIN = { maxFails: 8, lockSeconds: 15 * 60, sessionDays: 180, minPassword: 6, maxPassword: 100, maxSaveBytes: 100_000 };
+export const LOGIN = { maxFails: 8, lockSeconds: 15 * 60, sessionDays: 180, minPassword: 6, maxPassword: 100, maxSaveBytes: 100_000, signupsPerHour: 5 };
 
 // 3 to 20 letters (accents too), digits, _ . or -, and single spaces between words. Accounts are matched without case ("Ana" is "ana").
 // A space between words is allowed: spaces at the ends are dropped and repeated ones become one, so "Ana Paula",
@@ -38,12 +38,19 @@ const cleanEmail = (email) => {
   return e.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) ? e : null;
 };
 
-export async function signUp({ username, password, email } = {}, redis, now = Date.now()) {
+export async function signUp({ username, password, email } = {}, redis, now = Date.now(), ip = '') {
   const name = cleanUsername(username);
   if (!name) return { status: 400, ok: false, error: 'Usuário precisa de 3 a 20 letras ou números (pode usar espaço e _ . -).' };
   if (!goodPassword(password)) return { status: 400, ok: false, error: `A senha precisa de pelo menos ${LOGIN.minPassword} caracteres.` };
   const mail = cleanEmail(email);
   if (!mail) return { status: 400, ok: false, error: 'Informe um e-mail válido para criar a conta.' };
+  // At most LOGIN.signupsPerHour new accounts an hour from one internet address (stops scripts filling the database).
+  // Only a hash of the address is used, for one hour.
+  if (ip) {
+    const key = `signups:${createHash('sha256').update(String(ip)).digest('hex').slice(0, 24)}`;
+    const [count] = await redis([['INCR', key], ['EXPIRE', key, '3600']]);
+    if (Number(count) > LOGIN.signupsPerHour) return { status: 429, ok: false, error: 'Muitas contas criadas desta conexão. Tente de novo mais tarde.' };
+  }
   const id = randomUUID();
   const [claimed] = await redis([['HSETNX', keyOf(name), 'id', id]]);
   if (!claimed) return { status: 409, ok: false, error: 'Esse usuário já existe. Escolha outro.' };
