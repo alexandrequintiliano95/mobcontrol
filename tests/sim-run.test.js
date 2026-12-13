@@ -114,3 +114,17 @@ test('the tank barrel is sized to WEAPON_BARREL.tankHold seconds of the squad fi
     assert.ok(Math.abs(g.barrels[0].hp - want) <= want * 0.05, `op ${number}: ${g.barrels[0].hp} vs ${want}`);
   }
 });
+
+test('with a short-reach weapon (the shotgun) barrels are sized for the little time they are in reach', async () => {
+  const { WEAPON_BARREL, bossDps } = await import('../src/config.js');
+  const g = createGame(emptyLevel({ number: 40, barrels: [{ id: 1, x: 0, z: 60, hp: 5, reward: { kind: 'tank' } }] }));
+  addSoldiers(g, 59); g.squad.weapon = 'shotgun';
+  run(g, (60 - WEAPON_BARREL.sizeAt) / 7 + 0.2, { targetX: 0 });
+  const full = 60 * bossDps(WEAPONS.shotgun) * WEAPON_BARREL.tankHold;
+  const reach = WEAPONS.shotgun.range / WEAPON_BARREL.refRange;
+  assert.ok(Math.abs(g.barrels[0].hp - full * reach) <= full * reach * 0.05, `${g.barrels[0].hp} vs ${full * reach}`);
+  // And it can be broken before it reaches the squad.
+  run(g, 6, { targetX: 0 });
+  assert.equal(eventsOf(g, 'barrelCrash').length, 0);
+  assert.equal(g.barrels[0].alive, false);
+});

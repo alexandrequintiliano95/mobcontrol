@@ -26,6 +26,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 // will notice.
 export const UPDATES = Object.freeze([
   ['13/12/2026', [
+    'Com a Escopeta, os barris (inclusive o do tanque) ficam menos resistentes, porque ela alcança pouco e o barril passa rápido.',
     'É preciso entrar ou criar uma conta para jogar.',
     'Barril do tanque mais resistente: agora cresce com o seu batalhão.',
     'Fase bônus no rio: a correnteza vai e volta mais rápido.',

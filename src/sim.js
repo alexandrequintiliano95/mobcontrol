@@ -545,7 +545,8 @@ function stepOnPuddles(game) {
 // A barrel coming into view is sized to the squad's real fire: a weapon barrel rises to WEAPON_BARREL.holdSeconds of it;
 // in the late operations a weapon barrel takes exactly `lateHold` of it and a soldier barrel at most `lateSoldier`.
 function sizeBarrels(game) {
-  const dps = game.soldiers.length * bossDps(WEAPONS[game.squad.weapon]) * fireDamage(game) * game.perks.rate;
+  const reach = Math.min(1, (WEAPONS[game.squad.weapon].range ?? BULLET_RANGE) / WEAPON_BARREL.refRange);
+  const dps = game.soldiers.length * bossDps(WEAPONS[game.squad.weapon]) * fireDamage(game) * game.perks.rate * reach;
   const late = game.level.number >= WEAPON_BARREL.lateFrom;
   for (const b of game.barrels) {
     if (b.sized || !b.alive || b.z - game.squad.z > WEAPON_BARREL.sizeAt) continue;
