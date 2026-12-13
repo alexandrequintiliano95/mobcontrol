@@ -6,7 +6,7 @@ import { createView } from './render/view.js';
 import { createUi } from './ui.js';
 import { createInput } from './input.js';
 import { loadSave, saveSave, normalizeSave, pickSave, saveData, MAX_LEVEL } from './storage.js';
-import { loadAuth, saveAuth, signUp, logIn, logOut, pushSave, pullSave } from './account.js';
+import { loadAuth, saveAuth, signUp, logIn, logOut, pushSave, pullSave, emailStatus, setEmail } from './account.js';
 import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
 import { WEAPONS, CARDS, THEMES } from './config.js';
@@ -188,6 +188,7 @@ async function accountAction(kind) {
   auth = { token: r.token, user: r.user };
   saveAuth(auth);
   await syncFromCloud();
+  await checkEmail().catch(() => {});
   shareScore();
   ui.account({ name: userName(), good: true, message: kind === 'signup' ? 'Conta criada! Seu progresso agora fica salvo na nuvem.' : 'Bem-vindo de volta!' });
 }
@@ -243,6 +244,14 @@ function newGame() {
 // They wait for the cloud save (`ready`), so a prize already taken on another device is not paid twice.
 let ready = Promise.resolve();
 let popupOpen = false;
+// Accounts made before sign-up asked for an e-mail are asked for one on the menu (once per opening of the game, with a
+// "later" option). `emailAsk`: null before the check, true while the account still has none.
+let emailAsk = null, emailAskedNow = false, popupKind = null;
+async function checkEmail() {
+  if (!auth) { emailAsk = null; return; }
+  const r = await emailStatus(auth.token);
+  emailAsk = r.ok ? !r.hasEmail : null;
+}
 function storageOrNull() { try { return localStorage; } catch { return null; } }
 const menuData = () => ({ level: levelNumber, coins: save.coins, user: userName(), rank: rankOf(meritOf(save)), bonus: DEMO ? null : bonusFor(save) });
 function menuPopups() {
@@ -252,6 +261,7 @@ function menuPopups() {
   const coinsBefore = save.coins;
   checkAchievements(save, null);
   if (save.coins !== coinsBefore) { persist(); ui.show('menu', menuData()); }
+  if (auth && emailAsk && !emailAskedNow) { emailAskedNow = true; popupOpen = true; popupKind = 'email'; ui.askEmail(); return; }
   const got = claimStreak(save, today());
   if (got) {
     persist();
@@ -320,13 +330,35 @@ ui.onAction((action) => {
     case 'account': setState('account'); break;
     case 'acc-login': accountAction('login'); break;
     case 'acc-signup': accountAction('signup'); break;
+    case 'acc-email': {
+      const typed = ui.accountEmail();
+      ui.account({ name: userName(), good: true, message: 'Salvando...' });
+      setEmail(auth?.token, typed).then((r) => {
+        if (r.ok) emailAsk = false;
+        ui.account({ name: userName(), good: r.ok, message: r.ok ? 'E-mail salvo.' : r.error ?? 'Não foi possível salvar.' });
+      });
+      break;
+    }
     case 'acc-logout':
       if (auth) logOut(auth.token);
-      auth = null; saveAuth(null);
+      auth = null; saveAuth(null); emailAsk = null;
       ui.account({ name: null, good: true, message: 'Você saiu. O progresso continua neste aparelho.' });
+      break;
+    case 'email-later':
+      popupKind = null; popupOpen = false; ui.closePopup(); menuPopups();
       break;
     case 'popup-close':
       if (!popupOpen) break;
+      if (popupKind === 'email') {
+        const typed = ui.emailTyped();
+        if (!typed) break;
+        ui.askEmail('Salvando...');
+        setEmail(auth?.token, typed).then((r) => {
+          if (!r.ok) { ui.askEmail(r.error ?? 'Não foi possível salvar. Tente de novo.'); return; }
+          emailAsk = false; popupKind = null; popupOpen = false; ui.closePopup(); menuPopups();
+        });
+        break;
+      }
       popupOpen = false;
       ui.closePopup();
       markNewsSeen(storageOrNull());
@@ -549,7 +581,7 @@ function frame(now) {
 
 newGame();
 // Signed in: bring in the cloud save if it is ahead, and keep this device's place on the boards current.
-ready = syncFromCloud().catch(() => {});
+ready = syncFromCloud().catch(() => {}).then(() => checkEmail().catch(() => {}));
 ready.then(shareScore);
 setState('menu');
 // New versions: checked now, whenever the game comes back to the screen, and every 5 minutes while it is open.

@@ -369,3 +369,7 @@ button.toggle.small-toggle.off { opacity: 0.55; text-decoration: line-through; }
 .close-call { margin: 0; color: #ffd23f; font-weight: 900; font-size: 18px; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.4); }
 #lost-retry.pulse { animation: retry-pulse 0.9s ease-in-out infinite; }
 @keyframes retry-pulse { 50% { transform: scale(1.06); box-shadow: 0 0 18px rgba(255, 210, 63, 0.7); } }
+
+/* E-mail asked on the menu from accounts made before sign-up asked for one. */
+.popup-input { width: 100%; min-height: 42px; padding: 0 12px; border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.25);
+  background: rgba(0, 0, 0, 0.35); color: #fff; font: inherit; font-size: 16px; margin: 6px 0; box-sizing: border-box; }

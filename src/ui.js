@@ -185,6 +185,23 @@ export function createUi(doc) {
       $('popup-box').hidden = false;
     },
     closePopup() { $('popup-box').hidden = true; },
+    // Asks an account made before sign-up wanted an e-mail for one (kept only with the account, never shown).
+    askEmail(message = '') {
+      const p = doc.createElement('p');
+      p.textContent = 'Sua conta ainda não tem e-mail. Cadastre um para continuar com o login em dia.';
+      const input = doc.createElement('input');
+      input.id = 'popup-email'; input.type = 'email'; input.placeholder = 'Seu e-mail'; input.autocomplete = 'email'; input.maxLength = 120;
+      input.className = 'popup-input';
+      const old = doc.getElementById('popup-email');
+      if (old) input.value = old.value;
+      const msg = doc.createElement('p');
+      msg.className = 'acc-msg'; msg.textContent = message;
+      const later = doc.createElement('button');
+      later.className = 'ghost'; later.dataset.action = 'email-later'; later.textContent = 'DEPOIS';
+      this.popup({ tag: 'LOGIN', title: 'CADASTRE SEU E-MAIL', body: [p, input, msg, later], button: 'SALVAR' });
+    },
+    emailTyped() { return doc.getElementById('popup-email')?.value.trim() ?? ''; },
+    accountEmail() { return $('acc-email-new').value.trim(); },
     // The prize for days in a row: the 7 days, today's highlighted (`got` is what today paid).
     streak(got, level) {
       const el = (tag, cls, text) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };

@@ -9,6 +9,7 @@ export function fakeRedis() {
       case 'ZREVRANGE': return sorted(a[0]).slice(Number(a[1]), Number(a[2]) + 1).flatMap(([m, s]) => [m, String(s)]);
       case 'ZREVRANK': { const i = sorted(a[0]).findIndex(([m]) => m === a[1]); return i < 0 ? null : i; }
       case 'ZSCORE': { const v = zset(a[0]).get(a[1]); return v === undefined ? null : String(v); }
+      case 'HDEL': { const m = h.get(a[0]); let n = 0; for (const f of a.slice(1)) if (m?.delete(f)) n++; return n; }
       case 'HSET': { const k = a[0]; if (!h.has(k)) h.set(k, new Map()); for (let i = 1; i < a.length; i += 2) h.get(k).set(a[i], String(a[i + 1])); return 1; }
       case 'HSETNX': { const k = a[0]; if (!h.has(k)) h.set(k, new Map()); if (h.get(k).has(a[1])) return 0; h.get(k).set(a[1], String(a[2])); return 1; }
       case 'RENAMENX': { if (!h.has(a[0])) throw new Error('no such key'); if (h.has(a[1])) return 0; h.set(a[1], h.get(a[0])); h.delete(a[0]); return 1; }

@@ -114,3 +114,19 @@ test('signing up needs a valid e-mail, kept only in the database (never sent bac
   assert.equal(login.ok, true);
   assert.equal(JSON.stringify(login).includes('gmail'), false);
 });
+
+test('a signed-in player can see whether the account has an e-mail and set or change it (never sent back)', async () => {
+  const { emailStatus, setEmail } = await import('../api/_account.js');
+  const r = fakeRedis();
+  const { token } = await signUp({ username: 'Velho', password: 'segredo1', email: 'a@b.com' }, r);
+  await r([['HDEL', 'account:velho', 'email']]); // an account from before e-mails were asked
+  assert.deepEqual(await emailStatus(token, r), { status: 200, ok: true, hasEmail: false });
+  assert.equal((await setEmail({ token, email: 'nada' }, r)).ok, false);
+  assert.equal((await setEmail({ token: 'x'.repeat(30), email: 'v@x.com' }, r)).status, 401);
+  const ok = await setEmail({ token, email: ' Velho@X.com ' }, r);
+  assert.equal(ok.ok, true);
+  assert.equal(JSON.stringify(ok).includes('x.com'), false);
+  assert.deepEqual(await emailStatus(token, r), { status: 200, ok: true, hasEmail: true });
+  const [email] = await r([['HGET', 'account:velho', 'email']]);
+  assert.equal(email, 'velho@x.com');
+});

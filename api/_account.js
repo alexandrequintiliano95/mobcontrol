@@ -105,3 +105,20 @@ export async function getSave(token, redis) {
   try { save = raw ? JSON.parse(raw) : null; } catch { save = null; }
   return { status: 200, ok: true, user, save };
 }
+
+// Whether the signed-in account has an e-mail (accounts from before e-mails were asked do not), and setting or changing
+// it. The e-mail itself is never sent back.
+export async function emailStatus(token, redis) {
+  const user = await sessionUser(token, redis);
+  if (!user) return { status: 401, ok: false, error: 'Entre de novo na sua conta.' };
+  const [email] = await redis([['HGET', keyOf(user.name), 'email']]);
+  return { status: 200, ok: true, hasEmail: !!email };
+}
+export async function setEmail({ token, email } = {}, redis) {
+  const user = await sessionUser(token, redis);
+  if (!user) return { status: 401, ok: false, error: 'Entre de novo na sua conta.' };
+  const mail = cleanEmail(email);
+  if (!mail) return { status: 400, ok: false, error: 'Informe um e-mail válido.' };
+  await redis([['HSET', keyOf(user.name), 'email', mail]]);
+  return { status: 200, ok: true };
+}
