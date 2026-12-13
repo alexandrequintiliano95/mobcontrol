@@ -31,7 +31,7 @@ export async function passwordFields(password) {
   return { salt, hash: (await hashOf(password, salt, 32)).toString('hex') };
 }
 
-export async function signUp({ username, password } = {}, redis) {
+export async function signUp({ username, password } = {}, redis, now = Date.now()) {
   const name = cleanUsername(username);
   if (!name) return { status: 400, ok: false, error: 'Usuário precisa de 3 a 20 letras ou números (pode usar espaço e _ . -).' };
   if (!goodPassword(password)) return { status: 400, ok: false, error: `A senha precisa de pelo menos ${LOGIN.minPassword} caracteres.` };
@@ -39,7 +39,8 @@ export async function signUp({ username, password } = {}, redis) {
   const [claimed] = await redis([['HSETNX', keyOf(name), 'id', id]]);
   if (!claimed) return { status: 409, ok: false, error: 'Esse usuário já existe. Escolha outro.' };
   const { salt, hash } = await passwordFields(password);
-  await redis([['HSET', keyOf(name), 'name', name, 'salt', salt, 'hash', hash]]);
+  // createdAt: when the account was made (UTC, ISO 8601). Accounts from before 2026-12-13 do not have it.
+  await redis([['HSET', keyOf(name), 'name', name, 'salt', salt, 'hash', hash, 'createdAt', new Date(now).toISOString()]]);
   const user = { id, name };
   return { status: 200, ok: true, user, token: await newSession(user, redis) };
 }

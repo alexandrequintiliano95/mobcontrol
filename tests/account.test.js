@@ -89,3 +89,11 @@ test('the rename tool moves an account to a new name, keeping its id and passwor
   assert.equal(back.user.name, 'TUBALHÃO A SACINO');
   assert.equal((await logIn({ username: 'Tubalhao', password: 'segredo1' }, redis)).ok, false, 'the old name is free again');
 });
+
+test('a new account records when it was created', async () => {
+  const r = fakeRedis();
+  const when = Date.UTC(2026, 11, 13, 15, 30);
+  await signUp({ username: 'Reinaldo', password: 'segredo1' }, r, when);
+  const [created] = await r([['HGET', 'account:reinaldo', 'createdAt']]);
+  assert.equal(created, new Date(when).toISOString());
+});
