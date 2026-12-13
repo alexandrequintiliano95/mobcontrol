@@ -24,7 +24,7 @@ async function call(body) {
   }
 }
 
-export const signUp = (username, password) => call({ action: 'signup', username, password });
+export const signUp = (username, password, email) => call({ action: 'signup', username, password, email });
 export const logIn = (username, password) => call({ action: 'login', username, password });
 export const logOut = (token) => call({ action: 'logout', token });
 export const pushSave = (token, save) => call({ action: 'save', token, save });

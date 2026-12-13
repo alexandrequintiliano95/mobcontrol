@@ -174,7 +174,7 @@ export function createUi(doc) {
       $('acc-msg').textContent = message;
       $('acc-msg').className = good ? 'acc-msg good' : 'acc-msg';
       for (const b of doc.querySelectorAll('#screen-account button')) b.disabled = busy;
-      if (name) $('acc-pass').value = '';
+      if (name) { $('acc-pass').value = ''; $('acc-email').value = ''; }
     },
     // A notice over the menu: a tag, a title, some content and one button.
     popup({ tag, title, body, button = 'OK' }) {
@@ -242,7 +242,7 @@ export function createUi(doc) {
       }));
       return box;
     },
-    accountForm() { return { username: $('acc-user').value, password: $('acc-pass').value }; },
+    accountForm() { return { username: $('acc-user').value, password: $('acc-pass').value, email: $('acc-email').value }; },
     // How to play: built once from the game tables, starts at the top.
     help() {
       const list = $('help-list');

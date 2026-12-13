@@ -181,9 +181,9 @@ async function syncFromCloud() {
 }
 
 async function accountAction(kind) {
-  const { username, password } = ui.accountForm();
+  const { username, password, email } = ui.accountForm();
   ui.account({ name: null, busy: true, message: 'Aguarde...' , good: true });
-  const r = kind === 'signup' ? await signUp(username, password) : await logIn(username, password);
+  const r = kind === 'signup' ? await signUp(username, password, email) : await logIn(username, password);
   if (!r.ok) { ui.account({ name: null, message: r.error ?? 'Não foi possível continuar.' }); return; }
   auth = { token: r.token, user: r.user };
   saveAuth(auth);

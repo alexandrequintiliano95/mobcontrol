@@ -33,7 +33,7 @@ test('only a signed-in player can send a score', async () => {
 });
 test('a submitted score shows up on every board, and only ever goes up', async () => {
   const redis = fakeRedis();
-  const ana = await signUp({ username: 'Ana', password: 'segredo1' }, redis), bia = await signUp({ username: 'Bia', password: 'segredo2' }, redis);
+  const ana = await signUp({ username: 'Ana', password: 'segredo1', email: 'teste@exemplo.com' }, redis), bia = await signUp({ username: 'Bia', password: 'segredo2', email: 'teste@exemplo.com' }, redis);
   const me = ana.user.id;
   assert.equal((await submitScore(score({ token: ana.token }), redis, NOW)).ok, true);
   await submitScore(score({ token: bia.token, level: 80, stars: 200, coins: 20000 }), redis, NOW);
@@ -49,7 +49,7 @@ test('a submitted score shows up on every board, and only ever goes up', async (
 });
 test('a player can only send a score every few seconds', async () => {
   const redis = fakeRedis();
-  const { token } = await signUp({ username: 'Ana', password: 'segredo1' }, redis);
+  const { token } = await signUp({ username: 'Ana', password: 'segredo1', email: 'teste@exemplo.com' }, redis);
   assert.equal((await submitScore(score({ token }), redis, NOW)).ok, true);
   assert.equal((await submitScore(score({ token }), redis, NOW)).status, 429);
 });
@@ -71,7 +71,7 @@ test('the database keys are found whatever prefix the Vercel integration used', 
 test('each season has its own boards', async () => {
   const { SEASON } = await import('../src/config.js');
   const redis = fakeRedis();
-  const { token, user } = await signUp({ username: 'Ana', password: 'segredo1' }, redis);
+  const { token, user } = await signUp({ username: 'Ana', password: 'segredo1', email: 'teste@exemplo.com' }, redis);
   await submitScore(score({ token }), redis, NOW);
   const zkeys = (await redis([['ZREVRANGE', `rank:s${SEASON}:level`, '0', '9', 'WITHSCORES']]))[0];
   assert.deepEqual(zkeys, [user.id, '120']);
@@ -79,7 +79,7 @@ test('each season has its own boards', async () => {
 
 test('merit has its own board, and every row carries the player merit and golden name', async () => {
   const redis = fakeRedis();
-  const ana = await signUp({ username: 'Ana', password: 'segredo1' }, redis), bia = await signUp({ username: 'Bia', password: 'segredo2' }, redis);
+  const ana = await signUp({ username: 'Ana', password: 'segredo1', email: 'teste@exemplo.com' }, redis), bia = await signUp({ username: 'Bia', password: 'segredo2', email: 'teste@exemplo.com' }, redis);
   await submitScore(score({ token: ana.token, merit: 16, gold: true }), redis, NOW);
   await submitScore(score({ token: bia.token, level: 80, stars: 200 }), redis, NOW);
   const merit = await readBoard('merit', ana.user.id, redis, NOW);
@@ -98,7 +98,7 @@ test('every row carries the player medal count (achievements); old scores have n
   assert.equal(checkScore(score(), NOW, ANA).medals, 0);
   assert.equal(checkScore(score({ medals: 999 }), NOW, ANA), null);
   const redis = fakeRedis();
-  const ana = await signUp({ username: 'Ana', password: 'segredo1' }, redis);
+  const ana = await signUp({ username: 'Ana', password: 'segredo1', email: 'teste@exemplo.com' }, redis);
   await submitScore(score({ token: ana.token, medals: 7 }), redis, NOW);
   const level = await readBoard('level', ana.user.id, redis, NOW);
   assert.equal(level.rows[0].medals, 7);

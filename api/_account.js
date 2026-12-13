@@ -31,16 +31,25 @@ export async function passwordFields(password) {
   return { salt, hash: (await hashOf(password, salt, 32)).toString('hex') };
 }
 
-export async function signUp({ username, password } = {}, redis, now = Date.now()) {
+// The e-mail asked at sign-up: only stored with the account (the owner wants to know who each player is); never sent
+// back to the game nor shown anywhere. Not verified.
+const cleanEmail = (email) => {
+  const e = String(email ?? '').trim().toLowerCase();
+  return e.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) ? e : null;
+};
+
+export async function signUp({ username, password, email } = {}, redis, now = Date.now()) {
   const name = cleanUsername(username);
   if (!name) return { status: 400, ok: false, error: 'Usuário precisa de 3 a 20 letras ou números (pode usar espaço e _ . -).' };
   if (!goodPassword(password)) return { status: 400, ok: false, error: `A senha precisa de pelo menos ${LOGIN.minPassword} caracteres.` };
+  const mail = cleanEmail(email);
+  if (!mail) return { status: 400, ok: false, error: 'Informe um e-mail válido para criar a conta.' };
   const id = randomUUID();
   const [claimed] = await redis([['HSETNX', keyOf(name), 'id', id]]);
   if (!claimed) return { status: 409, ok: false, error: 'Esse usuário já existe. Escolha outro.' };
   const { salt, hash } = await passwordFields(password);
   // createdAt: when the account was made (UTC, ISO 8601). Accounts from before 2026-12-13 do not have it.
-  await redis([['HSET', keyOf(name), 'name', name, 'salt', salt, 'hash', hash, 'createdAt', new Date(now).toISOString()]]);
+  await redis([['HSET', keyOf(name), 'name', name, 'salt', salt, 'hash', hash, 'createdAt', new Date(now).toISOString(), 'email', mail]]);
   const user = { id, name };
   return { status: 200, ok: true, user, token: await newSession(user, redis) };
 }
