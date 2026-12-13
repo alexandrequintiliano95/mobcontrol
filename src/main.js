@@ -148,6 +148,10 @@ const userName = () => auth?.user.name ?? null;
 // make one (so the progress is not lost and they show up in the ranking).
 const LOGIN_INVITE_EVERY = 5;
 const inviteLogin = (n) => !auth && !testRun() && n % LOGIN_INVITE_EVERY === 0;
+// A login is required to play (the owner asked again on 2026-12-13, so every player is known from the first run; not on
+// the development computer, which has no account server, nor in the demo). `gate`: the login screen is the required one.
+const mustLogIn = () => !auth && !flags.local && !DEMO;
+let gate = false;
 const shareScore = () => { if (auth && !testRun()) sendScore({ ...rankingScore(save, weekKey()), token: auth.token }); };
 
 // Saves on this device and, signed in, sends the save to the account a moment later (several changes, one upload).
@@ -182,15 +186,17 @@ async function syncFromCloud() {
 
 async function accountAction(kind) {
   const { username, password, email } = ui.accountForm();
-  ui.account({ name: null, busy: true, message: 'Aguarde...' , good: true });
+  ui.account({ name: null, gate, busy: true, message: 'Aguarde...', good: true });
   const r = kind === 'signup' ? await signUp(username, password, email) : await logIn(username, password);
-  if (!r.ok) { ui.account({ name: null, message: r.error ?? 'Não foi possível continuar.' }); return; }
+  if (!r.ok) { ui.account({ name: null, gate, message: r.error ?? 'Não foi possível continuar.' }); return; }
   auth = { token: r.token, user: r.user };
   saveAuth(auth);
   await syncFromCloud();
   await checkEmail().catch(() => {});
   shareScore();
   ui.account({ name: userName(), good: true, message: kind === 'signup' ? 'Conta criada! Seu progresso agora fica salvo na nuvem.' : 'Bem-vindo de volta!' });
+  // Coming from the required login: straight on to the menu.
+  if (gate) { gate = false; setState('menu'); }
 }
 
 async function showRank(tab = rankTab) {
@@ -284,10 +290,11 @@ async function checkUpdate() {
 
 function setState(next) {
   if (next === 'menu' && updateWaiting) { applyUpdate(); return; }
+  if (next === 'menu' && mustLogIn()) next = 'account';
   state = next;
   if (next === 'menu') { ui.show('menu', menuData()); ready.then(menuPopups); }
   else if (next === 'shop') { refreshMissions(save, today()); persist(); ui.show('shop', { save, tab: shopTab }); }
-  else if (next === 'account') { ui.show('account'); ui.account({ name: userName() }); }
+  else if (next === 'account') { gate = mustLogIn(); ui.show('account'); ui.account({ name: userName(), gate }); }
   else if (next === 'help') ui.show('help');
   else if (next === 'sound') { ui.show('sound'); ui.setToggles(save); }
   else if (next === 'rank') showRank();
@@ -342,7 +349,8 @@ ui.onAction((action) => {
     case 'acc-logout':
       if (auth) logOut(auth.token);
       auth = null; saveAuth(null); emailAsk = null;
-      ui.account({ name: null, good: true, message: 'Você saiu. O progresso continua neste aparelho.' });
+      gate = mustLogIn();
+      ui.account({ name: null, gate, good: true, message: 'Você saiu. O progresso continua neste aparelho.' });
       break;
     case 'email-later':
       popupKind = null; popupOpen = false; ui.closePopup(); menuPopups();
