@@ -230,7 +230,7 @@ export function recordRun(save, r, week) {
 export const rankingScore = (save, week) => ({
   level: Math.max(0, save.level - 1), stars: save.rank.stars, missions: save.rank.missions,
   coins: save.rank.coins, week, weekWins: save.rank.week === week ? save.rank.weekWins : 0,
-  merit: meritOf(save), gold: save.skin === 'gold', medals: (save.achievements ?? []).length,
+  merit: meritOf(save), gold: save.skin === 'gold', medals: (save.achievements ?? []).length, played: save.stats?.runs ?? 0,
   ...(save.daily?.day && { daily: { day: save.daily.day, score: save.daily.best } }),
 });
 
@@ -245,6 +245,13 @@ export function checkAchievements(save, r) {
     st.cards += r.cards ?? 0;
     if (r.won && r.bonus) st.river++;
     if (r.won && !r.bonus && r.stars === 3) st.stars3++;
+    st.runs++;
+    if (r.won) st.wins++;
+    if (r.won && !r.bonus) st.bosses++;
+    st.lost += r.lost ?? 0;
+    st.items += r.items ?? 0;
+    st.best = Math.max(st.best, r.peak ?? 0);
+    st.seconds += Math.round(r.seconds ?? 0);
   }
   const won = Math.max(0, (save.level ?? 1) - 1);
   const met = {

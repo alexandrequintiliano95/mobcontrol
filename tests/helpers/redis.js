@@ -15,6 +15,7 @@ export function fakeRedis() {
       case 'RENAMENX': { if (!h.has(a[0])) throw new Error('no such key'); if (h.has(a[1])) return 0; h.set(a[1], h.get(a[0])); h.delete(a[0]); return 1; }
       case 'HGET': return h.get(a[0])?.get(a[1]) ?? null;
       case 'HMGET': return a.slice(1).map((f) => h.get(a[0])?.get(f) ?? null);
+      case 'HGETALL': return [...(h.get(a[0]) ?? new Map()).entries()].flat();
       case 'SET': { const [k, v, ...opts] = a; if (opts.includes('NX') && kv.has(k)) return null; kv.set(k, String(v)); return 'OK'; }
       case 'GET': return kv.get(a[0]) ?? null;
       case 'DEL': { let n = 0; for (const k of a) if (kv.delete(k)) n++; return n; }

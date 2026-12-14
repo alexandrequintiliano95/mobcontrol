@@ -270,7 +270,9 @@ export const ACHIEVEMENTS = deepFreeze({
   wardrobe: { label: 'Colecionador', text: 'Tenha todos os uniformes', reward: 3000 },
   marshal: { label: 'Marechal', text: 'Chegue à patente de Marechal', reward: 10000 },
 });
-export const ACHIEVEMENT_STATS = deepFreeze(['kills', 'dogs', 'cards', 'river', 'stars3']);
+// Totals kept in save.stats: the achievements read some, the ESTATÍSTICAS tab of the barracks shows them all
+// (`best` is the biggest squad ever, `seconds` the time played; the ones after stars3 came later and start at zero).
+export const ACHIEVEMENT_STATS = deepFreeze(['kills', 'dogs', 'cards', 'river', 'stars3', 'runs', 'wins', 'bosses', 'lost', 'items', 'best', 'seconds']);
 
 // Daily challenge (the owner asked): one operation a day (Brasília time), the same for everyone (operation between minOp
 // and maxOp and the weapons drawn from the date), open once `from` operations are won. Any number of tries. A win pays

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkAchievements } from '../src/progress.js';
-import { ACHIEVEMENTS, SKINS } from '../src/config.js';
+import { ACHIEVEMENTS, SKINS, SEASON } from '../src/config.js';
 import { normalizeSave, saveData } from '../src/storage.js';
 
 const fresh = () => normalizeSave({ ...saveData(normalizeSave(null)) });
@@ -74,4 +74,21 @@ test('medals unlocked before the prizes existed are paid once, later', async () 
   checkAchievements(s, null);
   assert.equal(s.coins, ACHIEVEMENTS.firstWin.reward + ACHIEVEMENTS.op50.reward);
   assert.deepEqual(saveData(s).medalsPaid, ['firstWin', 'op50']);
+});
+
+test('every run adds to the stats tab: runs, wins, bosses, soldiers lost, items, best squad and play time', async () => {
+  const { checkAchievements } = await import('../src/progress.js');
+  const s = normalizeSave({ season: SEASON });
+  checkAchievements(s, { won: true, kills: 50, stars: 3, lost: 12, items: 2, peak: 80, seconds: 61.6 });
+  checkAchievements(s, { won: false, kills: 20, stars: 0, lost: 40, items: 1, peak: 120, seconds: 30 });
+  checkAchievements(s, { won: true, bonus: true, kills: 5, stars: 2, lost: 1, items: 0, peak: 30, seconds: 20 });
+  assert.equal(s.stats.runs, 3);
+  assert.equal(s.stats.wins, 2);
+  assert.equal(s.stats.bosses, 1, 'the river has no boss');
+  assert.equal(s.stats.lost, 53);
+  assert.equal(s.stats.items, 3);
+  assert.equal(s.stats.best, 120, 'the biggest squad, not a sum');
+  assert.equal(s.stats.seconds, 112, 'each run rounded to whole seconds');
+  checkAchievements(s, null);
+  assert.equal(s.stats.runs, 3, 'a purchase adds no run');
 });

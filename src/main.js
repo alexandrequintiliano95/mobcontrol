@@ -524,7 +524,8 @@ function afterSteps(events) {
   if ((game.phase === 'won' || game.phase === 'lost') && !endTimer) {
     const n = game.level.number;
     const tallyRun = (won, extra) => (testRun() ? [] : checkAchievements(save, {
-      won, kills: game.kills, dogKills: tally.dogKills, cards: tally.cards, bossLosses: tally.bossLosses, atBoss: tally.atBoss, ...extra,
+      won, kills: game.kills, dogKills: tally.dogKills, cards: tally.cards, bossLosses: tally.bossLosses, atBoss: tally.atBoss,
+      lost: game.casualties ?? 0, items: game.itemsUsed ?? 0, peak, seconds: game.time, ...extra,
     }));
     chest = null;
     // "Faltou pouco": the run was lost against the boss with a tenth of its life or less left.

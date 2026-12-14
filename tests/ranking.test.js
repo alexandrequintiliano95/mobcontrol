@@ -181,3 +181,21 @@ test('daily ties: whoever reached the number first that day stays ahead (shown a
   assert.deepEqual(board.rows.map((r) => [r.name, r.score]), [['Bia', 184], ['Ana', 184]]);
   assert.equal(board.mine.score, 184);
 });
+
+test('player log: each day keeps, per account, the first and last time it played, operations passed and runs', async () => {
+  const { playerLog } = await import('../api/_rank.js');
+  const { dailyDay } = await import('../src/progress.js');
+  const redis = fakeRedis();
+  const { token, user } = await signUp({ username: 'Ana', password: 'segredo1', email: 'a@x.com' }, redis);
+  const send = async (level, played, ms) => { await redis([['DEL', `rank:wait:${user.id}`]]); return submitScore(score({ token, level, stars: 0, played }), redis, new Date(NOW.getTime() + ms)); };
+  await send(40, 100, 0);
+  await send(41, 101, 60_000);
+  await send(43, 104, 180_000);
+  const day = dailyDay(NOW);
+  const [row] = await playerLog(day, redis);
+  assert.equal(row.name, 'Ana');
+  assert.equal(row.from, 40);
+  assert.equal(row.to, 43);
+  assert.equal(row.runs, 5, 'the run that sent the first score counts too');
+  assert.equal(row.last - row.first, 180_000);
+});

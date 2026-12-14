@@ -172,7 +172,6 @@ button.big { max-width: calc(100% - 16px); font-size: clamp(17px, 5.5vw, 22px); 
 /* Five tabs in two rows: three on top, two below (one row would squeeze the names on a narrow phone). */
 .shop-tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; width: min(100%, 360px); }
 .shop-tabs button { grid-column: span 2; min-width: 0; padding: 0 2px; }
-.shop-tabs button:nth-child(n + 4) { grid-column: span 3; }
 .shop-tabs button { flex: 1; min-height: 36px; border-radius: 10px; background: rgba(255, 255, 255, 0.1); border: 2px solid rgba(255, 255, 255, 0.15);
   font-size: 11px; font-weight: 900; letter-spacing: 0.3px; }
 .shop-tabs button.on { background: #ffd23f; color: #1b1d2a; border-color: #1b1d2a; }
@@ -392,3 +391,7 @@ button.big.daily-btn:active { box-shadow: 0 2px 0 #4b2290; }
 
 /* Daily challenge win: what went to the day's pot. */
 .won-pot { margin: 0; color: #c9a2ff; font-weight: 900; font-size: 16px; }
+/* Statistics tab of the barracks: one total per line. */
+.stat-row { display: flex; justify-content: space-between; gap: 12px; padding: 9px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); font-size: 14px; }
+.stat-label { color: #c9ccd8; }
+.stat-value { font-weight: 800; color: #ffd23f; }

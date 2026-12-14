@@ -370,6 +370,36 @@ export function createUi(doc) {
         const petRow = row(PET.label, pet.owned ? (pet.on ? 'Vai junto nas operações e morde os zumbis à frente' : 'Fica no quartel') : 'Um cachorro do exército que corre junto e morde os zumbis à frente',
           null, pet.owned ? button('pet-toggle', pet.on ? 'LEVANDO' : 'LEVAR', false) : button('pet-buy', String(PET.cost), coins < PET.cost), pet.on ? 'worn' : '');
         rows = [el('h3', 'shop-head', 'MASCOTE'), petRow, el('h3', 'shop-head', 'UNIFORMES'), ...rows];
+      } else if (tab === 'stats') {
+        // Statistics: the player's totals (some started counting on 14/12/2026, see ACHIEVEMENT_STATS).
+        const st = save.stats ?? {}, rk = save.rank ?? {};
+        const num = (v) => (v ?? 0).toLocaleString('pt-BR');
+        const secs = st.seconds ?? 0, h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60);
+        const lines = [
+          ['Operação atual', num(save.level)],
+          ['Partidas jogadas', num(st.runs)],
+          ['Vitórias', num(st.wins)],
+          ['Derrotas', num(Math.max(0, (st.runs ?? 0) - (st.wins ?? 0)))],
+          ['Chefões derrotados', num(st.bosses)],
+          ['Zumbis mortos', num(st.kills)],
+          ['Cachorros mortos', num(st.dogs)],
+          ['Soldados perdidos', num(st.lost)],
+          ['Maior batalhão', num(st.best)],
+          ['Cartas pegas', num(st.cards)],
+          ['Itens usados', num(st.items)],
+          ['Rios vencidos', num(st.river)],
+          ['Vitórias com 3 estrelas', num(st.stars3)],
+          ['Estrelas ganhas', num(rk.stars)],
+          ['Missões completadas', num(rk.missions)],
+          ['Moedas ganhas', num(rk.coins)],
+          ['Medalhas', num((save.achievements ?? []).length)],
+          ['Tempo de jogo', h ? `${h} h ${m} min` : `${m} min`],
+        ];
+        rows = [
+          el('h3', 'shop-head', 'ESTATÍSTICAS'),
+          el('p', 'shop-note', 'Partidas, vitórias, chefões, soldados perdidos, maior batalhão, itens e tempo de jogo começaram a contar em 14/12/2026.'),
+          ...lines.map(([label, value]) => { const r = el('div', 'stat-row'); r.append(el('span', 'stat-label', label), el('span', 'stat-value', value)); return r; }),
+        ];
       } else if (tab === 'medals') {
         // Achievements: medals kept for good, with the progress of the ones counted over many runs.
         const head = (text) => el('h3', 'shop-head', text);

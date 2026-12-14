@@ -77,6 +77,17 @@ export async function submitScore(body, redis, now = new Date()) {
     const early = 0.999 * (1 - (((now.getTime() - 3 * 3600_000) % 86400000) + 86400000) % 86400000 / 86400000);
     cmds.push(['ZADD', dailyKey(d.day), 'GT', String(d.score + early), s.id], ['EXPIRE', dailyKey(d.day), String(60 * 60 * 24 * 4)]);
   }
+  // Player log for the owner (tools/player-log.mjs): per Brasília day and account, when it first and last sent a
+  // score, the operation then and now, and the run count then and now (`played`, the total of runs in the save).
+  const played = Number.isInteger(body?.played) && body.played >= 0 ? body.played : null;
+  const logKey = `log:s${SEASON}:${today}`;
+  const [oldLog] = await redis([['HGET', logKey, s.id]]);
+  let log = null;
+  try { log = oldLog ? JSON.parse(oldLog) : null; } catch { log = null; }
+  const t = now.getTime();
+  log = log ? { ...log, last: t, to: s.level, runs1: played ?? log.runs1 }
+    : { first: t, last: t, from: s.level, to: s.level, runs0: played === null ? null : Math.max(0, played - 1), runs1: played };
+  cmds.push(['HSET', logKey, s.id, JSON.stringify(log)], ['EXPIRE', logKey, String(60 * 60 * 24 * 90)]);
   await redis(cmds);
   // A daily win adds its pot share to the day's pot, computed here from the day's operation (at most one every potEvery s).
   const w = body?.dailyWin;
@@ -85,6 +96,18 @@ export async function submitScore(body, redis, now = new Date()) {
     if (free !== null) await redis([['INCRBY', potKey(today), String(dailyPot(dailyFor(today).op, w.stars))], ['EXPIRE', potKey(today), String(60 * 60 * 24 * 8)]]);
   }
   return { status: 200, ok: true };
+}
+
+// The player log of a day (YYYY-MM-DD, Brasília): [{ id, name, first, last, from, to, runs }], latest first.
+export async function playerLog(day, redis) {
+  const [flat] = await redis([['HGETALL', `log:s${SEASON}:${day}`]]);
+  const ids = [], rows = [];
+  for (let i = 0; i + 1 < (flat ?? []).length; i += 2) {
+    try { const l = JSON.parse(flat[i + 1]); ids.push(flat[i]); rows.push({ id: flat[i], ...l }); } catch { /* skip */ }
+  }
+  const names = ids.length ? (await redis([['HMGET', 'rank:names', ...ids]]))[0] : [];
+  return rows.map((r, i) => ({ id: r.id, name: names[i] ?? r.id, first: r.first, last: r.last, from: r.from, to: r.to,
+    runs: r.runs0 === null || r.runs1 === null ? null : r.runs1 - r.runs0 })).sort((a, b) => b.last - a.last);
 }
 
 // Top 50 of a board, plus the asking player's own place (rank counts from 1).
