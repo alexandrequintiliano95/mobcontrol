@@ -114,6 +114,9 @@ export function createUi(doc) {
           $('won-title').textContent = 'FASE BÔNUS CONCLUÍDA!';
           $('won-detail').textContent = `${data.soldiers} soldados chegaram ao fim do rio`;
         }
+        // Daily challenge: play it again (as many times as you like) instead of going on to the normal operation.
+        $('won-next').textContent = data.daily ? 'JOGAR DE NOVO' : 'PRÓXIMA OPERAÇÃO';
+        $('won-next').dataset.action = data.daily ? 'restart' : 'next';
         $('won-pot').hidden = !data.daily;
         if (data.daily) $('won-pot').textContent = `+${data.daily.pot.toLocaleString('pt-BR')} NO POTE DO DIA`;
         if (data.daily) {
@@ -123,7 +126,7 @@ export function createUi(doc) {
       }
       if (screen === 'lost') {
         $('lost-detail').textContent = data.daily ? `Desafio do dia: Operação ${data.level}` : `Operação ${data.level}`;
-        $('lost-retry').textContent = data.bonus ? 'PRÓXIMA OPERAÇÃO' : 'TENTAR DE NOVO';
+        $('lost-retry').textContent = data.bonus ? 'PRÓXIMA OPERAÇÃO' : data.daily ? 'JOGAR DE NOVO' : 'TENTAR DE NOVO';
         $('lost-retry').dataset.action = data.bonus ? 'next' : 'restart';
         // "Faltou pouco": lost with the boss nearly dead.
         $('lost-close').hidden = data.closeCall == null;
@@ -423,14 +426,16 @@ export function createUi(doc) {
     },
     // Operation rules: a chip in the HUD and, during the countdown, a card that explains them.
     // `scene`: the scenery's own rule ({ label, rule }) or null; it comes first on the card and the chip.
-    modifiers(ids, scene = null) {
-      const rows = [...(scene ? [{ label: scene.label, tip: scene.rule, scene: true }] : []), ...ids.map((m) => MODIFIERS[m])];
-      $('hud-mods').hidden = !rows.length;
-      $('hud-mods').textContent = rows.map((m) => m.label).join(' · ');
+    // `daily`: the daily challenge, told first on the card (tries as many as you like).
+    modifiers(ids, scene = null, daily = false) {
+      const rows = [...(daily ? [{ label: 'Desafio do dia', tip: 'Jogue quantas vezes quiser: no ranking vale a sua melhor pontuação do dia.', daily: true }] : []),
+        ...(scene ? [{ label: scene.label, tip: scene.rule, scene: true }] : []), ...ids.map((m) => MODIFIERS[m])];
+      $('hud-mods').hidden = !rows.some((m) => !m.daily);
+      $('hud-mods').textContent = rows.filter((m) => !m.daily).map((m) => m.label).join(' · ');
       const list = $('hud-modcard-list');
       list.replaceChildren(...rows.map((m) => {
         const item = doc.createElement('div');
-        item.className = m.scene ? 'modcard-item scene' : 'modcard-item';
+        item.className = m.daily ? 'modcard-item daily' : m.scene ? 'modcard-item scene' : 'modcard-item';
         const name = doc.createElement('div');
         name.className = 'modcard-name';
         name.textContent = m.scene ? `CENÁRIO: ${m.label.toUpperCase()}` : m.label.toUpperCase();

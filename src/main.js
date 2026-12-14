@@ -266,7 +266,7 @@ function newGame() {
   peak = 1;
   endTimer = 0;
   view.load(game);
-  ui.modifiers(game.level.modifiers ?? [], THEMES[game.level.theme] ?? null);
+  ui.modifiers(game.level.modifiers ?? [], THEMES[game.level.theme] ?? null, !!dailyRun);
   ui.showModCard(false);
   ui.buffs([]);
   if (DEBUG) window.__game = game;
@@ -342,7 +342,7 @@ function play(bonus = null, daily = null) {
   newGame();
   countdown = DEMO ? 0 : 3.6;
   shownCount = null;
-  briefing = !DEMO && (game.level.modifiers?.length > 0 || !!THEMES[game.level.theme]);
+  briefing = !DEMO && (!!dailyRun || game.level.modifiers?.length > 0 || !!THEMES[game.level.theme]);
   ui.showModCard(briefing);
   setState('playing');
 }
