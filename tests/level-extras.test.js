@@ -128,3 +128,13 @@ test('a red gate takes at most RED_GATE_MAX soldiers', async () => {
   for (const n of [60, 120, 200, 300]) for (const g of generateLevel(n).gates) deepest = Math.min(deepest, g.value);
   assert.equal(deepest, -RED_GATE_MAX);
 });
+
+test('the blue gate right before the boss gives at most FINAL_GATE_MAX', async () => {
+  const { FINAL_GATE_MAX } = await import('../src/config.js');
+  assert.equal(FINAL_GATE_MAX, 30);
+  for (const n of [5, 60, 150, 300]) {
+    const l = generateLevel(n);
+    const last = l.gates.reduce((a, g) => (g.z > a.z ? g : a));
+    assert.ok(last.value > 0 && last.value <= FINAL_GATE_MAX, `op ${n}: ${last.value}`);
+  }
+});

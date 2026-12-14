@@ -1,6 +1,6 @@
 // Procedural level ("Operação N") generator. Deterministic per level number.
 import { createRng } from './rng.js';
-import { BLUE_GATE_MAX, RED_GATE_MAX, ROAD_HALF, WEAPONS, WEAPON_ORDER, ZOMBIES, MAX_SOLDIERS, BOSS_KINDS, TANK, SQUAD_SPEED, BOSS_GAP, BOSS, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL,
+import { BLUE_GATE_MAX, RED_GATE_MAX, FINAL_GATE_MAX, ROAD_HALF, WEAPONS, WEAPON_ORDER, ZOMBIES, MAX_SOLDIERS, BOSS_KINDS, TANK, SQUAD_SPEED, BOSS_GAP, BOSS, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL,
   MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, CARDS, CARD_FROM_LEVEL, DOG, BONUS, SPITTER_FROM, BAT_FROM, NEW_BOSSES_FROM, ALL_BOSS_KINDS,
   THEME_BLOCK, THEME_CYCLE, THEMES } from './config.js';
 
@@ -115,11 +115,11 @@ export function generateLevel(n, attempt = 0, { plain = false } = {}) {
   const maxBarrelHp = Math.min(700, 310 + 15 * n);
   const addBarrel = (x, z, hp, reward) => level.barrels.push({ id: nextId++, x, z, hp: Math.min(hp, maxBarrelHp), reward });
 
-  const addGate = (z, blue = rng.chance(D.blueGateChance) && !mod('noBlue')) => {
+  const addGate = (z, blue = rng.chance(D.blueGateChance) && !mod('noBlue'), most = BLUE_GATE_MAX) => {
     const side = rng.pick([-1, 1]);
     let value;
     if (blue) {
-      value = Math.min(BLUE_GATE_MAX, rng.int(3, 6) + Math.floor(n / 2));
+      value = Math.min(most, rng.int(3, 6) + Math.floor(n / 2));
       expN += value * 0.5;
     } else {
       value = -Math.min(RED_GATE_MAX, rng.int(4, 8) + 2 * n + Math.floor(expN / 4));
@@ -312,7 +312,7 @@ export function generateLevel(n, attempt = 0, { plain = false } = {}) {
   }
 
   // Every operation ends with a blue (bonus) gate right before the boss.
-  addGate(Math.min(spaced('gate', length - 16), length - 2), true);
+  addGate(Math.min(spaced('gate', length - 16), length - 2), true, FINAL_GATE_MAX);
 
   const kinds = n >= NEW_BOSSES_FROM ? ALL_BOSS_KINDS : BOSS_KINDS;
   level.boss.kind = kinds[Math.floor((n - 1) / 5) % kinds.length];
