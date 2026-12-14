@@ -1,6 +1,6 @@
 // Procedural level ("Operação N") generator. Deterministic per level number.
 import { createRng } from './rng.js';
-import { BLUE_GATE_MAX, RED_GATE_MAX, FINAL_GATE_MAX, ROAD_HALF, WEAPONS, WEAPON_ORDER, ZOMBIES, MAX_SOLDIERS, BOSS_KINDS, TANK, SQUAD_SPEED, BOSS_GAP, BOSS, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL,
+import { BLUE_GATE_MAX, RED_GATE_MAX, FINAL_GATE_MAX, WEAPON_BARREL, ROAD_HALF, WEAPONS, WEAPON_ORDER, ZOMBIES, MAX_SOLDIERS, BOSS_KINDS, TANK, SQUAD_SPEED, BOSS_GAP, BOSS, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL,
   MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, CARDS, CARD_FROM_LEVEL, DOG, BONUS, SPITTER_FROM, BAT_FROM, NEW_BOSSES_FROM, ALL_BOSS_KINDS,
   THEME_BLOCK, THEME_CYCLE, THEMES } from './config.js';
 
@@ -71,6 +71,9 @@ export function generateLevel(n, attempt = 0, { plain = false } = {}) {
   const drawRng = attempt ? createRng(n * 7919 + 101 + attempt * 104729) : weaponRng;
   // Own stream for the Sniper/Shotgun choice of a try, so it never shifts the weapon draw.
   const twinRng = createRng(n * 6151 + 7 + attempt * 92821);
+  // In WEAPON_BARREL.repeatChance of the tries the second weapon barrel repeats the first, so it is extra ammo for whoever
+  // took the first (the owner missed it: with two different weapons on every road it never showed up any more).
+  const repeatRng = createRng(n * 4253 + 11 + attempt * 7907);
   const drawnTiers = [];
   const length = D.baseLength + D.lengthPerLevel * Math.min(n - 1, D.maxLengthSteps);
   // From operation 9 the squad starts bigger, so the opening is not a death trap.
@@ -191,6 +194,7 @@ export function generateLevel(n, attempt = 0, { plain = false } = {}) {
         const options = [];
         for (let t = low; t <= maxTier; t++) if (!drawnTiers.includes(t)) options.push(t);
         drawTier = options.length ? drawRng.pick(options) : drawRng.int(low, maxTier);
+        if (drawnTiers.length === 1 && repeatRng.chance(WEAPON_BARREL.repeatChance)) drawTier = drawnTiers[0];
       } else drawTier = tier;
       drawnTiers.push(drawTier);
       // From operation 30 the last pickup is the tank instead of a weapon.

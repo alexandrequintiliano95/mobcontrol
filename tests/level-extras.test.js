@@ -96,7 +96,7 @@ test('from operation 30 the road has two weapon barrels before the tank', () => 
   }
 });
 
-test('every try the two drawn weapons differ, and from operation 30 the choice beside the first is Sniper or Shotgun at random', () => {
+test('every try the two drawn weapons differ (unless the second repeats the first), and from operation 30 the choice beside the first is Sniper or Shotgun at random', () => {
   for (const n of [35, 60, 100, 143]) {
     const twins = new Set();
     for (let a = 1; a <= 120; a++) {
@@ -105,7 +105,8 @@ test('every try the two drawn weapons differ, and from operation 30 the choice b
       const pair = l.barrels.filter((b) => b.choice);
       const main = l.barrels.filter((b) => b.reward.kind === 'weapon' && (!b.choice || pair.indexOf(b) === 0));
       const drawn = [...main.map((b) => b.reward.weapon)];
-      assert.equal(new Set(drawn).size, drawn.length, `op ${n} try ${a}: ${drawn}`);
+      // Different, except when the second repeats the first (extra ammo, WEAPON_BARREL.repeatChance of the tries).
+      assert.ok(new Set(drawn).size === drawn.length || (drawn.length === 2 && drawn[0] === drawn[1]), `op ${n} try ${a}: ${drawn}`);
       twins.add(pair.at(-1)?.reward.weapon);
       assert.equal(weapons.length + pair.length, 3, `op ${n}`);
     }
@@ -149,4 +150,18 @@ test('besides the one before the boss, an operation has at most one blue gate, w
     assert.ok(blues.length <= 1, `op ${n}: ${blues.map((g) => g.value)}`);
     assert.ok(blues.every((g) => g.value <= BLUE_GATE_MAX));
   }
+});
+
+test('in about 1 of every 3 tries the second weapon barrel repeats the first (extra ammo if it was taken)', async () => {
+  const { WEAPON_BARREL } = await import('../src/config.js');
+  assert.ok(WEAPON_BARREL.repeatChance > 0.3 && WEAPON_BARREL.repeatChance < 0.36);
+  let same = 0;
+  const tries = 300;
+  for (let a = 1; a <= tries; a++) {
+    const l = generateLevel(60, a);
+    const pair = l.barrels.filter((b) => b.choice);
+    const w = l.barrels.filter((b) => b.reward.kind === 'weapon' && (!b.choice || pair.indexOf(b) === 0)).sort((x, y) => x.z - y.z).map((b) => b.reward.weapon);
+    if (w.length >= 2 && w[0] === w[1]) same++;
+  }
+  assert.ok(same > tries * 0.22 && same < tries * 0.45, `${same} of ${tries}`);
 });

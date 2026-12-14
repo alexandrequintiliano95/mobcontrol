@@ -109,7 +109,7 @@ export const BOSS_MINIONS = deepFreeze({ speed: 6, turn: 4, ahead: 2.5, dogBite:
 // The tank barrel takes exactly `tankHold` of it at any operation, counting at most `tankSquad` soldiers (it fell almost
 // at once: the owner asked for more). A weapon that reaches less than `refRange` has the barrel in reach for less time,
 // so every hold is scaled by range / refRange (the shotgun, range 9: the tank barrel always hit the squad first).
-export const WEAPON_BARREL = deepFreeze({ sizeAt: 35, holdSeconds: 1.5, lateFrom: 200, lateHold: 1, lateSoldier: 0.8, tankHold: 1.3, tankSquad: 150, refRange: 25 });
+export const WEAPON_BARREL = deepFreeze({ sizeAt: 35, holdSeconds: 1.5, lateFrom: 200, lateHold: 1, lateSoldier: 0.8, tankHold: 1.3, tankSquad: 150, refRange: 25, repeatChance: 1 / 3 });
 export const BOSS_KINDS = deepFreeze(['brute', 'summoner', 'charger']);
 // From NEW_BOSSES_FROM the three new bosses join the rotation (the owner asked for them in the high operations).
 export const NEW_BOSSES_FROM = 150;
