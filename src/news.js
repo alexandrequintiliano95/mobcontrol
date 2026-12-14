@@ -1,14 +1,14 @@
 // "What's new" notice: shown once per device on the menu when `id` changes (players who just started skip it).
 export const NEWS = Object.freeze({
-  id: '2026-12-10b',
-  title: 'CHEFÕES, CENÁRIOS E CONQUISTAS!',
+  id: '2026-12-14',
+  title: 'DESAFIO DO DIA, ARMAS NOVAS E MASCOTE!',
   items: Object.freeze([
-    ['Conquistas', '13 medalhas que ficam para sempre e pagam de 200 a 10.000 moedas, na aba CONQUISTAS do Quartel. O total aparece ao lado do seu nome no ranking.'],
-    ['Baú', 'Toda operação vencida com 3 estrelas abre um baú com moedas ou itens.'],
-    ['Faltou pouco', 'Perdeu com o chefão quase morto? A tela mostra quanto de vida ele tinha.'],
-    ['Cenários', 'A cada 50 operações o cenário muda, cada um com uma regra: neve (51 a 100), floresta (101 a 150) e base militar com minas (151 a 200).'],
-    ['Fases altas', 'Zumbis novos (Cuspidor da 140, Morcego da 150) e três chefões novos da 150: Saltador, Blindado e Divisor.'],
-    ['Velocidade e Elite', 'Item Velocidade (3x mais rápido por 2 segundos) e carta Elite renovada: Dano extra e Fúria juntos.'],
+    ['Desafio do dia', 'Uma operação igual para todo mundo, que muda todo dia (a partir da Operação 30). A primeira vitória paga 3x, e o melhor resultado vai para a aba DESAFIO do ranking.'],
+    ['Armas novas', 'Lança-chamas a partir da Operação 60 e Laser a partir da 100.'],
+    ['Mascote', 'O Cão de guerra, na aba Visual do quartel, corre junto e morde os zumbis à frente.'],
+    ['Fim de semana', 'Todo sábado e domingo vale um evento: moedas em dobro, reforço inicial ou cartas turbinadas.'],
+    ['Cartas e munição', 'Carta igual à ativa soma o tempo, e a munição extra voltou a aparecer.'],
+    ['Ajustes', 'Portões azuis até +80 (um por operação no meio da estrada), itens mais caros da Operação 100 em diante, patentes mais espaçadas (Marechal com 100 treinos) e troca de nome na tela de LOGIN.'],
   ]),
 });
 export const NEWS_KEY = 'esquadrao-z/news-seen';
