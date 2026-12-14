@@ -166,3 +166,18 @@ test('the daily pot: every win adds its pot share (at most one every 30 s per pl
   await send(bia, { daily: { day, score: 299 } }, 26 * 3600_000);
   assert.equal((await readBoard('daily', ana.user.id, redis, tomorrow, day)).rows[0].name, 'Ana');
 });
+
+test('daily ties: whoever reached the number first that day stays ahead (shown as whole soldiers)', async () => {
+  const { dailyDay } = await import('../src/progress.js');
+  const redis = fakeRedis();
+  const ana = await signUp({ username: 'Ana', password: 'segredo1', email: 'a@x.com' }, redis);
+  const bia = await signUp({ username: 'Bia', password: 'segredo2', email: 'b@x.com' }, redis);
+  const day = dailyDay(NOW);
+  const send = async (who, sc, ms) => { await redis([['DEL', `rank:wait:${who.user.id}`]]); return submitScore(score({ token: who.token, daily: { day, score: sc } }), redis, new Date(NOW.getTime() + ms)); };
+  await send(bia, 184, 1000);
+  await send(ana, 184, 60_000);
+  await send(bia, 184, 120_000); // the same number again later does not lose the early time
+  const board = await readBoard('daily', ana.user.id, redis, NOW, day);
+  assert.deepEqual(board.rows.map((r) => [r.name, r.score]), [['Bia', 184], ['Ana', 184]]);
+  assert.equal(board.mine.score, 184);
+});

@@ -73,7 +73,9 @@ export async function submitScore(body, redis, now = new Date()) {
   // Daily challenge: the best soldiers of today's challenge (a day that is over no longer counts: its pot is settled).
   const today = dailyDay(now), d = body?.daily;
   if (d && d.day === today && Number.isInteger(d.score) && d.score >= 0 && d.score <= MAX_SOLDIERS) {
-    cmds.push(['ZADD', dailyKey(d.day), 'GT', String(d.score), s.id], ['EXPIRE', dailyKey(d.day), String(60 * 60 * 24 * 4)]);
+    // Ties: whoever got there first that day stays ahead (a fraction that shrinks through the day; shown as whole soldiers).
+    const early = 0.999 * (1 - (((now.getTime() - 3 * 3600_000) % 86400000) + 86400000) % 86400000 / 86400000);
+    cmds.push(['ZADD', dailyKey(d.day), 'GT', String(d.score + early), s.id], ['EXPIRE', dailyKey(d.day), String(60 * 60 * 24 * 4)]);
   }
   await redis(cmds);
   // A daily win adds its pot share to the day's pot, computed here from the day's operation (at most one every potEvery s).
@@ -103,6 +105,8 @@ export async function readBoard(board, me, redis, now = new Date(), day = null) 
   });
   const mine = asker && rank !== null && rank !== undefined ? { rank: Number(rank) + 1, score: Number(score) } : null;
   if (board === 'daily') {
+    for (const r of rows) r.score = Math.floor(r.score);
+    if (mine) mine.score = Math.floor(mine.score);
     const [pot] = await redis([['GET', potKey(day ?? dailyDay(now))]]);
     return { status: 200, ok: true, rows, mine, pot: Number(pot ?? 0) };
   }
