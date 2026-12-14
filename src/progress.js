@@ -132,8 +132,10 @@ const MEASURE = {
 const itemPriceFactor = (level) => 1 + Math.max(0, (level ?? 1) - ITEM_PRICE.from) * ITEM_PRICE.perLevel;
 export const itemCost = (id, level) => Math.round(ITEMS[id].cost * itemPriceFactor(level));
 
+// Past operation 100 the prize keeps growing like a win does (the owner found the challenges paying too little up there).
+const pastHundred = (level) => winCoins(Math.max(100, level), 1) / winCoins(100, 1);
 export const missionPay = (reward, level, type) => (MISSION_TYPES[type]?.fullPay ? Math.round(reward * itemPriceFactor(level))
-  : Math.max(5, Math.round((reward * Math.min(1, 0.15 + (0.85 * (Math.max(1, level) - 1)) / 99)) / 5) * 5));
+  : Math.max(5, Math.round((reward * Math.min(1, 0.15 + (0.85 * (Math.max(1, level) - 1)) / 99) * pastHundred(level)) / 5) * 5));
 
 // Coins of the streak prize at operation `level`, scaled like the missions.
 export const streakPay = (coins, level) => (coins > 0 ? missionPay(coins, level) : 0);
@@ -168,7 +170,7 @@ export const missionText = (m) => {
 export function newMission(type, kind, series = 1) {
   const [goal, reward] = MISSION_TYPES[type][kind];
   const grow = kind === 'long' && !MISSION_TYPES[type].fixedGoal ? 1 + MISSION_SERIES.longGrowth * (series - 1) : 1;
-  const pay = kind === 'long' ? 1 + MISSION_SERIES.longPay * (series - 1) : 1;
+  const pay = kind === 'long' ? 1 + (MISSION_TYPES[type].fixedGoal ? MISSION_SERIES.fixedPay : MISSION_SERIES.longPay) * (series - 1) : 1;
   return { type, goal: Math.round(goal * grow), reward: Math.round((reward * pay) / 10) * 10, progress: 0, done: false };
 }
 

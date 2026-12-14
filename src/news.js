@@ -28,6 +28,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 // will notice.
 export const UPDATES = Object.freeze([
   ['14/12/2026', [
+    'Missões pagam mais nas fases altas: da Operação 100 em diante o prêmio cresce junto com o da vitória, e o dos desafios acompanha a meta a cada série nova.',
     'Itens um pouco mais baratos nas fases altas: da Operação 100 em diante sobem metade do que subiam (x1,5 na 200, x2 na 300).',
     'Quartel: aba ESTATÍSTICAS com zumbis e cachorros mortos, partidas, vitórias, chefões, maior batalhão, tempo de jogo e mais.',
     'Na neve, o lança-chamas e o laser ficam com a cor normal, e o xixi do cachorro fica amarelo bem clarinho.',

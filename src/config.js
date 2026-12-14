@@ -214,7 +214,9 @@ export const ITEMS = deepFreeze({
 // Long goals grow by `longGrowth` per series after the first, rewards by `longPay`.
 export const DAILY_MISSIONS = 3;
 export const LONG_MISSIONS = 4;
-export const MISSION_SERIES = deepFreeze({ longGrowth: 0.5, longPay: 0.25 });
+// Each new series of challenges: goals +`longGrowth` of the first one, prizes the same (the owner found the prizes
+// falling behind; they grew +25%), except challenges with a fixed goal, whose prize grows `fixedPay`.
+export const MISSION_SERIES = deepFreeze({ longGrowth: 0.5, longPay: 0.5, fixedPay: 0.25 });
 export const MISSION_TYPES = deepFreeze({
   kills: { one: 'Mate 1 zumbi', many: 'Mate {n} zumbis', daily: [400, 100], long: [5000, 1200] },
   wins: { one: 'Vença 1 operação', many: 'Vença {n} operações', daily: [3, 120], long: [25, 2000] },

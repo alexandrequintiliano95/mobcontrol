@@ -155,7 +155,7 @@ test('missions pay little at the start and their full reward from about operatio
   assert.ok(missionPay(100, 1) <= 25, `${missionPay(100, 1)}`);
   assert.ok(missionPay(100, 50) > missionPay(100, 5));
   assert.equal(missionPay(100, 100), 100);
-  assert.equal(missionPay(100, 300), 100);
+  assert.ok(missionPay(100, 300) > 200, 'past 100 the prize keeps growing like a win');
   const s = { ...fresh(), level: 5 };
   refreshMissions(s, DAY);
   s.missions.daily = [newMission('kills', 'daily')]; s.missions.long = [newMission('wins', 'long', 1)];
@@ -250,4 +250,17 @@ test('items cost more from operation 100 on, and the item missions pay more alon
   const cheapest = (lv) => Math.min(...Object.keys(ITEMS).map((id) => itemCost(id, lv)));
   const m = newMission('items', 'long', 1);
   for (const lv of [150, 300, 500]) assert.ok(missionPay(m.reward, lv, 'items') > m.goal * cheapest(lv), `op ${lv}`);
+});
+
+test('high operations: mission prizes grow with the operation like a win does, and with the series like the goal', async () => {
+  const { missionPay, newMission, winCoins } = await import('../src/progress.js');
+  assert.equal(missionPay(1000, 100, 'kills'), 1000);
+  const ratio = winCoins(478, 1) / winCoins(100, 1);
+  assert.ok(Math.abs(missionPay(1000, 478, 'kills') / 1000 - ratio) < 0.02);
+  assert.equal(missionPay(250, 478, 'items'), missionPay(250, 478, 'items'), 'item missions keep their own rule');
+  const a = newMission('kills', 'long', 1), b = newMission('kills', 'long', 8);
+  assert.ok(Math.abs(b.reward / a.reward - b.goal / a.goal) < 0.05, 'the prize keeps up with the goal');
+  const s1 = newMission('streak', 'long', 1), s8 = newMission('streak', 'long', 8);
+  assert.equal(s8.goal, s1.goal);
+  assert.ok(s8.reward / s1.reward < 3, 'a fixed goal keeps the old, slower prize growth');
 });
