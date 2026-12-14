@@ -65,7 +65,7 @@ export function createUi(doc) {
           const title = doc.createElement('span'), sub = doc.createElement('span');
           title.textContent = 'DESAFIO DO DIA';
           sub.className = 'daily-sub';
-          sub.textContent = `Operação ${data.daily.op} · ${data.daily.best ? `seu melhor hoje: ${data.daily.best}` : 'o 1º do dia leva o pote'}`;
+          sub.textContent = `Operação ${data.daily.op} · ${data.daily.best ? `seu melhor hoje: ${data.daily.best.toLocaleString('pt-BR')} pontos` : 'o 1º do dia leva o pote'}`;
           $('btn-daily').replaceChildren(title, sub);
         }
         $('menu-event').hidden = !data.event;
@@ -118,7 +118,7 @@ export function createUi(doc) {
         if (data.daily) $('won-pot').textContent = `+${data.daily.pot.toLocaleString('pt-BR')} NO POTE DO DIA`;
         if (data.daily) {
           $('won-title').textContent = 'DESAFIO DO DIA CONCLUÍDO!';
-          $('won-detail').textContent = `${data.soldiers} soldados chegaram ao fim (seu melhor hoje: ${data.daily.best}). O 1º do ranking DESAFIO leva o pote.`;
+          $('won-detail').textContent = `${data.daily.points.toLocaleString('pt-BR')} pontos: ${data.daily.kills} zumbis, ${data.soldiers} soldados vivos, chefão em ${data.daily.bossSeconds} s (seu melhor hoje: ${data.daily.best.toLocaleString('pt-BR')}). O 1º do ranking DESAFIO leva o pote.`;
         }
       }
       if (screen === 'lost') {

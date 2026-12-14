@@ -588,6 +588,7 @@ function moveSquad(game, dt, input) {
     } else if (squad.z >= game.level.length) {
       squad.z = game.level.length;
       game.phase = 'boss';
+      game.bossAt = game.time;
       game.boss.active = true;
       // The boss always takes a few seconds, however big the squad got.
       const w = WEAPONS[squad.weapon];

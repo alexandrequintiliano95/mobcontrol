@@ -2,7 +2,7 @@
 // not exposed as functions by Vercel. Scores live in Redis sorted sets, one per board; names in one hash.
 import { weekKey } from '../src/week.js';
 import { cleanName } from '../src/ranking.js';
-import { SEASON, MAX_SOLDIERS, DAILY } from '../src/config.js';
+import { SEASON, DAILY } from '../src/config.js';
 import { dailyDay, dailyFor, dailyPot } from '../src/progress.js';
 import { sessionUser } from './_account.js';
 
@@ -72,7 +72,7 @@ export async function submitScore(body, redis, now = new Date()) {
   cmds.push(['EXPIRE', keyOf('week', now), String(60 * 60 * 24 * 21)]);
   // Daily challenge: the best soldiers of today's challenge (a day that is over no longer counts: its pot is settled).
   const today = dailyDay(now), d = body?.daily;
-  if (d && d.day === today && Number.isInteger(d.score) && d.score >= 0 && d.score <= MAX_SOLDIERS) {
+  if (d && d.day === today && Number.isInteger(d.score) && d.score >= 0 && d.score <= DAILY.maxScore) {
     // Ties: whoever got there first that day stays ahead (a fraction that shrinks through the day; shown as whole soldiers).
     const early = 0.999 * (1 - (((now.getTime() - 3 * 3600_000) % 86400000) + 86400000) % 86400000 / 86400000);
     cmds.push(['ZADD', dailyKey(d.day), 'GT', String(d.score + early), s.id], ['EXPIRE', dailyKey(d.day), String(60 * 60 * 24 * 4)]);

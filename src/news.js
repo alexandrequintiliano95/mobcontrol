@@ -26,6 +26,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 // will notice.
 export const UPDATES = Object.freeze([
   ['14/12/2026', [
+    'Desafio do dia agora é por pontos: zumbis mortos, soldados vivos (10 cada) e bônus por matar o chefão rápido.',
     'Desafio do dia: no empate, fica na frente quem chegou primeiro àquele número de soldados.',
     'A fase bônus no rio agora vem direto como a próxima fase, sem botão separado.',
     'Desafio do dia: uma operação igual para todo mundo, que muda todo dia (a partir da Operação 30); cada vitória paga um pouco e enche um pote, e o 1º do dia leva o pote.',

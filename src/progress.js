@@ -320,10 +320,16 @@ export function dailyFor(day) {
 }
 export const dailyUnlocked = (save) => (save.level ?? 1) - 1 >= DAILY.from;
 // A daily challenge run: keeps the best of the day and pays the player's share of a win. Returns the coins paid.
-export function dailyResult(save, day, { won, soldiers, stars }) {
+// Daily challenge points: zombies killed, soldiers alive at the end and a bonus for a quick boss.
+export function dailyPoints({ kills, soldiers, bossSeconds }) {
+  const P = DAILY.points;
+  return Math.round(kills * P.kill + soldiers * P.soldier + Math.max(0, P.boss - bossSeconds * P.bossPerSecond));
+}
+
+export function dailyResult(save, day, { won, points, stars }) {
   if (save.daily?.day !== day) save.daily = { day, best: 0, paid: false };
   if (!won) return 0;
-  save.daily.best = Math.max(save.daily.best, soldiers);
+  save.daily.best = Math.max(save.daily.best, points);
   // The player gets DAILY.playerShare of the win; the rest goes to the day's pot (added by the server).
   const paid = Math.round(winCoins(dailyFor(day).op, stars) * DAILY.playerShare);
   save.coins = (save.coins ?? 0) + paid;

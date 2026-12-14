@@ -24,17 +24,17 @@ test('a daily win pays the player DAILY.playerShare of a win and the rest goes t
   const s = normalizeSave({ season: SEASON, level: 80 });
   const day = '2026-12-14', { op } = dailyFor(day);
   const coins = s.coins;
-  assert.equal(dailyResult(s, day, { won: false, soldiers: 0, stars: 0 }), 0);
-  const paid = dailyResult(s, day, { won: true, soldiers: 120, stars: 2 });
+  assert.equal(dailyResult(s, day, { won: false, points: 0, stars: 0 }), 0);
+  const paid = dailyResult(s, day, { won: true, points: 120, stars: 2 });
   assert.equal(paid, Math.round(winCoins(op, 2) * DAILY.playerShare));
   assert.equal(s.coins, coins + paid);
   assert.equal(paid + dailyPot(op, 2), winCoins(op, 2));
-  dailyResult(s, day, { won: true, soldiers: 90, stars: 3 });
+  dailyResult(s, day, { won: true, points: 90, stars: 3 });
   assert.equal(s.daily.best, 120);
-  dailyResult(s, day, { won: true, soldiers: 150, stars: 3 });
+  dailyResult(s, day, { won: true, points: 150, stars: 3 });
   assert.equal(s.daily.best, 150);
   assert.deepEqual(rankingScore(s, '2026-W51').daily, { day, score: 150 });
-  dailyResult(s, '2026-12-15', { won: true, soldiers: 40, stars: 1 });
+  dailyResult(s, '2026-12-15', { won: true, points: 40, stars: 1 });
   assert.equal(s.daily.best, 40, 'a new day starts over');
 });
 
@@ -42,4 +42,13 @@ test('the challenge day follows Brasília time, the same for everyone', async ()
   const { dailyDay } = await import('../src/progress.js');
   assert.equal(dailyDay(new Date(Date.UTC(2026, 11, 15, 2, 59))), '2026-12-14');
   assert.equal(dailyDay(new Date(Date.UTC(2026, 11, 15, 3, 0))), '2026-12-15');
+});
+
+test('daily points: zombies, soldiers alive and a quick boss all count, with no shared ceiling', async () => {
+  const { dailyPoints } = await import('../src/progress.js');
+  const P = DAILY.points;
+  assert.equal(dailyPoints({ kills: 500, soldiers: 184, bossSeconds: 20 }), 500 * P.kill + 184 * P.soldier + P.boss - 20 * P.bossPerSecond);
+  assert.equal(dailyPoints({ kills: 0, soldiers: 10, bossSeconds: 999 }), 10 * P.soldier, 'a slow boss gives no bonus, never less');
+  assert.ok(dailyPoints({ kills: 501, soldiers: 184, bossSeconds: 20 }) > dailyPoints({ kills: 500, soldiers: 184, bossSeconds: 20 }));
+  assert.ok(dailyPoints({ kills: 500, soldiers: 184, bossSeconds: 19 }) > dailyPoints({ kills: 500, soldiers: 184, bossSeconds: 20 }));
 });

@@ -14,7 +14,7 @@ export const BOARD_INFO = {
   stars: { tab: 'ESTRELAS', what: 'Estrelas ganhas' },
   coins: { tab: 'MOEDAS', what: 'Moedas ganhas no total' },
   merit: { tab: 'MÉRITO', what: 'Mérito: treinos comprados no quartel (define a patente)' },
-  daily: { tab: 'DESAFIO', what: 'Desafio do dia: mais soldados vivos no fim. Cada vitória de qualquer jogador vai para o pote, e o 1º do dia leva tudo' },
+  daily: { tab: 'DESAFIO', what: 'Desafio do dia: mais pontos (zumbis mortos, soldados vivos x10 e bônus por matar o chefão rápido). Cada vitória de qualquer jogador vai para o pote, e o 1º do dia leva tudo' },
 };
 
 // Fire and forget: a failed send is simply retried with the next run.

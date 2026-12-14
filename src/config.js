@@ -276,7 +276,11 @@ export const ACHIEVEMENT_STATS = deepFreeze(['kills', 'dogs', 'cards', 'river', 
 // and maxOp and the weapons drawn from the date), open once `from` operations are won. Any number of tries. A win pays
 // the player `playerShare` of a win of that operation (the owner asked) and the rest goes to the day's pot, and when the day is over the 1st of the day's board
 // (most soldiers alive at the end) takes the whole pot. At most one win every `potEvery` s per player adds to it.
-export const DAILY = deepFreeze({ from: 30, minOp: 40, maxOp: 160, potEvery: 30, playerShare: 0.3 });
+// Daily challenge score (no shared ceiling, the owner saw everyone stuck at the same soldier count): `kill` per zombie,
+// `soldier` per soldier alive at the end, and up to `boss` for a quick boss (minus `bossPerSecond` per second of fight).
+// The server refuses scores above `maxScore`.
+export const DAILY = deepFreeze({ from: 30, minOp: 40, maxOp: 160, potEvery: 30, playerShare: 0.3,
+  points: { kill: 1, soldier: 10, boss: 600, bossPerSecond: 10 }, maxScore: 50000 });
 
 // Items cost more from operation `from` on: +`perLevel` of the base price per operation past it (x2 at 200, x3 at
 // 300; the owner found them too cheap up there). The item missions pay more along with them.

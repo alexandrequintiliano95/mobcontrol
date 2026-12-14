@@ -10,7 +10,7 @@ import { loadAuth, saveAuth, signUp, logIn, logOut, pushSave, pullSave, emailSta
 import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
 import { WEAPONS, CARDS, THEMES, WEEKEND_EVENTS } from './config.js';
-import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked, dailyDay, dailyPot } from './progress.js';
+import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked, dailyDay, dailyPot, dailyPoints } from './progress.js';
 import { NEWS, newsPending, markNewsSeen } from './news.js';
 import { sendScore, loadBoard, claimPot } from './ranking.js';
 import { weekKey } from './week.js';
@@ -241,6 +241,8 @@ const testRun = () => DEMO || flags.level !== null || flags.soldiers > 1;
 let bonusOp = null;
 // The daily challenge being played ({ day, op, attempt } from dailyFor), or null.
 let dailyRun = null;
+// Points of the last daily challenge run ({ points, kills, bossSeconds }).
+let dailyScore = null;
 function newGame() {
   // Every try draws new weapons (the demo keeps the default draw).
   carried = DEMO ? {} : runItems(save);
@@ -327,7 +329,7 @@ function setState(next) {
   else if (next === 'rank') showRank();
   else if (next === 'playing') ui.show(null);
   else if (next === 'paused') ui.show('pause');
-  else if (next === 'won') ui.show('won', { level: game.level.number, soldiers: game.soldiers.length, stars, coins: earned, missions: missionsDone, medals: medalsDone, chest, invite: !bonusOp && !dailyRun && inviteLogin(game.level.number), bonus: bonusOp, daily: dailyRun && { best: save.daily?.best ?? 0, pot: dailyPot(dailyRun.op, stars) }, nextBonus: bonusOp || DEMO ? null : bonusFor(save) });
+  else if (next === 'won') ui.show('won', { level: game.level.number, soldiers: game.soldiers.length, stars, coins: earned, missions: missionsDone, medals: medalsDone, chest, invite: !bonusOp && !dailyRun && inviteLogin(game.level.number), bonus: bonusOp, daily: dailyRun && { best: save.daily?.best ?? 0, pot: dailyPot(dailyRun.op, stars), ...dailyScore }, nextBonus: bonusOp || DEMO ? null : bonusFor(save) });
   else if (next === 'lost') ui.show('lost', { level: game.level.number, coins: earned, missions: missionsDone, medals: medalsDone, closeCall, bonus: bonusOp, daily: !!dailyRun, progress: game.squad.z / game.level.length });
   if (next === 'won' || next === 'lost' || next === 'menu') ui.showModCard(false);
   if (next === 'playing') hooks.onStart();
@@ -532,7 +534,9 @@ function afterSteps(events) {
       // Daily challenge: never moves the operation; the first win of the day pays, the best of the day goes to its board.
       const won = game.phase === 'won';
       stars = won ? starsFor(game.soldiers.length, peak) : 0;
-      earned = testRun() ? 0 : dailyResult(save, dailyRun.day, { won, soldiers: game.soldiers.length, stars });
+      const bossSeconds = Math.round(game.time - (game.bossAt ?? game.time));
+      dailyScore = { points: dailyPoints({ kills: game.kills, soldiers: game.soldiers.length, bossSeconds }), kills: game.kills, bossSeconds };
+      earned = testRun() ? 0 : dailyResult(save, dailyRun.day, { won, points: dailyScore.points, stars });
       if (won && !testRun()) potWin = { day: dailyRun.day, stars };
       missionsDone = []; medalsDone = [];
       persist();
