@@ -26,6 +26,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 // will notice.
 export const UPDATES = Object.freeze([
   ['14/12/2026', [
+    'A fase bônus no rio agora vem direto como a próxima fase, sem botão separado.',
     'Desafio do dia: uma operação igual para todo mundo, que muda todo dia (a partir da Operação 30); cada vitória paga um pouco e enche um pote, e o 1º do dia leva o pote.',
     'Da Operação 100 em diante os itens ficam mais caros (o dobro na 200); as missões de itens pagam mais junto.',
     'Armas novas: Lança-chamas a partir da Operação 60 e Laser a partir da 100.',

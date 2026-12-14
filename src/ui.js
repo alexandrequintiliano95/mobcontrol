@@ -59,7 +59,6 @@ export function createUi(doc) {
         $('menu-level').textContent = `Operação ${data.level ?? 1}`;
         $('menu-coins').textContent = String(data.coins ?? 0);
         $('btn-account').textContent = data.user ? `LOGIN: ${data.user.toUpperCase()}` : 'LOGIN';
-        $('btn-bonus').hidden = !data.bonus;
         $('btn-daily').hidden = !data.daily;
         if (data.daily) {
           // Big like JOGAR: the title, and a smaller line with the operation and the player's best of the day.
@@ -111,7 +110,6 @@ export function createUi(doc) {
           void chest.offsetWidth;
           chest.classList.add('open');
         }
-        $('won-bonus').hidden = !data.nextBonus;
         if (data.bonus) {
           $('won-title').textContent = 'FASE BÔNUS CONCLUÍDA!';
           $('won-detail').textContent = `${data.soldiers} soldados chegaram ao fim do rio`;

@@ -349,14 +349,14 @@ ui.onAction((action) => {
   audio.unlock();
   audio.play('click');
   switch (action) {
-    case 'play': play(); break;
-    case 'bonus': { const op = bonusFor(save); if (op) { levelNumber = save.level; play(op); } break; }
+    // The river stage, when one is waiting (after operations 15, 25, 35...), comes straight on as the next stage.
+    case 'play': play(DEMO || testRun() ? null : bonusFor(save)); break;
     case 'daily': if (!DEMO && dailyUnlocked(save)) { levelNumber = save.level; play(null, dailyFor(dailyDay())); } break;
     case 'pause': if (state === 'playing') setState('paused'); break;
     case 'resume': if (state === 'paused') setState('playing'); break;
     // A river stage has one try: after it, "try again" goes on to the next operation.
     case 'restart': play(state === 'paused' ? bonusOp : null, dailyRun); break;
-    case 'next': levelNumber = save.level; play(); break;
+    case 'next': levelNumber = save.level; play(DEMO || testRun() ? null : bonusFor(save)); break;
     case 'menu': levelNumber = save.level; bonusOp = null; dailyRun = null; newGame(); setState('menu'); break;
     case 'shop': setState('shop'); break;
     // Opened from the menu or from the pause screen; "voltar" goes back to where it came from.
