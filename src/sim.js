@@ -411,7 +411,8 @@ function passCards(game) {
 function applyCard(game, id) {
   const spec = CARDS[id];
   if (spec.seconds) {
-    game.buffs[id] = game.time + spec.seconds * game.perks.cardTime;
+    // The same card again adds its time to what was left (the owner asked).
+    game.buffs[id] = Math.max(game.buffs[id] ?? 0, game.time) + spec.seconds * game.perks.cardTime;
     // Bullets in flight keep their old stats; soldiers pick up the new rate on their next shot.
     return;
   }

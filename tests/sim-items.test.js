@@ -160,3 +160,19 @@ test('the speed item cannot be used in the boss fight (and is not spent there)',
   assert.equal(useItem(g, 'speed'), false);
   assert.equal(g.itemsLeft.speed, 1);
 });
+
+test('taking a card that is still on adds its time to what was left', async () => {
+  const { CARDS } = await import('../src/config.js');
+  const g = createGame(emptyLevel({ cards: [{ id: 50, z: 4, options: ['fury', 'fury'] }, { id: 51, z: 60, options: ['fury', 'fury'] }] }));
+  run(g, 4);
+  const first = g.buffs.fury;
+  assert.ok(first > g.time);
+  run(g, 3);
+  const left = g.buffs.fury - g.time;
+  assert.ok(left > 0 && left < CARDS.fury.seconds, `left ${left}`);
+  // the second card: what was left plus a full card
+  const t0 = g.time;
+  while (g.squad.z < 60.5) run(g, 1 / 60);
+  assert.ok(Math.abs(g.buffs.fury - first - CARDS.fury.seconds) < 1e-6, `${g.buffs.fury} vs ${first + CARDS.fury.seconds}`);
+  assert.ok(g.time > t0);
+});
