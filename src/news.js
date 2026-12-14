@@ -26,6 +26,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 // will notice.
 export const UPDATES = Object.freeze([
   ['14/12/2026', [
+    'O desafio de vencer operações paga mais (5.000 quando pede 100).',
     'Fase bônus no rio: a onda da correnteza agora leva 6 segundos para ir e voltar.',
   ]],
   ['13/12/2026', [
