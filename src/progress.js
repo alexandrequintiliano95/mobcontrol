@@ -319,14 +319,18 @@ export function dailyFor(day) {
   return { day, op: DAILY.minOp + (h % (DAILY.maxOp - DAILY.minOp + 1)), attempt: 1 + ((h >>> 8) % 999983) };
 }
 export const dailyUnlocked = (save) => (save.level ?? 1) - 1 >= DAILY.from;
-// A daily challenge run: keeps the best of the day. Returns the coins paid to the player (none: wins feed the pot).
+// A daily challenge run: keeps the best of the day and pays the player's share of a win. Returns the coins paid.
 export function dailyResult(save, day, { won, soldiers, stars }) {
   if (save.daily?.day !== day) save.daily = { day, best: 0, paid: false };
   if (!won) return 0;
   save.daily.best = Math.max(save.daily.best, soldiers);
-  // The coins of a win go to the day's pot (see DAILY), not to the player.
-  return 0;
+  // The player gets DAILY.playerShare of the win; the rest goes to the day's pot (added by the server).
+  const paid = Math.round(winCoins(dailyFor(day).op, stars) * DAILY.playerShare);
+  save.coins = (save.coins ?? 0) + paid;
+  return paid;
 }
+// What a daily win of operation `op` with `stars` adds to the day's pot (the part the player does not get).
+export const dailyPot = (op, stars) => winCoins(op, stars) - Math.round(winCoins(op, stars) * DAILY.playerShare);
 // The challenge day: the date in Brasília time (UTC-3), the same for every player.
 export function dailyDay(date = new Date()) {
   const d = new Date(date.getTime() - 3 * 3600_000);

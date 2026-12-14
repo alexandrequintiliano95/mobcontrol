@@ -3,7 +3,7 @@
 import { weekKey } from '../src/week.js';
 import { cleanName } from '../src/ranking.js';
 import { SEASON, MAX_SOLDIERS, DAILY } from '../src/config.js';
-import { dailyDay, dailyFor, winCoins } from '../src/progress.js';
+import { dailyDay, dailyFor, dailyPot } from '../src/progress.js';
 import { sessionUser } from './_account.js';
 
 // Board id -> which field of a submitted score it ranks.
@@ -76,11 +76,11 @@ export async function submitScore(body, redis, now = new Date()) {
     cmds.push(['ZADD', dailyKey(d.day), 'GT', String(d.score), s.id], ['EXPIRE', dailyKey(d.day), String(60 * 60 * 24 * 4)]);
   }
   await redis(cmds);
-  // A daily win adds its coins to the day's pot, computed here from the day's operation (at most one every potEvery s).
+  // A daily win adds its pot share to the day's pot, computed here from the day's operation (at most one every potEvery s).
   const w = body?.dailyWin;
   if (w && w.day === today && Number.isInteger(w.stars) && w.stars >= 1 && w.stars <= 3) {
     const [free] = await redis([['SET', `rank:s${SEASON}:potwait:${s.id}`, '1', 'NX', 'EX', String(DAILY.potEvery)]]);
-    if (free !== null) await redis([['INCRBY', potKey(today), String(winCoins(dailyFor(today).op, w.stars))], ['EXPIRE', potKey(today), String(60 * 60 * 24 * 8)]]);
+    if (free !== null) await redis([['INCRBY', potKey(today), String(dailyPot(dailyFor(today).op, w.stars))], ['EXPIRE', potKey(today), String(60 * 60 * 24 * 8)]]);
   }
   return { status: 200, ok: true };
 }

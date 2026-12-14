@@ -139,7 +139,7 @@ test('the daily challenge board: best soldiers of the day (Brasília day), at mo
   assert.equal((await readBoard('daily', user.id, redis, NOW, '2026-01-01')).rows.length, 0);
 });
 
-test('the daily pot: every win adds its coins (at most one every 30 s per player); the day after, the 1st takes it all, once', async () => {
+test('the daily pot: every win adds its pot share (at most one every 30 s per player); the day after, the 1st takes it all, once', async () => {
   const { dailyDay, dailyFor, winCoins } = await import('../src/progress.js');
   const { claimPot } = await import('../api/_rank.js');
   const redis = fakeRedis();
@@ -153,7 +153,8 @@ test('the daily pot: every win adds its coins (at most one every 30 s per player
   await send(bia, { daily: { day, score: 80 }, dailyWin: { day, stars: 2 } }, 0);
   await redis([['DEL', `rank:s3:potwait:${ana.user.id}`]]); // (the fake Redis does not expire keys: 30 s went by)
   await send(ana, { daily: { day, score: 130 }, dailyWin: { day, stars: 1 } }, 40000);
-  const pot = winCoins(op, 3) + winCoins(op, 2) + winCoins(op, 1);
+  const { dailyPot } = await import('../src/progress.js');
+  const pot = dailyPot(op, 3) + dailyPot(op, 2) + dailyPot(op, 1);
   assert.equal((await readBoard('daily', ana.user.id, redis, NOW, day)).pot, pot);
   // While the day is on, nobody takes it.
   assert.equal((await claimPot({ token: ana.token, day }, redis, at(60000))).coins, 0);

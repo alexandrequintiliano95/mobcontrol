@@ -19,13 +19,16 @@ test('it opens once the player has won DAILY.from operations', () => {
   assert.equal(dailyUnlocked(normalizeSave({ season: SEASON, level: DAILY.from + 1 })), true);
 });
 
-test('a daily run pays nothing to the player (the coins go to the pot); the best result of the day is kept', () => {
+test('a daily win pays the player DAILY.playerShare of a win and the rest goes to the pot; the best of the day is kept', async () => {
+  const { winCoins, dailyPot } = await import('../src/progress.js');
   const s = normalizeSave({ season: SEASON, level: 80 });
-  const day = '2026-12-14';
+  const day = '2026-12-14', { op } = dailyFor(day);
   const coins = s.coins;
   assert.equal(dailyResult(s, day, { won: false, soldiers: 0, stars: 0 }), 0);
-  assert.equal(dailyResult(s, day, { won: true, soldiers: 120, stars: 2 }), 0);
-  assert.equal(s.coins, coins);
+  const paid = dailyResult(s, day, { won: true, soldiers: 120, stars: 2 });
+  assert.equal(paid, Math.round(winCoins(op, 2) * DAILY.playerShare));
+  assert.equal(s.coins, coins + paid);
+  assert.equal(paid + dailyPot(op, 2), winCoins(op, 2));
   dailyResult(s, day, { won: true, soldiers: 90, stars: 3 });
   assert.equal(s.daily.best, 120);
   dailyResult(s, day, { won: true, soldiers: 150, stars: 3 });

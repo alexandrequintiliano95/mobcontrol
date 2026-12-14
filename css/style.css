@@ -388,3 +388,6 @@ button.big.daily-btn:active { box-shadow: 0 2px 0 #4b2290; }
 .daily-sub { font-size: 12px; font-weight: 800; opacity: 0.95; letter-spacing: 0.2px; }
 /* JOGAR and DESAFIO DO DIA the same width on the menu. */
 #screen-menu button.big { width: min(270px, 82vw); min-width: 0; }
+
+/* Daily challenge win: what went to the day's pot. */
+.won-pot { margin: 0; color: #c9a2ff; font-weight: 900; font-size: 16px; }

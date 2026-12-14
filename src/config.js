@@ -274,9 +274,9 @@ export const ACHIEVEMENT_STATS = deepFreeze(['kills', 'dogs', 'cards', 'river', 
 
 // Daily challenge (the owner asked): one operation a day (Brasília time), the same for everyone (operation between minOp
 // and maxOp and the weapons drawn from the date), open once `from` operations are won. Any number of tries. A win pays
-// the player nothing: the coins of the win go to the day's pot, and when the day is over the 1st of the day's board
+// the player `playerShare` of a win of that operation (the owner asked) and the rest goes to the day's pot, and when the day is over the 1st of the day's board
 // (most soldiers alive at the end) takes the whole pot. At most one win every `potEvery` s per player adds to it.
-export const DAILY = deepFreeze({ from: 30, minOp: 40, maxOp: 160, potEvery: 30 });
+export const DAILY = deepFreeze({ from: 30, minOp: 40, maxOp: 160, potEvery: 30, playerShare: 0.3 });
 
 // Items cost more from operation `from` on: +`perLevel` of the base price per operation past it (x2 at 200, x3 at
 // 300; the owner found them too cheap up there). The item missions pay more along with them.

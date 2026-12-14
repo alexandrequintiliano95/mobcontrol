@@ -116,9 +116,11 @@ export function createUi(doc) {
           $('won-title').textContent = 'FASE BÔNUS CONCLUÍDA!';
           $('won-detail').textContent = `${data.soldiers} soldados chegaram ao fim do rio`;
         }
+        $('won-pot').hidden = !data.daily;
+        if (data.daily) $('won-pot').textContent = `+${data.daily.pot.toLocaleString('pt-BR')} NO POTE DO DIA`;
         if (data.daily) {
           $('won-title').textContent = 'DESAFIO DO DIA CONCLUÍDO!';
-          $('won-detail').textContent = `${data.soldiers} soldados chegaram ao fim (seu melhor hoje: ${data.daily.best}). As moedas da vitória foram para o pote do dia: o 1º do ranking DESAFIO leva tudo.`;
+          $('won-detail').textContent = `${data.soldiers} soldados chegaram ao fim (seu melhor hoje: ${data.daily.best}). O 1º do ranking DESAFIO leva o pote.`;
         }
       }
       if (screen === 'lost') {
