@@ -284,9 +284,9 @@ export const ACHIEVEMENT_STATS = deepFreeze(['kills', 'dogs', 'cards', 'river', 
 export const DAILY = deepFreeze({ from: 30, minOp: 40, maxOp: 160, potEvery: 30, playerShare: 0.3,
   points: { kill: 1, soldier: 10, boss: 600, bossPerSecond: 10 }, maxScore: 50000 });
 
-// Items cost more from operation `from` on: +`perLevel` of the base price per operation past it (x2 at 200, x3 at
-// 300; the owner found them too cheap up there). The item missions pay more along with them.
-export const ITEM_PRICE = deepFreeze({ from: 100, perLevel: 0.01 });
+// Items cost more from operation `from` on: +`perLevel` of the base price per operation past it (x1.5 at 200, x2 at
+// 300; the owner found them too cheap up there at +1% and then a bit too dear, so half of it). The item missions pay more along with them.
+export const ITEM_PRICE = deepFreeze({ from: 100, perLevel: 0.005 });
 
 // War dog: a pet bought once in the barracks (the owner asked). It runs beside the squad and bites the nearest zombie
 // within `range` ahead every `every` s, as hard as `soldiers` soldiers firing the squad's weapon. Not on the river.

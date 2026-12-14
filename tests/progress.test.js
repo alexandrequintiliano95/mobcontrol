@@ -238,7 +238,7 @@ test('items cost more from operation 100 on, and the item missions pay more alon
   for (const id of Object.keys(ITEMS)) {
     assert.equal(itemCost(id, 1), ITEMS[id].cost);
     assert.equal(itemCost(id, 100), ITEMS[id].cost);
-    assert.equal(itemCost(id, 200), Math.round(ITEMS[id].cost * 2));
+    assert.equal(itemCost(id, 200), Math.round(ITEMS[id].cost * (1 + 100 * ITEM_PRICE.perLevel)));
     assert.ok(itemCost(id, 300) > itemCost(id, 200));
   }
   const s = normalizeSave({ season: SEASON, level: 200 });
