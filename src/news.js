@@ -26,6 +26,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 // will notice.
 export const UPDATES = Object.freeze([
   ['14/12/2026', [
+    'Os zumbis vêm mais espalhados pela estrada: acabaram os trechos longos só com barris e cartas.',
     'A munição extra voltou: às vezes o segundo barril de arma repete a primeira arma.',
     'Pegar uma carta igual à que está ativa soma o tempo das duas.',
     'Portões azuis no meio da estrada: no máximo um por operação, de até +80.',

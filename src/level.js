@@ -11,7 +11,7 @@ export const DIFFICULTY = {
   weaponSlots: [0.45, 0.75], weaponHpSeconds: 3,
   weights: { barrels: 0.4, gate: 0.15, horde: 0.45 },
   accuracy: 0.6, barrelWindow: 2.4, rewardMin: 2, rewardMax: 4, rewardPerSoldiers: 10, expGain: 0.45, lateFrom: 50, lateExpGain: 0.3, lateHorde: 1.25, lateBossPerLevel: 100, lateWeaponHp: 0.6, baitChance: 0.15, baitHp: 2.5,
-  blueGateChance: 0.3, gateBarrelGap: 17, gateHordeGap: 15, hordeGateGap: 10, hordeSeconds: 3.0, maxHorde: 45, maxZombies: 1500,
+  blueGateChance: 0.3, maxHordeGap: 55, gateBarrelGap: 17, gateHordeGap: 15, hordeGateGap: 10, hordeSeconds: 3.0, maxHorde: 45, maxZombies: 1500,
   zombieHpPerLevel: 0.2, bossSeconds: 30,
   // Card choices: where on the road (share of its length), and from which operation a second one and three options show up.
   cardSlots: [0.6], lateCardSlots: [0.37, 0.6], twoCardsFrom: 30, threeOptionsFrom: 50,
@@ -136,6 +136,9 @@ export function generateLevel(n, attempt = 0, { plain = false } = {}) {
   };
 
   let lastWasGate = false;
+  // Where the last horde was placed: a stretch longer than D.maxHordeGap without one gets a horde (barrels, cards and
+  // gates in a row could leave 30 s of road without a single zombie; the owner noticed it on operation 394).
+  let lastHordeZ = 0;
   // Barrels and gates keep at least gateBarrelGap apart: the later one is pushed forward and the road catches up after.
   // last.horde is where the last zombie of the latest horde meets the squad.
   const last = { any: -Infinity, barrel: -Infinity, gate: -Infinity, horde: -Infinity, card: -Infinity };
@@ -221,11 +224,14 @@ export function generateLevel(n, attempt = 0, { plain = false } = {}) {
     }
     let roll = rng.next() * (lastWasGate ? D.weights.barrels + D.weights.horde : 1);
     let type = roll < D.weights.barrels ? 'barrels' : roll < D.weights.barrels + D.weights.horde ? 'horde' : 'gate';
+    if (i > warmup && slotZ - lastHordeZ > D.maxHordeGap) type = 'horde';
     if (i < warmup) type = 'barrels';
     if (i === warmup) type = 'horde'; // an early horde right after the first barrels
+    if (type === 'horde') lastHordeZ = slotZ;
     lastWasGate = type === 'gate';
     z = spaced(type === 'barrels' ? 'barrel' : type, slotZ);
     if (z > length - 6) return; // a slot pushed by the gate spacing may run a little past the usual end
+    if (type === 'barrels' && z > length - 2 - D.gateBarrelGap) return; // keep room for the gate before the boss
 
     if (type === 'barrels') {
       const xs = rng.chance(0.6) ? [rng.pick(LANES)] : [-LANE, LANE];

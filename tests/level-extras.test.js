@@ -165,3 +165,14 @@ test('in about 1 of every 3 tries the second weapon barrel repeats the first (ex
   }
   assert.ok(same > tries * 0.22 && same < tries * 0.45, `${same} of ${tries}`);
 });
+
+test('no stretch of road goes long without zombies (barrels, cards and gates in a row used to leave 30 s empty)', async () => {
+  const { SQUAD_SPEED } = await import('../src/config.js');
+  for (let n = 20; n <= 400; n += 7) {
+    const l = generateLevel(n);
+    const zs = l.zombies.filter((z) => z.kind !== 'dog').map((z) => z.z).sort((a, b) => a - b);
+    let worst = 0;
+    for (let i = 1; i < zs.length; i++) worst = Math.max(worst, zs[i] - zs[i - 1]);
+    assert.ok(worst / SQUAD_SPEED < 20, `op ${n}: ${(worst / SQUAD_SPEED).toFixed(1)} s`);
+  }
+});
