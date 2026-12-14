@@ -1,5 +1,5 @@
 // Coins and permanent upgrades (the barracks). Pure functions over the save object.
-import { UPGRADES, COINS, ITEMS, SKINS, MISSION_TYPES, DAILY_MISSIONS, LONG_MISSIONS, MISSION_SERIES, STREAK, TRAINING, RANKS, BONUS, ACHIEVEMENTS, ACHIEVEMENT_STATS, CHEST, WEEKEND_EVENTS } from './config.js';
+import { UPGRADES, COINS, ITEMS, SKINS, MISSION_TYPES, DAILY_MISSIONS, LONG_MISSIONS, MISSION_SERIES, STREAK, TRAINING, RANKS, BONUS, ACHIEVEMENTS, ACHIEVEMENT_STATS, CHEST, WEEKEND_EVENTS, PET } from './config.js';
 import { createRng } from './rng.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -290,4 +290,17 @@ export function eventFor(date = new Date()) {
   const weeks = Math.round((monday - new Date(2026, 0, 5)) / (7 * 86400000));
   const ids = Object.keys(WEEKEND_EVENTS);
   return ids[((weeks % ids.length) + ids.length) % ids.length];
+}
+
+// The war dog: bought once (PET.cost), then it can be taken along or left home.
+export function buyPet(save) {
+  if (save.pet?.owned || (save.coins ?? 0) < PET.cost) return false;
+  save.coins -= PET.cost;
+  save.pet = { owned: true, on: true };
+  return true;
+}
+export function togglePet(save) {
+  if (!save.pet?.owned) return false;
+  save.pet = { owned: true, on: !save.pet.on };
+  return true;
 }

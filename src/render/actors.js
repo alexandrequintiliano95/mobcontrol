@@ -1,9 +1,9 @@
 // Instanced soldiers, recruits, zombies, bullets, blob shadows and zombie health bars.
 import {
-  InstancedMesh, MeshLambertMaterial, MeshBasicMaterial, MeshStandardMaterial, BoxGeometry, CircleGeometry, PlaneGeometry,
+  InstancedMesh, Mesh, MeshLambertMaterial, MeshBasicMaterial, MeshStandardMaterial, BoxGeometry, CircleGeometry, PlaneGeometry,
   OctahedronGeometry, RingGeometry, Object3D, Color, Matrix4, DynamicDrawUsage, PMREMGenerator, CanvasTexture, EquirectangularReflectionMapping, SRGBColorSpace,
 } from 'three';
-import { soldierGeometry, legGeometry, zombieGeometry, zombieLegGeometry, rocketGeometry, dogGeometry, goldArmorGeometry, goldLegGeometry, buoyGeometry, fishGeometry, sharkGeometry, batBodyGeometry, batWingGeometry, mineGeometry } from './geometry.js';
+import { soldierGeometry, legGeometry, zombieGeometry, zombieLegGeometry, rocketGeometry, dogGeometry, petGeometry, goldArmorGeometry, goldLegGeometry, buoyGeometry, fishGeometry, sharkGeometry, batBodyGeometry, batWingGeometry, mineGeometry } from './geometry.js';
 import { WEAPONS, PLATOON, ZOMBIES, SKINS } from '../config.js';
 import { platoonCount } from '../formation.js';
 import { AdditiveBlending, NormalBlending, SphereGeometry } from 'three';
@@ -105,6 +105,10 @@ export function createActors(scene, skin = 'blue', renderer = null) {
   const zombieBodies = instanced(zombieGeometry({ legs: false }), zombieMat, CAP.zombies);
   const zombieLegs = instanced(zombieLegGeometry(), zombieMat, CAP.zombies * 2);
   const dogs = instanced(dogGeometry(), lambert, 8);
+  // The war dog (pet), one mesh following game.pet.
+  const petMesh = new Mesh(petGeometry(), lambert);
+  petMesh.visible = false;
+  scene.add(petMesh);
   // Radioactive glow around the dog (a pulsing halo on the ground and a glowing aura), so it is easy to spot.
   const dogHalo = instanced(new CircleGeometry(1, 20).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: 0xc6ff3b, transparent: true, opacity: 0.5, blending: AdditiveBlending, depthWrite: false }), 8);
   const dogAura = instanced(new SphereGeometry(1, 12, 8), new MeshBasicMaterial({ color: 0x9dff2e, transparent: true, opacity: 0.18, blending: AdditiveBlending, depthWrite: false }), 8);
@@ -175,6 +179,13 @@ export function createActors(scene, skin = 'blue', renderer = null) {
 
   function sync(game, time, camera) {
     const river = !!game.level.bonus;
+    petMesh.visible = !!game.pet;
+    if (game.pet) {
+      const p = game.pet, running = game.phase === 'run' || game.phase === 'boss';
+      petMesh.position.set(p.x, running ? Math.abs(Math.sin(time * 16)) * 0.15 : 0, -p.z);
+      petMesh.rotation.set(0, 0, running ? Math.sin(time * 16) * 0.08 : 0);
+      petMesh.scale.setScalar(1.4);
+    }
     // On snow, bright tracers vanish against the white road: they turn dark (normal blending, since additive light
     // cannot get darker than the ground). The owner asked for black shots there.
     const dark = game.level.theme === 'snow';
@@ -530,6 +541,7 @@ export function createActors(scene, skin = 'blue', renderer = null) {
     sync,
     dispose() {
       for (const m of all) { scene.remove(m); m.geometry.dispose(); m.dispose(); }
+      scene.remove(petMesh); petMesh.geometry.dispose();
       if (gold) { metalMat.dispose(); env?.dispose(); goldGlow.material.dispose(); sparkles.material.dispose(); }
     },
   };

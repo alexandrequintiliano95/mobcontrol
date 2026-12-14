@@ -26,6 +26,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 // will notice.
 export const UPDATES = Object.freeze([
   ['14/12/2026', [
+    'Mascote: o Cão de guerra, na aba Visual do quartel, corre junto e morde os zumbis à frente.',
     'Eventos de fim de semana: todo sábado e domingo vale um bônus para todos (moedas em dobro, reforço inicial ou cartas turbinadas).',
     'Os zumbis vêm mais espalhados pela estrada: acabaram os trechos longos só com barris e cartas.',
     'A munição extra voltou: às vezes o segundo barril de arma repete a primeira arma.',

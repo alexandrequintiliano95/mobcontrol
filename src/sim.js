@@ -3,7 +3,7 @@ import {
   ROAD_HALF, SQUAD_SPEED, STEER_SPEED, SOLDIER_RADIUS, SOLDIER_FOLLOW, MAX_SOLDIERS,
   BULLET_SPEED, BULLET_RANGE, KILL_REWARD, BARREL_RADIUS, RECRUIT_SPEED, WEAPONS, bossDps, BOSS_GAP,
   GATE_PER_DAMAGE, GATE_MAX, GATE_FULL_SQUAD, TANK, ZOMBIES, ZOMBIE_ACTIVATE_DIST, ZOMBIE_HOMING, BOSS, BOSS_LATE, BOSS_HIGH,
-  CARDS, MODIFIERS, UPGRADE_TOUGHNESS, PLATOON, DOG, ITEMS, WEAPON_BARREL, BOSS_MINIONS, BOSS_SPECIALS, THEMES,
+  CARDS, MODIFIERS, UPGRADE_TOUGHNESS, PLATOON, DOG, ITEMS, WEAPON_BARREL, BOSS_MINIONS, BOSS_SPECIALS, THEMES, PET, weaponDps,
 } from './config.js';
 import { formationOffsets, formationHalfWidth, formationRadius, platoonOf } from './formation.js';
 import { createRng } from './rng.js';
@@ -57,6 +57,8 @@ export function createGame(level, options = {}) {
     zombies: [],
     boss: { x: 0, z: level.length + BOSS_GAP, hp: level.boss.hp, maxHp: level.boss.hp, active: false, alive: !level.bonus, biteTimer: 0, kind: level.boss.kind ?? 'brute', summonTimer: 0, dogsLeft: level.boss.dogs ?? 0, dogHp: level.boss.dogHp ?? ZOMBIES.dog.hp, dogTimer: 0 },
     tank: null,
+    // The war dog (PET), when the player has it and it is not the river stage.
+    pet: options.pet && !level.bonus ? { x: 0, z: 0, biteIn: 0, target: null } : null,
     tankShots: 0,
     kills: 0,
     events: [],
@@ -155,6 +157,7 @@ export function stepGame(game, dt, input) {
   moveSoldiers(game, dt);
   fire(game, dt);
   moveTank(game, dt);
+  movePet(game, dt);
   moveBullets(game, dt);
   moveRecruits(game, dt);
   passGates(game);
@@ -644,6 +647,34 @@ function moveTank(game, dt) {
     } else {
       game.bullets.push({ x: t.x, z: t.z + 1, prevZ: t.z + 1, damage: TANK.damage, pierce: 1, splash: TANK.splash, travelled: 0, hitIds: [], tank: true });
     }
+  }
+}
+
+// The war dog keeps beside the squad and bites the nearest zombie ahead (it dashes a little toward it).
+function movePet(game, dt) {
+  const pet = game.pet;
+  if (!pet) return;
+  const { squad } = game;
+  pet.biteIn -= dt;
+  let best = null, bestD = Infinity;
+  for (const zb of game.zombies) {
+    if (!zb.alive || !zb.active && zb.z - squad.z > PET.range) continue;
+    const ahead = zb.z - squad.z;
+    if (ahead < -1 || ahead > PET.range) continue;
+    const d = ahead + Math.abs(zb.x - squad.x) * 0.5;
+    if (d < bestD) { bestD = d; best = zb; }
+  }
+  const restX = squad.x + formationHalfWidth(game.soldiers.length) + PET.side;
+  const wantX = best ? best.x : Math.min(restX, ROAD_HALF - 0.3);
+  const wantZ = best ? Math.min(best.z - 0.6, squad.z + 4) : squad.z + 1;
+  pet.x += (wantX - pet.x) * Math.min(1, dt * 6);
+  pet.z += (wantZ - pet.z) * Math.min(1, dt * 6);
+  pet.target = best?.id ?? null;
+  if (best && pet.biteIn <= 0) {
+    pet.biteIn = PET.every;
+    const bite = PET.soldiers * weaponDps(WEAPONS[squad.weapon]) * fireDamage(game) * PET.every;
+    game.events.push({ type: 'petBite', x: best.x, z: best.z });
+    damageZombie(game, best, bite);
   }
 }
 

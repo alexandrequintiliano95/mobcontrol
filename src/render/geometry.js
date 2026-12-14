@@ -150,8 +150,7 @@ export function zombieGeometry({ legs = true, skin = ZOMBIE.skin, shirt = ZOMBIE
 
 // Zombie dog: a scrawny, rotting hound facing -z. Deep chest and thin waist, bony spine, bare ribs on both sides, a long
 // snarling muzzle with teeth, torn ears, a spiked radioactive collar and glowing toxic spots, so it stands out.
-export function dogGeometry() {
-  const fur = 0x8fd14f, dark = 0x3f6a1c, bone = 0xf2eee5, eye = 0xff2020, glow = 0xeaff3b, mouth = 0x6e1414, nose = 0x1b1b1b;
+export function dogGeometry({ fur = 0x8fd14f, dark = 0x3f6a1c, bone = 0xf2eee5, eye = 0xff2020, glow = 0xeaff3b, mouth = 0x6e1414, nose = 0x1b1b1b } = {}) {
   const parts = [
     partS(ball(0.2, 9, 7), fur, 0, 0.55, -0.2, 0.9, 1.05, 1.3), // chest
     forward(0.15, 0.1, 0.46, fur, 0, 0.53, 0.42, 0.05), // waist, tapering to the back
@@ -557,3 +556,6 @@ export function mineGeometry() {
     part(new CylinderGeometry(0.16, 0.16, 0.06, 10), 0x2a2c26, 0, 0.13, 0),
   ]);
 }
+
+// The war dog (the player's pet): the same hound shape, healthy brown fur, dark eyes and a blue army vest and collar.
+export const petGeometry = () => dogGeometry({ fur: 0xa8743f, dark: 0x6b4423, bone: 0xf0e6d2, eye: 0x1b1b1b, glow: 0x2f6fde, mouth: 0xc0505a });

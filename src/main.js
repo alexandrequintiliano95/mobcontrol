@@ -10,7 +10,7 @@ import { loadAuth, saveAuth, signUp, logIn, logOut, pushSave, pullSave, emailSta
 import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
 import { WEAPONS, CARDS, THEMES, WEEKEND_EVENTS } from './config.js';
-import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor } from './progress.js';
+import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet } from './progress.js';
 import { NEWS, newsPending, markNewsSeen } from './news.js';
 import { sendScore, loadBoard } from './ranking.js';
 import { weekKey } from './week.js';
@@ -229,7 +229,7 @@ function newGame() {
   const ev = weekendEvent();
   const perks = DEMO ? undefined : perksFrom(save.upgrades, save.training);
   if (perks && ev?.cardTime) perks.cardTime *= ev.cardTime;
-  game = createGame(bonusOp ? generateBonus(bonusOp, attempt) : generateLevel(levelNumber, attempt), { perks, items: carried });
+  game = createGame(bonusOp ? generateBonus(bonusOp, attempt) : generateLevel(levelNumber, attempt), { perks, items: carried, pet: !DEMO && !!save.pet?.on });
   if (ev?.soldiers) addSoldiers(game, ev.soldiers);
   game.skin = save.skin;
   tally = freshTally();
@@ -412,7 +412,7 @@ ui.onAction((action) => {
         return;
       }
       if (kind === 'rank-tab') { showRank(id); return; }
-      const buy = { buy: buyUpgrade, 'item-buy': buyItem, 'skin-buy': buySkin, 'skin-pick': pickSkin }[kind];
+      const buy = { buy: buyUpgrade, 'item-buy': buyItem, 'skin-buy': buySkin, 'skin-pick': pickSkin, 'pet-buy': buyPet, 'pet-toggle': togglePet }[kind];
       if (kind === 'tab') { shopTab = id; ui.show('shop', { save, tab: shopTab }); }
       else if (kind === 'train') {
         const before = rankOf(meritOf(save));

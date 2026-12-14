@@ -1,0 +1,38 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createGame, stepGame, addSoldiers } from '../src/sim.js';
+import { PET } from '../src/config.js';
+import { buyPet, togglePet } from '../src/progress.js';
+import { normalizeSave } from '../src/storage.js';
+import { emptyLevel, run, eventsOf } from './helpers/game.js';
+
+const walkers = (n, z) => Array.from({ length: n }, (_, i) => ({ id: 100 + i, kind: 'walker', x: 0, z: z + i * 0.5, hp: 30 }));
+
+test('the war dog runs beside the squad and bites zombies ahead', () => {
+  const lvl = () => emptyLevel({ zombies: walkers(4, 12) });
+  const without = createGame(lvl()), withPet = createGame(lvl(), { pet: true });
+  for (const g of [without, withPet]) g.soldiers.forEach((s) => { s.cooldown = 1e9; }); // only the dog can hurt them
+  run(without, 1.3); run(withPet, 1.3);
+  assert.ok(without.zombies.every((z) => z.alive && z.hp === 30), 'nobody else hurt them');
+  assert.ok(eventsOf(withPet, 'petBite').length >= 2);
+  assert.ok(withPet.zombies.some((z) => z.hp < 30 || !z.alive));
+  assert.ok(Math.abs(withPet.pet.z - withPet.squad.z) < 3, 'stays with the squad');
+});
+
+test('no war dog on the river stage', () => {
+  const g = createGame(emptyLevel({ bonus: true, current: { push: 0, period: 6 } }), { pet: true });
+  assert.equal(g.pet, null);
+});
+
+test('the war dog is bought once in the barracks and can be left home', () => {
+  const s = normalizeSave({});
+  s.coins = PET.cost - 1;
+  assert.equal(buyPet(s), false);
+  s.coins = PET.cost;
+  assert.equal(buyPet(s), true);
+  assert.deepEqual(s.pet, { owned: true, on: true });
+  assert.equal(s.coins, 0);
+  assert.equal(buyPet(s), false, 'only once');
+  togglePet(s); assert.equal(s.pet.on, false);
+  togglePet(s); assert.equal(s.pet.on, true);
+});

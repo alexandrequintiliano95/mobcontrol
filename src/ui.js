@@ -1,5 +1,5 @@
 // DOM interface: HUD, menus and toasts. Buttons carry data-action attributes.
-import { WEAPONS, UPGRADES, MODIFIERS, CARDS, COINS, ITEMS, SKINS, STREAK, BOSS_NAMES, ACHIEVEMENTS } from './config.js';
+import { WEAPONS, UPGRADES, MODIFIERS, CARDS, COINS, ITEMS, SKINS, STREAK, BOSS_NAMES, ACHIEVEMENTS, PET } from './config.js';
 import { upgradeCost, missionText, missionPay, upgradeLocked, streakPay, trainCost, canTrain, meritOf, rankOf } from './progress.js';
 import { helpSections } from './help.js';
 import { SOUND_GROUPS } from './audio.js';
@@ -341,6 +341,11 @@ export function createUi(doc) {
           r.prepend(sw);
           return r;
         });
+        // The war dog (pet): bought once, then taken along or left home.
+        const pet = save.pet ?? {};
+        const petRow = row(PET.label, pet.owned ? (pet.on ? 'Vai junto nas operações e morde os zumbis à frente' : 'Fica no quartel') : 'Um cachorro do exército que corre junto e morde os zumbis à frente',
+          null, pet.owned ? button('pet-toggle', pet.on ? 'LEVANDO' : 'LEVAR', false) : button('pet-buy', String(PET.cost), coins < PET.cost), pet.on ? 'worn' : '');
+        rows = [el('h3', 'shop-head', 'MASCOTE'), petRow, el('h3', 'shop-head', 'UNIFORMES'), ...rows];
       } else if (tab === 'medals') {
         // Achievements: medals kept for good, with the progress of the ones counted over many runs.
         const head = (text) => el('h3', 'shop-head', text);
