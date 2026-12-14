@@ -115,7 +115,7 @@ test('every try the two drawn weapons differ, and from operation 30 the choice b
 
 test('a blue gate never gives more than BLUE_GATE_MAX soldiers', async () => {
   const { BLUE_GATE_MAX } = await import('../src/config.js');
-  assert.equal(BLUE_GATE_MAX, 100);
+  assert.equal(BLUE_GATE_MAX, 80);
   for (const n of [150, 250, 300, 400]) for (const a of [0, 3, 9]) {
     for (const g of generateLevel(n, a).gates) assert.ok(g.value <= BLUE_GATE_MAX, `op ${n}: ${g.value}`);
   }
@@ -136,5 +136,17 @@ test('the blue gate right before the boss gives at most FINAL_GATE_MAX', async (
     const l = generateLevel(n);
     const last = l.gates.reduce((a, g) => (g.z > a.z ? g : a));
     assert.ok(last.value > 0 && last.value <= FINAL_GATE_MAX, `op ${n}: ${last.value}`);
+  }
+});
+
+test('besides the one before the boss, an operation has at most one blue gate, worth at most BLUE_GATE_MAX (80)', async () => {
+  const { BLUE_GATE_MAX } = await import('../src/config.js');
+  assert.equal(BLUE_GATE_MAX, 80);
+  for (let n = 1; n <= 400; n += 3) {
+    const l = generateLevel(n);
+    const last = l.gates.reduce((a, g) => (g.z > a.z ? g : a));
+    const blues = l.gates.filter((g) => g !== last && g.value > 0);
+    assert.ok(blues.length <= 1, `op ${n}: ${blues.map((g) => g.value)}`);
+    assert.ok(blues.every((g) => g.value <= BLUE_GATE_MAX));
   }
 });

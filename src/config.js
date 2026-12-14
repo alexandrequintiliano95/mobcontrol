@@ -28,7 +28,7 @@ export const BARREL_RADIUS = 0.75;
 export const GATE_PER_DAMAGE = 1;
 export const GATE_MAX = 30;
 // A blue gate never gives more than this (the owner found +146 too easy in the high operations).
-export const BLUE_GATE_MAX = 100;
+export const BLUE_GATE_MAX = 80;
 // The blue gate right before the boss gives at most this (the owner always reached the boss with 200+ soldiers).
 export const FINAL_GATE_MAX = 30;
 // A red gate never takes more than this (was 60; the owner raised it).

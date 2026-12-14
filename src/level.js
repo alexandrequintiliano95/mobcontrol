@@ -115,9 +115,14 @@ export function generateLevel(n, attempt = 0, { plain = false } = {}) {
   const maxBarrelHp = Math.min(700, 310 + 15 * n);
   const addBarrel = (x, z, hp, reward) => level.barrels.push({ id: nextId++, x, z, hp: Math.min(hp, maxBarrelHp), reward });
 
+  // One blue gate per operation on the road (the owner asked), besides the one right before the boss: once it is
+  // placed, later draws for a blue gate make a red one (same random draws, so the rest of the road does not move).
+  let blueOnRoad = 0;
   const addGate = (z, blue = rng.chance(D.blueGateChance) && !mod('noBlue'), most = BLUE_GATE_MAX) => {
     const side = rng.pick([-1, 1]);
     let value;
+    if (blue && most === BLUE_GATE_MAX && blueOnRoad >= 1) blue = false;
+    if (blue && most === BLUE_GATE_MAX) blueOnRoad++;
     if (blue) {
       value = Math.min(most, rng.int(3, 6) + Math.floor(n / 2));
       expN += value * 0.5;

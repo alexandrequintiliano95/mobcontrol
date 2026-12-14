@@ -26,6 +26,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 // will notice.
 export const UPDATES = Object.freeze([
   ['14/12/2026', [
+    'Portões azuis no meio da estrada: no máximo um por operação, de até +80.',
     'O portão azul do fim da estrada, antes do chefão, dá no máximo +30.',
     'Patentes mais espaçadas: Soldado 3 treinos, Cabo 8, Sargento 15, Tenente 24, Capitão 35, Major 48, Coronel 62, General 80 e Marechal 100.',
     'Como jogar: as patentes mostram quantos treinos cada uma pede.',
