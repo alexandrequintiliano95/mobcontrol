@@ -56,7 +56,7 @@ export async function signUp({ username, password, email } = {}, redis, now = Da
   if (!claimed) return { status: 409, ok: false, error: 'Esse usuário já existe. Escolha outro.' };
   const { salt, hash } = await passwordFields(password);
   // createdAt: when the account was made (UTC, ISO 8601). Accounts from before 2026-12-13 do not have it.
-  await redis([['HSET', keyOf(name), 'name', name, 'salt', salt, 'hash', hash, 'createdAt', new Date(now).toISOString(), 'email', mail]]);
+  await redis([['HSET', keyOf(name), 'name', name, 'salt', salt, 'hash', hash, 'createdAt', new Date(now).toISOString(), 'email', mail], ['HSET', NAMES, id, name]]);
   const user = { id, name };
   return { status: 200, ok: true, user, token: await newSession(user, redis) };
 }
@@ -81,10 +81,18 @@ export async function logIn({ username, password } = {}, redis) {
 }
 
 // The account behind a session token, or null.
+// The current name of each account by id (`account:names`): a renamed account keeps working on every device, whose
+// sessions still hold the old name.
+const NAMES = 'account:names';
+
 export async function sessionUser(token, redis) {
   if (typeof token !== 'string' || !/^[\w-]{20,100}$/.test(token)) return null;
   const [raw] = await redis([['GET', `session:${token}`]]);
-  try { return raw ? JSON.parse(raw) : null; } catch { return null; }
+  let user = null;
+  try { user = raw ? JSON.parse(raw) : null; } catch { return null; }
+  if (!user?.id) return null;
+  const [name] = await redis([['HGET', NAMES, user.id]]);
+  return name ? { ...user, name } : user;
 }
 
 export async function logOut(token, redis) {
@@ -128,4 +136,28 @@ export async function setEmail({ token, email } = {}, redis) {
   if (!mail) return { status: 400, ok: false, error: 'Informe um e-mail válido.' };
   await redis([['HSET', keyOf(user.name), 'email', mail]]);
   return { status: 200, ok: true };
+}
+
+// Changing the user name (the owner asked for a button in the game): same id, progress, ranking places and password.
+// At most one change an hour, so names in the ranking do not keep flipping.
+export async function renameUser({ token, username } = {}, redis) {
+  const user = await sessionUser(token, redis);
+  if (!user) return { status: 401, ok: false, error: 'Entre de novo na sua conta.' };
+  const name = cleanUsername(username);
+  if (!name) return { status: 400, ok: false, error: 'Usuário precisa de 3 a 20 letras ou números (pode usar espaço e _ . -).' };
+  const from = keyOf(user.name), to = keyOf(name);
+  const [owner] = await redis([['HGET', from, 'id']]);
+  if (owner !== user.id) return { status: 409, ok: false, error: 'Não foi possível trocar o nome agora. Saia e entre de novo.' };
+  if (from !== to) {
+    const [taken] = await redis([['HGET', to, 'id']]);
+    if (taken) return { status: 409, ok: false, error: 'Esse nome já é de outra conta. Escolha outro.' };
+  }
+  const [free] = await redis([['SET', `rename:wait:${user.id}`, '1', 'NX', 'EX', '3600']]);
+  if (free === null) return { status: 429, ok: false, error: 'Você trocou o nome há pouco. Tente de novo daqui a uma hora.' };
+  if (from !== to) {
+    const [moved] = await redis([['RENAMENX', from, to]]);
+    if (!moved) return { status: 409, ok: false, error: 'Esse nome já é de outra conta. Escolha outro.' };
+  }
+  await redis([['HSET', to, 'name', name], ['HSET', NAMES, user.id, name], ['HSET', 'rank:names', user.id, name]]);
+  return { status: 200, ok: true, user: { id: user.id, name } };
 }

@@ -143,3 +143,22 @@ test('one internet address can only create a few accounts an hour', async () => 
   assert.equal(keys.length, 2);
   assert.ok(keys.every((k) => !k.includes('1.2.3.4')), 'the address itself is not stored');
 });
+
+test('a signed-in player can change their user name; progress, ranking and every session follow it', async () => {
+  const { renameUser } = await import('../api/_account.js');
+  const r = fakeRedis();
+  const ana = await signUp({ username: 'Ana', password: 'segredo1', email: 'a@x.com' }, r);
+  const other = (await logIn({ username: 'ana', password: 'segredo1' }, r)).token; // another device
+  await signUp({ username: 'Bia', password: 'segredo2', email: 'b@x.com' }, r);
+  assert.equal((await renameUser({ token: ana.token, username: 'Bia' }, r)).status, 409, 'a name already taken');
+  assert.equal((await renameUser({ token: ana.token, username: 'x' }, r)).status, 400);
+  const out = await renameUser({ token: ana.token, username: 'Ana Paula' }, r);
+  assert.equal(out.ok, true);
+  assert.deepEqual(out.user, { id: ana.user.id, name: 'Ana Paula' });
+  assert.equal((await logIn({ username: 'ana paula', password: 'segredo1' }, r)).ok, true, 'logs in with the new name');
+  assert.equal((await logIn({ username: 'ana', password: 'segredo1' }, r)).ok, false, 'the old name is free');
+  assert.equal((await sessionUser(other, r)).name, 'Ana Paula', 'the other device follows the new name');
+  const [shown] = await r([['HGET', 'rank:names', ana.user.id]]);
+  assert.equal(shown, 'Ana Paula');
+  assert.equal((await renameUser({ token: ana.token, username: 'Ana P' }, r)).status, 429, 'one change at a time');
+});

@@ -178,7 +178,7 @@ export function createUi(doc) {
       $('acc-msg').textContent = message;
       $('acc-msg').className = good ? 'acc-msg good' : 'acc-msg';
       for (const b of doc.querySelectorAll('#screen-account button')) b.disabled = busy;
-      if (name) { $('acc-pass').value = ''; $('acc-email').value = ''; }
+      if (name) { $('acc-pass').value = ''; $('acc-email').value = ''; $('acc-rename').value = ''; }
     },
     // A notice over the menu: a tag, a title, some content and one button.
     popup({ tag, title, body, button = 'OK' }) {
@@ -206,6 +206,7 @@ export function createUi(doc) {
     },
     emailTyped() { return doc.getElementById('popup-email')?.value.trim() ?? ''; },
     accountEmail() { return $('acc-email-new').value.trim(); },
+    accountRename() { return $('acc-rename').value.trim(); },
     // The prize for days in a row: the 7 days, today's highlighted (`got` is what today paid).
     streak(got, level) {
       const el = (tag, cls, text) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };

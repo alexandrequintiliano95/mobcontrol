@@ -1,5 +1,5 @@
-// POST /api/account { action: signup | login | logout | save | load | emailStatus | setEmail, username?, password?, email?, token?, save? }.
-import { signUp, logIn, logOut, putSave, getSave, emailStatus, setEmail } from './_account.js';
+// POST /api/account { action: signup | login | logout | save | load | emailStatus | setEmail | rename, username?, password?, email?, token?, save? }.
+import { signUp, logIn, logOut, putSave, getSave, emailStatus, setEmail, renameUser } from './_account.js';
 import { redisFromEnv, reply } from './_rank.js';
 
 export default async function handler(req, res) {
@@ -17,6 +17,7 @@ export default async function handler(req, res) {
       : b.action === 'load' ? await getSave(b.token, redis)
       : b.action === 'emailStatus' ? await emailStatus(b.token, redis)
       : b.action === 'setEmail' ? await setEmail(b, redis)
+      : b.action === 'rename' ? await renameUser(b, redis)
       : { status: 400, ok: false, error: 'ação desconhecida' };
     return reply(res, out);
   } catch {

@@ -31,3 +31,4 @@ export const pushSave = (token, save) => call({ action: 'save', token, save });
 export const pullSave = (token) => call({ action: 'load', token });
 export const emailStatus = (token) => call({ action: 'emailStatus', token });
 export const setEmail = (token, email) => call({ action: 'setEmail', token, email });
+export const renameUser = (token, username) => call({ action: 'rename', token, username });

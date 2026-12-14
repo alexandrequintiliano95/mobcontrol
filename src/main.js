@@ -6,7 +6,7 @@ import { createView } from './render/view.js';
 import { createUi } from './ui.js';
 import { createInput } from './input.js';
 import { loadSave, saveSave, normalizeSave, pickSave, saveData, MAX_LEVEL } from './storage.js';
-import { loadAuth, saveAuth, signUp, logIn, logOut, pushSave, pullSave, emailStatus, setEmail } from './account.js';
+import { loadAuth, saveAuth, signUp, logIn, logOut, pushSave, pullSave, emailStatus, setEmail, renameUser } from './account.js';
 import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
 import { WEAPONS, CARDS, THEMES } from './config.js';
@@ -337,6 +337,16 @@ ui.onAction((action) => {
     case 'account': setState('account'); break;
     case 'acc-login': accountAction('login'); break;
     case 'acc-signup': accountAction('signup'); break;
+    case 'acc-rename': {
+      const typed = ui.accountRename();
+      if (!typed || !auth) break;
+      ui.account({ name: userName(), good: true, message: 'Salvando...' });
+      renameUser(auth.token, typed).then((r) => {
+        if (r.ok && r.user) { auth = { ...auth, user: r.user }; saveAuth(auth); shareScore(); }
+        ui.account({ name: userName(), good: r.ok, message: r.ok ? `Agora você é ${r.user.name}.` : r.error ?? 'Não foi possível trocar o nome.' });
+      });
+      break;
+    }
     case 'acc-email': {
       const typed = ui.accountEmail();
       ui.account({ name: userName(), good: true, message: 'Salvando...' });
