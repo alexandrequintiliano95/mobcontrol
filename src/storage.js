@@ -62,7 +62,7 @@ export function loadSave(storage = defaultStorage()) {
 
 // Any stored or downloaded save, repaired into a valid one (defaults for anything missing or nonsense).
 export function normalizeSave(data) {
-  const fresh = () => ({ ...DEFAULTS, seen: [...DEFAULTS.seen], upgrades: noUpgrades(), ...extras(), ...ranking(), updatedAt: 0, prankSeen: 0, streak: streakOf(), training: trainingOf(), bonusDone: 0, soundsOff: [], achievements: [], medalsPaid: [], stats: statsOf(), pet: { owned: false, on: false }, daily: { day: '', best: 0, paid: false } });
+  const fresh = () => ({ ...DEFAULTS, seen: [...DEFAULTS.seen], upgrades: noUpgrades(), ...extras(), ...ranking(), updatedAt: 0, prankSeen: 0, streak: streakOf(), training: trainingOf(), bonusDone: 0, soundsOff: [], achievements: [], medalsPaid: [], stats: statsOf(), pet: { owned: false, on: false }, daily: { day: '', best: 0, paid: false }, potChecked: '' });
   if (!data || typeof data !== 'object' || Array.isArray(data)) return fresh();
   // A save from another season starts over; only the sound and vibration settings carry on.
   if (data.season !== SEASON) {
@@ -95,6 +95,7 @@ export function normalizeSave(data) {
     achievements: achievementsOf(data.achievements),
     medalsPaid: achievementsOf(data.medalsPaid),
     pet: { owned: data.pet?.owned === true, on: data.pet?.owned === true && data.pet?.on !== false },
+    potChecked: typeof data.potChecked === 'string' ? data.potChecked : '',
     daily: { day: typeof data.daily?.day === 'string' ? data.daily.day : '', best: Number.isInteger(data.daily?.best) ? data.daily.best : 0, paid: data.daily?.paid === true },
     stats: statsOf(data.stats),
   };
@@ -113,7 +114,7 @@ export const saveData = (save) => ({
   season: SEASON, level: save.level, sound: save.sound, vibe: save.vibe, seen: save.seen ?? [...DEFAULTS.seen], coins: save.coins ?? 0, upgrades: save.upgrades ?? noUpgrades(),
   items: save.items, missions: save.missions, skins: save.skins, skin: save.skin, rank: save.rank, updatedAt: save.updatedAt ?? 0,
   prankSeen: save.prankSeen ?? 0, streak: save.streak ?? streakOf(),
-  training: save.training ?? trainingOf(), bonusDone: save.bonusDone ?? 0, soundsOff: save.soundsOff ?? [], achievements: save.achievements ?? [], medalsPaid: save.medalsPaid ?? [], pet: save.pet ?? { owned: false, on: false }, daily: save.daily ?? { day: '', best: 0, paid: false }, stats: save.stats ?? statsOf(),
+  training: save.training ?? trainingOf(), bonusDone: save.bonusDone ?? 0, soundsOff: save.soundsOff ?? [], achievements: save.achievements ?? [], medalsPaid: save.medalsPaid ?? [], pet: save.pet ?? { owned: false, on: false }, daily: save.daily ?? { day: '', best: 0, paid: false }, potChecked: save.potChecked ?? '', stats: save.stats ?? statsOf(),
 });
 
 // Stores the save, stamped with when (`now`), so two devices of one account can tell which is newer.

@@ -61,7 +61,14 @@ export function createUi(doc) {
         $('btn-account').textContent = data.user ? `LOGIN: ${data.user.toUpperCase()}` : 'LOGIN';
         $('btn-bonus').hidden = !data.bonus;
         $('btn-daily').hidden = !data.daily;
-        if (data.daily) $('btn-daily').textContent = `DESAFIO DO DIA: OPERAÇÃO ${data.daily.op}${data.daily.paid ? ` · MELHOR: ${data.daily.best}` : ' (3x MOEDAS)'}`;
+        if (data.daily) {
+          // Big like JOGAR: the title, and a smaller line with the operation and the player's best of the day.
+          const title = doc.createElement('span'), sub = doc.createElement('span');
+          title.textContent = 'DESAFIO DO DIA';
+          sub.className = 'daily-sub';
+          sub.textContent = `Operação ${data.daily.op} · ${data.daily.best ? `seu melhor hoje: ${data.daily.best}` : 'o 1º do dia leva o pote'}`;
+          $('btn-daily').replaceChildren(title, sub);
+        }
         $('menu-event').hidden = !data.event;
         $('menu-event').textContent = data.event ? `EVENTO DO FIM DE SEMANA: ${data.event.label.toUpperCase()}. ${data.event.text}` : '';
         if (data.rank) $('menu-rank').replaceChildren(emblemEl(doc, data.rank.index), doc.createTextNode(`PATENTE: ${data.rank.label.toUpperCase()}`));
@@ -111,7 +118,7 @@ export function createUi(doc) {
         }
         if (data.daily) {
           $('won-title').textContent = 'DESAFIO DO DIA CONCLUÍDO!';
-          $('won-detail').textContent = `${data.soldiers} soldados chegaram ao fim (seu melhor hoje: ${data.daily.best})`;
+          $('won-detail').textContent = `${data.soldiers} soldados chegaram ao fim (seu melhor hoje: ${data.daily.best}). As moedas da vitória foram para o pote do dia: o 1º do ranking DESAFIO leva tudo.`;
         }
       }
       if (screen === 'lost') {
@@ -152,7 +159,7 @@ export function createUi(doc) {
     // Ranking screen: the chosen tab, the nickname box, and either a message or the board.
     rank({ tab, name, board, message }) {
       for (const b of doc.querySelectorAll('.rank-tabs button')) b.classList.toggle('on', b.dataset.tab === tab);
-      $('rank-what').textContent = BOARD_INFO[tab].what;
+      $('rank-what').textContent = tab === 'daily' && board?.pot !== undefined ? `${BOARD_INFO[tab].what}. Pote de hoje: ${board.pot.toLocaleString('pt-BR')} moedas.` : BOARD_INFO[tab].what;
       $('rank-login').hidden = !!name;
       const mine = $('rank-mine'), list = $('rank-list');
       const el = (cls, text) => { const e = doc.createElement('div'); e.className = cls; e.textContent = text; return e; };
@@ -199,6 +206,12 @@ export function createUi(doc) {
       $('popup-box').hidden = false;
     },
     closePopup() { $('popup-box').hidden = true; },
+    // Yesterday's daily challenge pot, won.
+    potWon(coins) {
+      const p = doc.createElement('p');
+      p.textContent = `Você terminou ontem em 1º no desafio do dia e levou o pote: +${coins.toLocaleString('pt-BR')} moedas.`;
+      this.popup({ tag: 'DESAFIO DO DIA', title: 'VOCÊ LEVOU O POTE!', body: [p], button: 'OK' });
+    },
     // Asks an account made before sign-up wanted an e-mail for one (kept only with the account, never shown).
     askEmail(message = '') {
       const p = doc.createElement('p');

@@ -1,9 +1,9 @@
 // "What's new" notice: shown once per device on the menu when `id` changes (players who just started skip it).
 export const NEWS = Object.freeze({
-  id: '2026-12-14',
+  id: '2026-12-14b',
   title: 'DESAFIO DO DIA, ARMAS NOVAS E MASCOTE!',
   items: Object.freeze([
-    ['Desafio do dia', 'Uma operação igual para todo mundo, que muda todo dia (a partir da Operação 30). A primeira vitória paga 3x, e o melhor resultado vai para a aba DESAFIO do ranking.'],
+    ['Desafio do dia', 'Uma operação igual para todo mundo, que muda todo dia (a partir da Operação 30). As moedas de cada vitória, de qualquer jogador, vão para o pote, e quem terminar o dia em 1º na aba DESAFIO leva tudo.'],
     ['Armas novas', 'Lança-chamas a partir da Operação 60 e Laser a partir da 100.'],
     ['Mascote', 'O Cão de guerra, na aba Visual do quartel, corre junto e morde os zumbis à frente.'],
     ['Fim de semana', 'Todo sábado e domingo vale um evento: moedas em dobro, reforço inicial ou cartas turbinadas.'],
@@ -26,7 +26,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 // will notice.
 export const UPDATES = Object.freeze([
   ['14/12/2026', [
-    'Desafio do dia: uma operação igual para todo mundo, que muda todo dia, com prêmio e aba própria no ranking (a partir da Operação 30).',
+    'Desafio do dia: uma operação igual para todo mundo, que muda todo dia (a partir da Operação 30); as vitórias de todos enchem um pote, e o 1º do dia leva tudo.',
     'Da Operação 100 em diante os itens ficam mais caros (o dobro na 200); as missões de itens pagam mais junto.',
     'Armas novas: Lança-chamas a partir da Operação 60 e Laser a partir da 100.',
     'Mascote: o Cão de guerra, na aba Visual do quartel, corre junto e morde os zumbis à frente.',

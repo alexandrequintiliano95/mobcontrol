@@ -380,3 +380,11 @@ button.toggle.small-toggle.off { opacity: 0.55; text-decoration: line-through; }
 /* Ranking tabs: seven, in rows of four (the barracks' two-row layout is for five). */
 .shop-tabs.rank-tabs { grid-template-columns: repeat(4, 1fr); }
 .shop-tabs.rank-tabs button { grid-column: span 1; flex: none; font-size: 10px; }
+
+/* Daily challenge on the menu: as big as JOGAR, in purple so the two stand apart, with a smaller second line. */
+button.big.daily-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 22px;
+  background: linear-gradient(180deg, #b47cff, #7b3fe4); color: #fff; box-shadow: 0 5px 0 #4b2290; font-size: 20px; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3); }
+button.big.daily-btn:active { box-shadow: 0 2px 0 #4b2290; }
+.daily-sub { font-size: 12px; font-weight: 800; opacity: 0.95; letter-spacing: 0.2px; }
+/* JOGAR and DESAFIO DO DIA the same width on the menu. */
+#screen-menu button.big { width: min(270px, 82vw); min-width: 0; }

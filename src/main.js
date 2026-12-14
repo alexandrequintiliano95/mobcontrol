@@ -10,9 +10,9 @@ import { loadAuth, saveAuth, signUp, logIn, logOut, pushSave, pullSave, emailSta
 import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
 import { WEAPONS, CARDS, THEMES, WEEKEND_EVENTS } from './config.js';
-import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked } from './progress.js';
+import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked, dailyDay } from './progress.js';
 import { NEWS, newsPending, markNewsSeen } from './news.js';
-import { sendScore, loadBoard } from './ranking.js';
+import { sendScore, loadBoard, claimPot } from './ranking.js';
 import { weekKey } from './week.js';
 import { needsUpdate, applyUpdate } from './update.js';
 import { prankFor, PRANK } from './prank.js';
@@ -152,7 +152,24 @@ const inviteLogin = (n) => !auth && !testRun() && n % LOGIN_INVITE_EVERY === 0;
 // the development computer, which has no account server, nor in the demo). `gate`: the login screen is the required one.
 const mustLogIn = () => !auth && !flags.local && !DEMO;
 let gate = false;
-const shareScore = () => { if (auth && !testRun()) sendScore({ ...rankingScore(save, weekKey()), token: auth.token }); };
+// A daily challenge win waiting to be sent: it adds its coins to the day's pot (once).
+let potWin = null;
+const shareScore = () => {
+  if (!auth || testRun()) return;
+  sendScore({ ...rankingScore(save, weekKey()), ...(potWin && { dailyWin: potWin }), token: auth.token });
+  potWin = null;
+};
+// Yesterday's pot: paid to this player if they ended 1st on yesterday's daily challenge (asked once per day).
+let potPrize = 0;
+async function checkPot() {
+  const yesterday = dailyDay(new Date(Date.now() - 86400000));
+  if (!auth || save.potChecked === yesterday || save.daily?.day !== yesterday || !(save.daily.best > 0)) return;
+  const r = await claimPot(auth.token, yesterday);
+  if (!r) return;
+  save.potChecked = yesterday;
+  if (r.coins > 0) { save.coins += r.coins; potPrize = r.coins; }
+  persist();
+}
 
 // Saves on this device and, signed in, sends the save to the account a moment later (several changes, one upload).
 let pushTimer = 0;
@@ -206,7 +223,7 @@ async function showRank(tab = rankTab) {
   if (!auth) { ui.rank({ tab, name: null, message: 'Faça login para aparecer no ranking.' }); }
   else ui.rank({ tab, name: userName() });
   try {
-    const board = await loadBoard(tab, auth?.user.id, tab === 'daily' ? today() : '');
+    const board = await loadBoard(tab, auth?.user.id, tab === 'daily' ? dailyDay() : '');
     if (ask === rankAsked && state === 'rank') ui.rank({ tab, name: userName(), board });
   } catch {
     if (ask === rankAsked && state === 'rank') ui.rank({ tab, name: userName(), message: 'Ranking indisponível agora. Tente de novo mais tarde.' });
@@ -268,7 +285,7 @@ async function checkEmail() {
 function storageOrNull() { try { return localStorage; } catch { return null; } }
 // This weekend's event (none on weekdays, nor in the demo).
 const weekendEvent = () => (DEMO ? null : WEEKEND_EVENTS[eventFor(new Date())] ?? null);
-const menuData = () => ({ event: weekendEvent(), daily: DEMO || !dailyUnlocked(save) ? null : { ...dailyFor(today()), paid: save.daily?.day === today() && save.daily.paid, best: save.daily?.day === today() ? save.daily.best : 0 }, level: levelNumber, coins: save.coins, user: userName(), rank: rankOf(meritOf(save)), bonus: DEMO ? null : bonusFor(save) });
+const menuData = () => ({ event: weekendEvent(), daily: DEMO || !dailyUnlocked(save) ? null : { ...dailyFor(dailyDay()), best: save.daily?.day === dailyDay() ? save.daily.best : 0 }, level: levelNumber, coins: save.coins, user: userName(), rank: rankOf(meritOf(save)), bonus: DEMO ? null : bonusFor(save) });
 function menuPopups() {
   if (state !== 'menu' || popupOpen || DEMO) return;
   if (newsPending(storageOrNull(), save.level <= 1 && !auth)) { popupOpen = true; ui.news(NEWS); return; }
@@ -276,6 +293,7 @@ function menuPopups() {
   const coinsBefore = save.coins;
   checkAchievements(save, null);
   if (save.coins !== coinsBefore) { persist(); ui.show('menu', menuData()); }
+  if (potPrize > 0) { const coins = potPrize; potPrize = 0; popupOpen = true; ui.potWon(coins); ui.show('menu', menuData()); return; }
   if (auth && emailAsk && !emailAskedNow) { emailAskedNow = true; popupOpen = true; popupKind = 'email'; ui.askEmail(); return; }
   const got = claimStreak(save, today());
   if (got) {
@@ -333,7 +351,7 @@ ui.onAction((action) => {
   switch (action) {
     case 'play': play(); break;
     case 'bonus': { const op = bonusFor(save); if (op) { levelNumber = save.level; play(op); } break; }
-    case 'daily': if (!DEMO && dailyUnlocked(save)) { levelNumber = save.level; play(null, dailyFor(today())); } break;
+    case 'daily': if (!DEMO && dailyUnlocked(save)) { levelNumber = save.level; play(null, dailyFor(dailyDay())); } break;
     case 'pause': if (state === 'playing') setState('paused'); break;
     case 'resume': if (state === 'paused') setState('playing'); break;
     // A river stage has one try: after it, "try again" goes on to the next operation.
@@ -515,6 +533,7 @@ function afterSteps(events) {
       const won = game.phase === 'won';
       stars = won ? starsFor(game.soldiers.length, peak) : 0;
       earned = testRun() ? 0 : dailyResult(save, dailyRun.day, { won, soldiers: game.soldiers.length, stars });
+      if (won && !testRun()) potWin = { day: dailyRun.day, stars };
       missionsDone = []; medalsDone = [];
       persist();
       shareScore();
@@ -622,7 +641,7 @@ function frame(now) {
 
 newGame();
 // Signed in: bring in the cloud save if it is ahead, and keep this device's place on the boards current.
-ready = syncFromCloud().catch(() => {}).then(() => checkEmail().catch(() => {}));
+ready = syncFromCloud().catch(() => {}).then(() => checkEmail().catch(() => {})).then(() => checkPot().catch(() => {}));
 ready.then(shareScore);
 setState('menu');
 // New versions: checked now, whenever the game comes back to the screen, and every 5 minutes while it is open.

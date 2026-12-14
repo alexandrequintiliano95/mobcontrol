@@ -18,6 +18,7 @@ export function fakeRedis() {
       case 'SET': { const [k, v, ...opts] = a; if (opts.includes('NX') && kv.has(k)) return null; kv.set(k, String(v)); return 'OK'; }
       case 'GET': return kv.get(a[0]) ?? null;
       case 'DEL': { let n = 0; for (const k of a) if (kv.delete(k)) n++; return n; }
+      case 'INCRBY': { const v = Number(kv.get(a[0]) ?? 0) + Number(a[1]); kv.set(a[0], String(v)); return v; }
       case 'INCR': { const v = Number(kv.get(a[0]) ?? 0) + 1; kv.set(a[0], String(v)); return v; }
       case 'EXPIRE': return 1;
       default: throw new Error(cmd);

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dailyFor, dailyResult, dailyUnlocked, winCoins, rankingScore } from '../src/progress.js';
+import { dailyFor, dailyResult, dailyUnlocked, rankingScore } from '../src/progress.js';
 import { DAILY, SEASON } from '../src/config.js';
 import { normalizeSave } from '../src/storage.js';
 import { generateLevel } from '../src/level.js';
@@ -19,17 +19,24 @@ test('it opens once the player has won DAILY.from operations', () => {
   assert.equal(dailyUnlocked(normalizeSave({ season: SEASON, level: DAILY.from + 1 })), true);
 });
 
-test('the first win of the day pays DAILY.pay times a win; the best result of the day is kept', () => {
+test('a daily run pays nothing to the player (the coins go to the pot); the best result of the day is kept', () => {
   const s = normalizeSave({ season: SEASON, level: 80 });
-  const day = '2026-12-14', { op } = dailyFor(day);
+  const day = '2026-12-14';
+  const coins = s.coins;
   assert.equal(dailyResult(s, day, { won: false, soldiers: 0, stars: 0 }), 0);
-  const paid = dailyResult(s, day, { won: true, soldiers: 120, stars: 2 });
-  assert.equal(paid, Math.round(winCoins(op, 2) * DAILY.pay));
-  assert.equal(dailyResult(s, day, { won: true, soldiers: 90, stars: 3 }), 0, 'only the first win pays');
+  assert.equal(dailyResult(s, day, { won: true, soldiers: 120, stars: 2 }), 0);
+  assert.equal(s.coins, coins);
+  dailyResult(s, day, { won: true, soldiers: 90, stars: 3 });
   assert.equal(s.daily.best, 120);
   dailyResult(s, day, { won: true, soldiers: 150, stars: 3 });
   assert.equal(s.daily.best, 150);
   assert.deepEqual(rankingScore(s, '2026-W51').daily, { day, score: 150 });
   dailyResult(s, '2026-12-15', { won: true, soldiers: 40, stars: 1 });
   assert.equal(s.daily.best, 40, 'a new day starts over');
+});
+
+test('the challenge day follows Brasília time, the same for everyone', async () => {
+  const { dailyDay } = await import('../src/progress.js');
+  assert.equal(dailyDay(new Date(Date.UTC(2026, 11, 15, 2, 59))), '2026-12-14');
+  assert.equal(dailyDay(new Date(Date.UTC(2026, 11, 15, 3, 0))), '2026-12-15');
 });

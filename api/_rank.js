@@ -2,7 +2,8 @@
 // not exposed as functions by Vercel. Scores live in Redis sorted sets, one per board; names in one hash.
 import { weekKey } from '../src/week.js';
 import { cleanName } from '../src/ranking.js';
-import { SEASON, MAX_SOLDIERS } from '../src/config.js';
+import { SEASON, MAX_SOLDIERS, DAILY } from '../src/config.js';
+import { dailyDay, dailyFor, winCoins } from '../src/progress.js';
 import { sessionUser } from './_account.js';
 
 // Board id -> which field of a submitted score it ranks.
@@ -18,8 +19,9 @@ export const PACE = { opSeconds: 30, slack: 3 };
 
 // One set of boards per season (see SEASON in config.js).
 const keyOf = (board, now) => (board === 'week' ? `rank:s${SEASON}:week:${weekKey(now)}` : `rank:s${SEASON}:${board}`);
-// Daily challenge board: one per day (YYYY-MM-DD, the player's local date), kept for a few days.
+// Daily challenge board and pot: one per day (YYYY-MM-DD, Brasília date, see dailyDay), kept for a few days.
 const dailyKey = (day) => `rank:s${SEASON}:daily:${day}`;
+const potKey = (day) => `rank:s${SEASON}:pot:${day}`;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const dayOf = (d) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
 // A day near the server's (players are in other time zones, so the day before and after are fine too).
@@ -68,20 +70,26 @@ export async function submitScore(body, redis, now = new Date()) {
   const cmds = [['HSET', 'rank:names', s.id, s.name], ['HSET', BADGES, s.id, `${s.merit}|${s.gold ? 1 : 0}|${s.medals ?? 0}`]];
   for (const [board, field] of Object.entries(BOARDS)) cmds.push(['ZADD', keyOf(board, now), 'GT', String(s[field]), s.id]);
   cmds.push(['EXPIRE', keyOf('week', now), String(60 * 60 * 24 * 21)]);
-  // Daily challenge: the best soldiers of the day, for a day near today.
-  const d = body?.daily;
-  if (d && DAY.test(String(d.day)) && dayNear(d.day, now) && Number.isInteger(d.score) && d.score >= 0 && d.score <= MAX_SOLDIERS) {
+  // Daily challenge: the best soldiers of today's challenge (a day that is over no longer counts: its pot is settled).
+  const today = dailyDay(now), d = body?.daily;
+  if (d && d.day === today && Number.isInteger(d.score) && d.score >= 0 && d.score <= MAX_SOLDIERS) {
     cmds.push(['ZADD', dailyKey(d.day), 'GT', String(d.score), s.id], ['EXPIRE', dailyKey(d.day), String(60 * 60 * 24 * 4)]);
   }
   await redis(cmds);
+  // A daily win adds its coins to the day's pot, computed here from the day's operation (at most one every potEvery s).
+  const w = body?.dailyWin;
+  if (w && w.day === today && Number.isInteger(w.stars) && w.stars >= 1 && w.stars <= 3) {
+    const [free] = await redis([['SET', `rank:s${SEASON}:potwait:${s.id}`, '1', 'NX', 'EX', String(DAILY.potEvery)]]);
+    if (free !== null) await redis([['INCRBY', potKey(today), String(winCoins(dailyFor(today).op, w.stars))], ['EXPIRE', potKey(today), String(60 * 60 * 24 * 8)]]);
+  }
   return { status: 200, ok: true };
 }
 
 // Top 50 of a board, plus the asking player's own place (rank counts from 1).
 export async function readBoard(board, me, redis, now = new Date(), day = null) {
   if (!BOARDS[board] && board !== 'daily') return { status: 400, ok: false, error: 'ranking desconhecido' };
-  if (board === 'daily' && !DAY.test(String(day ?? dayOf(now)))) return { status: 400, ok: false, error: 'dia inválido' };
-  const key = board === 'daily' ? dailyKey(day ?? dayOf(now)) : keyOf(board, now), asker = ID.test(String(me)) ? me : null;
+  if (board === 'daily' && !DAY.test(String(day ?? dailyDay(now)))) return { status: 400, ok: false, error: 'dia inválido' };
+  const key = board === 'daily' ? dailyKey(day ?? dailyDay(now)) : keyOf(board, now), asker = ID.test(String(me)) ? me : null;
   const [flat, rank, score] = await redis([
     ['ZREVRANGE', key, '0', String(TOP - 1), 'WITHSCORES'],
     ...(asker ? [['ZREVRANK', key, asker], ['ZSCORE', key, asker]] : []),
@@ -94,6 +102,10 @@ export async function readBoard(board, me, redis, now = new Date(), day = null) 
     return { rank: i + 1, name: names[i] ?? '???', score: scores[i], me: id === asker, merit: Number(merit) || 0, gold: gold === '1', medals: Number(medals) || 0 };
   });
   const mine = asker && rank !== null && rank !== undefined ? { rank: Number(rank) + 1, score: Number(score) } : null;
+  if (board === 'daily') {
+    const [pot] = await redis([['GET', potKey(day ?? dailyDay(now))]]);
+    return { status: 200, ok: true, rows, mine, pot: Number(pot ?? 0) };
+  }
   return { status: 200, ok: true, rows, mine };
 }
 
@@ -124,4 +136,18 @@ export function redisFromEnv(env = process.env, fetchFn = fetch) {
 export function reply(res, out) {
   res.setHeader('Cache-Control', 'no-store');
   res.status(out.status ?? 200).json(out);
+}
+
+// The pot of a day that is over goes to the 1st of that day's board, once. Returns the coins for the asking player.
+export async function claimPot(body, redis, now = new Date()) {
+  const user = await sessionUser(body?.token, redis);
+  if (!user) return { status: 401, ok: false, coins: 0 };
+  const day = String(body?.day ?? '');
+  if (!DAY.test(day) || day >= dailyDay(now)) return { status: 200, ok: true, coins: 0 };
+  const [top] = await redis([['ZREVRANGE', dailyKey(day), '0', '0']]);
+  if (!top || top[0] !== user.id) return { status: 200, ok: true, coins: 0 };
+  const [first] = await redis([['SET', `rank:s${SEASON}:potpaid:${day}`, user.id, 'NX', 'EX', String(60 * 60 * 24 * 8)]]);
+  if (first === null) return { status: 200, ok: true, coins: 0 };
+  const [pot] = await redis([['GET', potKey(day)]]);
+  return { status: 200, ok: true, coins: Number(pot ?? 0) };
 }

@@ -121,12 +121,12 @@ test('the general board only rises as fast as operations can be played since the
   assert.equal(await level(), 150);
 });
 
-test('the daily challenge board: best soldiers of the day, only for today or yesterday, at most MAX_SOLDIERS', async () => {
+test('the daily challenge board: best soldiers of the day (Brasília day), at most MAX_SOLDIERS', async () => {
   const { MAX_SOLDIERS } = await import('../src/config.js');
+  const { dailyDay } = await import('../src/progress.js');
   const redis = fakeRedis();
   const { token, user } = await signUp({ username: 'Ana', password: 'segredo1', email: 'a@x.com' }, redis);
-  const day = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const today = day(NOW);
+  const today = dailyDay(NOW);
   const send = async (daily) => { await redis([['DEL', `rank:wait:${user.id}`]]); return submitScore(score({ token, daily }), redis, NOW); };
   await send({ day: today, score: 90 });
   await send({ day: today, score: 70 });
@@ -137,4 +137,31 @@ test('the daily challenge board: best soldiers of the day, only for today or yes
   board = await readBoard('daily', user.id, redis, NOW, today);
   assert.equal(board.rows[0].score, 90, 'impossible scores and other days are ignored');
   assert.equal((await readBoard('daily', user.id, redis, NOW, '2026-01-01')).rows.length, 0);
+});
+
+test('the daily pot: every win adds its coins (at most one every 30 s per player); the day after, the 1st takes it all, once', async () => {
+  const { dailyDay, dailyFor, winCoins } = await import('../src/progress.js');
+  const { claimPot } = await import('../api/_rank.js');
+  const redis = fakeRedis();
+  const ana = await signUp({ username: 'Ana', password: 'segredo1', email: 'a@x.com' }, redis);
+  const bia = await signUp({ username: 'Bia', password: 'segredo2', email: 'b@x.com' }, redis);
+  const day = dailyDay(NOW), op = dailyFor(day).op;
+  const at = (ms) => new Date(NOW.getTime() + ms);
+  const send = async (who, o, ms) => { await redis([['DEL', `rank:wait:${who.user.id}`]]); return submitScore(score({ token: who.token, ...o }), redis, at(ms)); };
+  await send(ana, { daily: { day, score: 120 }, dailyWin: { day, stars: 3 } }, 0);
+  await send(ana, { daily: { day, score: 120 }, dailyWin: { day, stars: 3 } }, 5000); // too soon: not added
+  await send(bia, { daily: { day, score: 80 }, dailyWin: { day, stars: 2 } }, 0);
+  await redis([['DEL', `rank:s3:potwait:${ana.user.id}`]]); // (the fake Redis does not expire keys: 30 s went by)
+  await send(ana, { daily: { day, score: 130 }, dailyWin: { day, stars: 1 } }, 40000);
+  const pot = winCoins(op, 3) + winCoins(op, 2) + winCoins(op, 1);
+  assert.equal((await readBoard('daily', ana.user.id, redis, NOW, day)).pot, pot);
+  // While the day is on, nobody takes it.
+  assert.equal((await claimPot({ token: ana.token, day }, redis, at(60000))).coins, 0);
+  const tomorrow = at(26 * 3600_000);
+  assert.equal((await claimPot({ token: bia.token, day }, redis, tomorrow)).coins, 0, 'only the 1st');
+  assert.equal((await claimPot({ token: ana.token, day }, redis, tomorrow)).coins, pot);
+  assert.equal((await claimPot({ token: ana.token, day }, redis, tomorrow)).coins, 0, 'paid once');
+  // Results for a day that is over no longer count.
+  await send(bia, { daily: { day, score: 299 } }, 26 * 3600_000);
+  assert.equal((await readBoard('daily', ana.user.id, redis, tomorrow, day)).rows[0].name, 'Ana');
 });
