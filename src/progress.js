@@ -1,5 +1,5 @@
 // Coins and permanent upgrades (the barracks). Pure functions over the save object.
-import { UPGRADES, COINS, ITEMS, SKINS, MISSION_TYPES, DAILY_MISSIONS, LONG_MISSIONS, MISSION_SERIES, STREAK, TRAINING, RANKS, BONUS, ACHIEVEMENTS, ACHIEVEMENT_STATS, CHEST } from './config.js';
+import { UPGRADES, COINS, ITEMS, SKINS, MISSION_TYPES, DAILY_MISSIONS, LONG_MISSIONS, MISSION_SERIES, STREAK, TRAINING, RANKS, BONUS, ACHIEVEMENTS, ACHIEVEMENT_STATS, CHEST, WEEKEND_EVENTS } from './config.js';
 import { createRng } from './rng.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -279,4 +279,15 @@ export function openChest(save, n, rng = Math.random) {
   const count = k % 1 < CHEST.twoItems ? 2 : 1;
   save.items[item] = (save.items[item] ?? 0) + count;
   return { item, count };
+}
+
+// The weekend event of a date (local time): null from Monday to Friday; on Saturday and Sunday one of WEEKEND_EVENTS,
+// taking turns week after week (counted from a fixed Monday, so every player gets the same one).
+export function eventFor(date = new Date()) {
+  const day = date.getDay();
+  if (day !== 0 && day !== 6) return null;
+  const monday = new Date(date.getFullYear(), date.getMonth(), date.getDate() - ((day + 6) % 7));
+  const weeks = Math.round((monday - new Date(2026, 0, 5)) / (7 * 86400000));
+  const ids = Object.keys(WEEKEND_EVENTS);
+  return ids[((weeks % ids.length) + ids.length) % ids.length];
 }

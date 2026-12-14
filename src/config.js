@@ -265,6 +265,14 @@ export const ACHIEVEMENTS = deepFreeze({
 });
 export const ACHIEVEMENT_STATS = deepFreeze(['kills', 'dogs', 'cards', 'river', 'stars3']);
 
+// Weekend events: on Saturday and Sunday one of these holds for everyone, a different one each weekend in turn
+// (eventFor in progress.js; the owner asked for weekend events).
+export const WEEKEND_EVENTS = deepFreeze({
+  doubleCoins: { label: 'Moedas em dobro', text: 'Toda partida paga o dobro de moedas.', coins: 2 },
+  headStart: { label: 'Reforço inicial', text: 'O batalhão começa a operação com 15 soldados a mais.', soldiers: 15 },
+  longCards: { label: 'Cartas turbinadas', text: 'Os bônus das cartas duram o dobro do tempo.', cardTime: 2 },
+});
+
 // Chest opened after every operation won with 3 stars: half the time coins (one to two times a 1-star win of that
 // operation), otherwise one item at random (sometimes two).
 export const CHEST = deepFreeze({ coinsChance: 0.5, coins: [1, 2], twoItems: 0.3 });

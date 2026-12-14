@@ -9,8 +9,8 @@ import { loadSave, saveSave, normalizeSave, pickSave, saveData, MAX_LEVEL } from
 import { loadAuth, saveAuth, signUp, logIn, logOut, pushSave, pullSave, emailStatus, setEmail, renameUser } from './account.js';
 import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
-import { WEAPONS, CARDS, THEMES } from './config.js';
-import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest } from './progress.js';
+import { WEAPONS, CARDS, THEMES, WEEKEND_EVENTS } from './config.js';
+import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor } from './progress.js';
 import { NEWS, newsPending, markNewsSeen } from './news.js';
 import { sendScore, loadBoard } from './ranking.js';
 import { weekKey } from './week.js';
@@ -226,7 +226,11 @@ function newGame() {
   // Every try draws new weapons (the demo keeps the default draw).
   carried = DEMO ? {} : runItems(save);
   const attempt = DEMO ? 0 : 1 + Math.floor(Math.random() * 1e6);
-  game = createGame(bonusOp ? generateBonus(bonusOp, attempt) : generateLevel(levelNumber, attempt), { perks: DEMO ? undefined : perksFrom(save.upgrades, save.training), items: carried });
+  const ev = weekendEvent();
+  const perks = DEMO ? undefined : perksFrom(save.upgrades, save.training);
+  if (perks && ev?.cardTime) perks.cardTime *= ev.cardTime;
+  game = createGame(bonusOp ? generateBonus(bonusOp, attempt) : generateLevel(levelNumber, attempt), { perks, items: carried });
+  if (ev?.soldiers) addSoldiers(game, ev.soldiers);
   game.skin = save.skin;
   tally = freshTally();
   const extra = flags.soldiers - 1;
@@ -259,7 +263,9 @@ async function checkEmail() {
   emailAsk = r.ok ? !r.hasEmail : null;
 }
 function storageOrNull() { try { return localStorage; } catch { return null; } }
-const menuData = () => ({ level: levelNumber, coins: save.coins, user: userName(), rank: rankOf(meritOf(save)), bonus: DEMO ? null : bonusFor(save) });
+// This weekend's event (none on weekdays, nor in the demo).
+const weekendEvent = () => (DEMO ? null : WEEKEND_EVENTS[eventFor(new Date())] ?? null);
+const menuData = () => ({ event: weekendEvent(), level: levelNumber, coins: save.coins, user: userName(), rank: rankOf(meritOf(save)), bonus: DEMO ? null : bonusFor(save) });
 function menuPopups() {
   if (state !== 'menu' || popupOpen || DEMO) return;
   if (newsPending(storageOrNull(), save.level <= 1 && !auth)) { popupOpen = true; ui.news(NEWS); return; }
@@ -502,7 +508,7 @@ function afterSteps(events) {
     if (bonusOp) {
       // River stage: one try; pays about three times the operation when won, and never changes the operation.
       stars = game.phase === 'won' ? starsFor(game.soldiers.length, peak) : 0;
-      earned = testRun() ? 0 : game.phase === 'won' ? bonusCoins(n, stars) : lossCoins(n, game.squad.z / game.level.length);
+      earned = testRun() ? 0 : Math.round((game.phase === 'won' ? bonusCoins(n, stars) : lossCoins(n, game.squad.z / game.level.length)) * (weekendEvent()?.coins ?? 1));
       save.coins += earned;
       save.bonusDone = Math.max(save.bonusDone ?? 0, n);
       missionsDone = [];
@@ -519,6 +525,7 @@ function afterSteps(events) {
       save.level = Math.max(save.level, n + 1);
       levelNumber = save.level;
     } else earned = lossCoins(n, game.squad.z / game.level.length);
+    earned = Math.round(earned * (weekendEvent()?.coins ?? 1));
     // Test runs (?level, ?soldiers, demo) do not pay nor count for missions.
     if (testRun()) earned = 0;
     save.coins += earned;

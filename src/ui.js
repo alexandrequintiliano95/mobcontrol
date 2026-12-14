@@ -58,6 +58,8 @@ export function createUi(doc) {
         $('menu-coins').textContent = String(data.coins ?? 0);
         $('btn-account').textContent = data.user ? `LOGIN: ${data.user.toUpperCase()}` : 'LOGIN';
         $('btn-bonus').hidden = !data.bonus;
+        $('menu-event').hidden = !data.event;
+        $('menu-event').textContent = data.event ? `EVENTO DO FIM DE SEMANA: ${data.event.label.toUpperCase()}. ${data.event.text}` : '';
         if (data.rank) $('menu-rank').replaceChildren(emblemEl(doc, data.rank.index), doc.createTextNode(`PATENTE: ${data.rank.label.toUpperCase()}`));
         else $('menu-rank').replaceChildren();
       }
