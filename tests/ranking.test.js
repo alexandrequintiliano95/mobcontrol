@@ -199,3 +199,23 @@ test('player log: each day keeps, per account, the first and last time it played
   assert.equal(row.runs, 5, 'the run that sent the first score counts too');
   assert.equal(row.last - row.first, 180_000);
 });
+
+test('player log: opening the game counts too, even without playing', async () => {
+  const { playerLog } = await import('../api/_rank.js');
+  const { getSave } = await import('../api/_account.js');
+  const { dailyDay } = await import('../src/progress.js');
+  const redis = fakeRedis();
+  const { token, user } = await signUp({ username: 'Bia', password: 'segredo1', email: 'b@x.com' }, redis);
+  await getSave(token, redis, NOW);
+  await getSave(token, redis, new Date(NOW.getTime() + 60_000));
+  let [row] = await playerLog(dailyDay(NOW), redis);
+  assert.equal(row.name, 'Bia');
+  assert.equal(row.opens, 2);
+  assert.equal(row.from, null, 'opened but did not play');
+  await redis([['DEL', `rank:wait:${user.id}`]]);
+  await submitScore(score({ token, level: 12, stars: 0, played: 5 }), redis, new Date(NOW.getTime() + 120_000));
+  [row] = await playerLog(dailyDay(NOW), redis);
+  assert.equal(row.from, 12);
+  assert.equal(row.opens, 2);
+  assert.equal(row.last - row.first, 120_000);
+});

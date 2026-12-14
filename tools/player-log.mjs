@@ -14,7 +14,9 @@ for (let k = 0; k < days; k++) {
   const rows = await playerLog(day, redis);
   console.log(`\n${day.split('-').reverse().join('/')}: ${rows.length ? `${rows.length} jogador(es)` : 'ninguém'}`);
   for (const r of rows) {
+    const opens = r.opens ? ` · abriu ${r.opens} vez(es)` : '';
+    if (r.from === null) { console.log(`  ${r.name}: ${hour(r.first)} a ${hour(r.last)} · só abriu, não jogou${opens}`); continue; }
     const ops = r.to - r.from;
-    console.log(`  ${r.name}: ${hour(r.first)} a ${hour(r.last)} · operação ${r.from + 1} → ${r.to + 1} (${ops} a mais)${r.runs === null ? '' : ` · ${r.runs} partida(s)`}`);
+    console.log(`  ${r.name}: ${hour(r.first)} a ${hour(r.last)} · operação ${r.from + 1} → ${r.to + 1} (${ops} a mais)${r.runs === null ? '' : ` · ${r.runs} partida(s)`}${opens}`);
   }
 }

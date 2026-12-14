@@ -85,7 +85,7 @@ export async function submitScore(body, redis, now = new Date()) {
   let log = null;
   try { log = oldLog ? JSON.parse(oldLog) : null; } catch { log = null; }
   const t = now.getTime();
-  log = log ? { ...log, last: t, to: s.level, runs1: played ?? log.runs1 }
+  log = log ? { ...log, last: t, from: log.from ?? s.level, to: s.level, runs0: log.runs0 ?? (played === null ? null : Math.max(0, played - 1)), runs1: played ?? log.runs1 }
     : { first: t, last: t, from: s.level, to: s.level, runs0: played === null ? null : Math.max(0, played - 1), runs1: played };
   cmds.push(['HSET', logKey, s.id, JSON.stringify(log)], ['EXPIRE', logKey, String(60 * 60 * 24 * 90)]);
   await redis(cmds);
@@ -105,9 +105,11 @@ export async function playerLog(day, redis) {
   for (let i = 0; i + 1 < (flat ?? []).length; i += 2) {
     try { const l = JSON.parse(flat[i + 1]); ids.push(flat[i]); rows.push({ id: flat[i], ...l }); } catch { /* skip */ }
   }
-  const names = ids.length ? (await redis([['HMGET', 'rank:names', ...ids]]))[0] : [];
-  return rows.map((r, i) => ({ id: r.id, name: names[i] ?? r.id, first: r.first, last: r.last, from: r.from, to: r.to,
-    runs: r.runs0 === null || r.runs1 === null ? null : r.runs1 - r.runs0 })).sort((a, b) => b.last - a.last);
+  // The name: the ranking's, or the account's (someone who only opened the game may have no ranking entry yet).
+  const [rn, an] = ids.length ? await redis([['HMGET', 'rank:names', ...ids], ['HMGET', 'account:names', ...ids]]) : [[], []];
+  const names = ids.map((_, i) => rn[i] ?? an[i] ?? null);
+  return rows.map((r, i) => ({ id: r.id, name: names[i] ?? r.id, first: r.first, last: r.last, from: r.from ?? null, to: r.to ?? null, opens: r.opens ?? 0,
+    runs: r.runs0 == null || r.runs1 == null ? null : r.runs1 - r.runs0 })).sort((a, b) => b.last - a.last);
 }
 
 // Top 50 of a board, plus the asking player's own place (rank counts from 1).

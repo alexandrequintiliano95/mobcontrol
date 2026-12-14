@@ -5,6 +5,7 @@
 import { scrypt, randomBytes, randomUUID, timingSafeEqual, createHash } from 'node:crypto';
 import { promisify } from 'node:util';
 import { SEASON } from '../src/config.js';
+import { dailyDay } from '../src/progress.js';
 
 const hashOf = promisify(scrypt);
 export const LOGIN = { maxFails: 8, lockSeconds: 15 * 60, sessionDays: 180, minPassword: 6, maxPassword: 100, maxSaveBytes: 100_000, signupsPerHour: 5 };
@@ -112,9 +113,21 @@ export async function putSave(token, save, redis) {
   return { status: 200, ok: true };
 }
 
-export async function getSave(token, redis) {
+async function logOpen(id, redis, now) {
+  const key = `log:s${SEASON}:${dailyDay(now)}`, t = now.getTime();
+  const [old] = await redis([['HGET', key, id]]);
+  let log = null;
+  try { log = old ? JSON.parse(old) : null; } catch { log = null; }
+  log = log ? { ...log, last: Math.max(log.last ?? t, t), opens: (log.opens ?? 0) + 1 }
+    : { first: t, last: t, from: null, to: null, runs0: null, runs1: null, opens: 1 };
+  await redis([['HSET', key, id, JSON.stringify(log)], ['EXPIRE', key, String(60 * 60 * 24 * 90)]]);
+}
+
+export async function getSave(token, redis, now = new Date()) {
   const user = await sessionUser(token, redis);
   if (!user) return signedOut;
+  // The game loads the save every time it opens: the owner's player log (see playerLog in _rank.js) counts it.
+  await logOpen(user.id, redis, now).catch(() => {});
   const [raw] = await redis([['GET', `save:s${SEASON}:${user.id}`]]);
   let save = null;
   try { save = raw ? JSON.parse(raw) : null; } catch { save = null; }
