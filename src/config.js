@@ -155,7 +155,7 @@ export const UPGRADES = deepFreeze({
 export const TRAINING = deepFreeze({ ids: ['damage', 'rate', 'tank', 'cardTime'], step: 0.01, growth: 1.25 });
 export const RANKS = deepFreeze([
   ['Recruta', 0], ['Soldado', 1], ['Cabo', 3], ['Sargento', 6], ['Tenente', 10],
-  ['Capitão', 15], ['Major', 21], ['Coronel', 28], ['General', 36], ['Marechal', 45],
+  ['Capitão', 15], ['Major', 21], ['Coronel', 28], ['General', 36], ['Marechal', 100],
 ]);
 // Barrels, zombies and the boss get (damage x rate upgrades) ^ UPGRADE_TOUGHNESS tougher: upgrades still pay off, only less.
 export const UPGRADE_TOUGHNESS = 0.9;
