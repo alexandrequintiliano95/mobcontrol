@@ -376,3 +376,7 @@ button.toggle.small-toggle.off { opacity: 0.55; text-decoration: line-through; }
 
 /* Weekend event line on the menu. */
 .menu-event { margin: 2px 0; padding: 6px 10px; border-radius: 10px; background: rgba(124, 242, 154, 0.15); border: 2px solid #7cf29a; color: #c9ffd6; font-weight: 800; font-size: 12px; text-align: center; max-width: 340px; }
+
+/* Ranking tabs: seven, in rows of four (the barracks' two-row layout is for five). */
+.shop-tabs.rank-tabs { grid-template-columns: repeat(4, 1fr); }
+.shop-tabs.rank-tabs button { grid-column: span 1; flex: none; font-size: 10px; }

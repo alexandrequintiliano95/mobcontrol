@@ -1,5 +1,5 @@
 // Coins and permanent upgrades (the barracks). Pure functions over the save object.
-import { UPGRADES, COINS, ITEMS, SKINS, MISSION_TYPES, DAILY_MISSIONS, LONG_MISSIONS, MISSION_SERIES, STREAK, TRAINING, RANKS, BONUS, ACHIEVEMENTS, ACHIEVEMENT_STATS, CHEST, WEEKEND_EVENTS, PET, ITEM_PRICE } from './config.js';
+import { UPGRADES, COINS, ITEMS, SKINS, MISSION_TYPES, DAILY_MISSIONS, LONG_MISSIONS, MISSION_SERIES, STREAK, TRAINING, RANKS, BONUS, ACHIEVEMENTS, ACHIEVEMENT_STATS, CHEST, WEEKEND_EVENTS, PET, ITEM_PRICE, DAILY } from './config.js';
 import { createRng } from './rng.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -231,6 +231,7 @@ export const rankingScore = (save, week) => ({
   level: Math.max(0, save.level - 1), stars: save.rank.stars, missions: save.rank.missions,
   coins: save.rank.coins, week, weekWins: save.rank.week === week ? save.rank.weekWins : 0,
   merit: meritOf(save), gold: save.skin === 'gold', medals: (save.achievements ?? []).length,
+  ...(save.daily?.day && { daily: { day: save.daily.day, score: save.daily.best } }),
 });
 
 // Achievements: adds a run (or nothing, `r` null, after a purchase) to the totals and unlocks every achievement whose
@@ -309,4 +310,23 @@ export function togglePet(save) {
   if (!save.pet?.owned) return false;
   save.pet = { owned: true, on: !save.pet.on };
   return true;
+}
+
+// Daily challenge of a day (YYYY-MM-DD): the operation and the weapons draw (attempt) come from the date only.
+export function dailyFor(day) {
+  let h = 2166136261;
+  for (const ch of String(day)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  return { day, op: DAILY.minOp + (h % (DAILY.maxOp - DAILY.minOp + 1)), attempt: 1 + ((h >>> 8) % 999983) };
+}
+export const dailyUnlocked = (save) => (save.level ?? 1) - 1 >= DAILY.from;
+// A daily challenge run: keeps the best of the day and pays the first win of the day. Returns the coins paid.
+export function dailyResult(save, day, { won, soldiers, stars }) {
+  if (save.daily?.day !== day) save.daily = { day, best: 0, paid: false };
+  if (!won) return 0;
+  save.daily.best = Math.max(save.daily.best, soldiers);
+  if (save.daily.paid) return 0;
+  save.daily.paid = true;
+  const coins = Math.round(winCoins(dailyFor(day).op, stars) * DAILY.pay);
+  save.coins = (save.coins ?? 0) + coins;
+  return coins;
 }

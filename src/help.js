@@ -2,7 +2,7 @@
 import {
   WEAPONS, WEAPON_ORDER, ZOMBIES, CARDS, CARD_FROM_LEVEL, MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, ITEMS, UPGRADES,
   DOG, TANK, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL, BOSS_MINIONS, KILL_REWARD, PLATOON, BOSS_KINDS, COINS, DAILY_MISSIONS, LONG_MISSIONS,
-  TRAINING, RANKS, STREAK, BONUS, SPITTER_FROM, BAT_FROM, NEW_BOSSES_FROM, BOSS_SPECIALS, THEMES, THEME_BLOCK, ACHIEVEMENTS, WEEKEND_EVENTS, PET, WEAPON_FROM, ITEM_PRICE,
+  TRAINING, RANKS, STREAK, BONUS, SPITTER_FROM, BAT_FROM, NEW_BOSSES_FROM, BOSS_SPECIALS, THEMES, THEME_BLOCK, ACHIEVEMENTS, WEEKEND_EVENTS, PET, WEAPON_FROM, ITEM_PRICE, DAILY,
 } from './config.js';
 
 const WEAPON_TEXT = {
@@ -83,6 +83,7 @@ export function helpSections() {
       { name: 'Prêmio diário', text: `Na primeira vez que você abre o jogo no dia, ganha o prêmio do dia. Os prêmios sobem até o ${STREAK.length}º dia seguido (o último dá moedas e um ataque aéreo) e depois recomeçam. Ficou um dia sem abrir, volta para o dia 1. As moedas crescem com a sua operação.` },
       { name: 'Login', text: 'Não é preciso para jogar. Com login, o progresso fica salvo na nuvem (vale no celular e no computador) e você aparece no ranking.' },
       { name: 'Missões', text: `Todo dia aparecem ${DAILY_MISSIONS} missões diárias novas. O prêmio cresce com a sua operação: pequeno no começo, cheio a partir da 100. Os ${LONG_MISSIONS} desafios são mais difíceis e pagam bem mais; ficam até serem feitos, e quando acabam todos vem uma série nova, mais difícil. Veja na aba Missões do Quartel.` },
+      { name: 'Desafio do dia', text: `Depois de vencer a Operação ${DAILY.from}, aparece no menu o desafio do dia: uma operação igual para todo mundo (entre a ${DAILY.minOp} e a ${DAILY.maxOp}, com as mesmas armas), que muda à meia-noite. Dá para tentar quantas vezes quiser; a primeira vitória do dia paga ${DAILY.pay}x as moedas daquela operação, e o maior número de soldados vivos no fim vai para a aba DESAFIO do ranking. Não muda a sua operação.` },
       { name: 'Eventos de fim de semana', text: `Todo sábado e domingo vale um evento para todos, um diferente a cada fim de semana: ${Object.values(WEEKEND_EVENTS).map((e) => `${e.label} (${e.text.toLowerCase()})`).join('; ')}. Ele aparece no menu.` },
       { name: 'Baú', text: 'Toda operação vencida com 3 estrelas abre um baú: metade das vezes dá moedas (de uma a duas vitórias de 1 estrela daquela operação), na outra metade um item, às vezes dois.' },
       { name: 'Conquistas', text: `${Object.keys(ACHIEVEMENTS).length} medalhas que ficam para sempre, e cada uma paga moedas uma vez: ${Object.values(ACHIEVEMENTS).map((a) => `${a.label} (${a.text.toLowerCase()}, ${a.reward.toLocaleString('pt-BR')} moedas)`).join('; ')}. Veja quais faltam na aba Conquistas do Quartel; o total aparece ao lado do seu nome no ranking.` },

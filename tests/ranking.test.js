@@ -120,3 +120,21 @@ test('the general board only rises as fast as operations can be played since the
   await send({ level: 150, stars: 400 }, 4 * 3600_000);
   assert.equal(await level(), 150);
 });
+
+test('the daily challenge board: best soldiers of the day, only for today or yesterday, at most MAX_SOLDIERS', async () => {
+  const { MAX_SOLDIERS } = await import('../src/config.js');
+  const redis = fakeRedis();
+  const { token, user } = await signUp({ username: 'Ana', password: 'segredo1', email: 'a@x.com' }, redis);
+  const day = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const today = day(NOW);
+  const send = async (daily) => { await redis([['DEL', `rank:wait:${user.id}`]]); return submitScore(score({ token, daily }), redis, NOW); };
+  await send({ day: today, score: 90 });
+  await send({ day: today, score: 70 });
+  let board = await readBoard('daily', user.id, redis, NOW, today);
+  assert.equal(board.rows[0].score, 90, 'keeps the best');
+  await send({ day: today, score: MAX_SOLDIERS + 1 });
+  await send({ day: '2026-01-01', score: 200 });
+  board = await readBoard('daily', user.id, redis, NOW, today);
+  assert.equal(board.rows[0].score, 90, 'impossible scores and other days are ignored');
+  assert.equal((await readBoard('daily', user.id, redis, NOW, '2026-01-01')).rows.length, 0);
+});

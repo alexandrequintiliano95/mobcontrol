@@ -272,6 +272,11 @@ export const ACHIEVEMENTS = deepFreeze({
 });
 export const ACHIEVEMENT_STATS = deepFreeze(['kills', 'dogs', 'cards', 'river', 'stars3']);
 
+// Daily challenge (the owner asked): one operation a day, the same for everyone (operation between minOp and maxOp and
+// the weapons drawn from the date), open once `from` operations are won. Any number of tries; the first win of the
+// day pays `pay` times a win of that operation; the best number of soldiers alive at the end goes to its own board.
+export const DAILY = deepFreeze({ from: 30, minOp: 40, maxOp: 160, pay: 3 });
+
 // Items cost more from operation `from` on: +`perLevel` of the base price per operation past it (x2 at 200, x3 at
 // 300; the owner found them too cheap up there). The item missions pay more along with them.
 export const ITEM_PRICE = deepFreeze({ from: 100, perLevel: 0.01 });

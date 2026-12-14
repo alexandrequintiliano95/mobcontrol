@@ -10,7 +10,7 @@ import { loadAuth, saveAuth, signUp, logIn, logOut, pushSave, pullSave, emailSta
 import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
 import { WEAPONS, CARDS, THEMES, WEEKEND_EVENTS } from './config.js';
-import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet } from './progress.js';
+import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked } from './progress.js';
 import { NEWS, newsPending, markNewsSeen } from './news.js';
 import { sendScore, loadBoard } from './ranking.js';
 import { weekKey } from './week.js';
@@ -206,7 +206,7 @@ async function showRank(tab = rankTab) {
   if (!auth) { ui.rank({ tab, name: null, message: 'Faça login para aparecer no ranking.' }); }
   else ui.rank({ tab, name: userName() });
   try {
-    const board = await loadBoard(tab, auth?.user.id);
+    const board = await loadBoard(tab, auth?.user.id, tab === 'daily' ? today() : '');
     if (ask === rankAsked && state === 'rank') ui.rank({ tab, name: userName(), board });
   } catch {
     if (ask === rankAsked && state === 'rank') ui.rank({ tab, name: userName(), message: 'Ranking indisponível agora. Tente de novo mais tarde.' });
@@ -222,6 +222,8 @@ const testRun = () => DEMO || flags.level !== null || flags.soldiers > 1;
 
 // The river stage being played (its operation number), or null in a normal operation.
 let bonusOp = null;
+// The daily challenge being played ({ day, op, attempt } from dailyFor), or null.
+let dailyRun = null;
 function newGame() {
   // Every try draws new weapons (the demo keeps the default draw).
   carried = DEMO ? {} : runItems(save);
@@ -229,7 +231,8 @@ function newGame() {
   const ev = weekendEvent();
   const perks = DEMO ? undefined : perksFrom(save.upgrades, save.training);
   if (perks && ev?.cardTime) perks.cardTime *= ev.cardTime;
-  game = createGame(bonusOp ? generateBonus(bonusOp, attempt) : generateLevel(levelNumber, attempt), { perks, items: carried, pet: !DEMO && !!save.pet?.on });
+  const lvl = bonusOp ? generateBonus(bonusOp, attempt) : dailyRun ? generateLevel(dailyRun.op, dailyRun.attempt) : generateLevel(levelNumber, attempt);
+  game = createGame(lvl, { perks, items: carried, pet: !DEMO && !!save.pet?.on });
   if (ev?.soldiers) addSoldiers(game, ev.soldiers);
   game.skin = save.skin;
   tally = freshTally();
@@ -265,7 +268,7 @@ async function checkEmail() {
 function storageOrNull() { try { return localStorage; } catch { return null; } }
 // This weekend's event (none on weekdays, nor in the demo).
 const weekendEvent = () => (DEMO ? null : WEEKEND_EVENTS[eventFor(new Date())] ?? null);
-const menuData = () => ({ event: weekendEvent(), level: levelNumber, coins: save.coins, user: userName(), rank: rankOf(meritOf(save)), bonus: DEMO ? null : bonusFor(save) });
+const menuData = () => ({ event: weekendEvent(), daily: DEMO || !dailyUnlocked(save) ? null : { ...dailyFor(today()), paid: save.daily?.day === today() && save.daily.paid, best: save.daily?.day === today() ? save.daily.best : 0 }, level: levelNumber, coins: save.coins, user: userName(), rank: rankOf(meritOf(save)), bonus: DEMO ? null : bonusFor(save) });
 function menuPopups() {
   if (state !== 'menu' || popupOpen || DEMO) return;
   if (newsPending(storageOrNull(), save.level <= 1 && !auth)) { popupOpen = true; ui.news(NEWS); return; }
@@ -306,15 +309,16 @@ function setState(next) {
   else if (next === 'rank') showRank();
   else if (next === 'playing') ui.show(null);
   else if (next === 'paused') ui.show('pause');
-  else if (next === 'won') ui.show('won', { level: game.level.number, soldiers: game.soldiers.length, stars, coins: earned, missions: missionsDone, medals: medalsDone, chest, invite: !bonusOp && inviteLogin(game.level.number), bonus: bonusOp, nextBonus: bonusOp || DEMO ? null : bonusFor(save) });
-  else if (next === 'lost') ui.show('lost', { level: game.level.number, coins: earned, missions: missionsDone, medals: medalsDone, closeCall, bonus: bonusOp, progress: game.squad.z / game.level.length });
+  else if (next === 'won') ui.show('won', { level: game.level.number, soldiers: game.soldiers.length, stars, coins: earned, missions: missionsDone, medals: medalsDone, chest, invite: !bonusOp && !dailyRun && inviteLogin(game.level.number), bonus: bonusOp, daily: dailyRun && { best: save.daily?.best ?? 0 }, nextBonus: bonusOp || DEMO ? null : bonusFor(save) });
+  else if (next === 'lost') ui.show('lost', { level: game.level.number, coins: earned, missions: missionsDone, medals: medalsDone, closeCall, bonus: bonusOp, daily: !!dailyRun, progress: game.squad.z / game.level.length });
   if (next === 'won' || next === 'lost' || next === 'menu') ui.showModCard(false);
   if (next === 'playing') hooks.onStart();
   else hooks.onPause();
 }
 
-function play(bonus = null) {
+function play(bonus = null, daily = null) {
   bonusOp = bonus;
+  dailyRun = daily;
   newGame();
   countdown = DEMO ? 0 : 3.6;
   shownCount = null;
@@ -329,12 +333,13 @@ ui.onAction((action) => {
   switch (action) {
     case 'play': play(); break;
     case 'bonus': { const op = bonusFor(save); if (op) { levelNumber = save.level; play(op); } break; }
+    case 'daily': if (!DEMO && dailyUnlocked(save)) { levelNumber = save.level; play(null, dailyFor(today())); } break;
     case 'pause': if (state === 'playing') setState('paused'); break;
     case 'resume': if (state === 'paused') setState('playing'); break;
     // A river stage has one try: after it, "try again" goes on to the next operation.
-    case 'restart': play(state === 'paused' ? bonusOp : null); break;
+    case 'restart': play(state === 'paused' ? bonusOp : null, dailyRun); break;
     case 'next': levelNumber = save.level; play(); break;
-    case 'menu': levelNumber = save.level; bonusOp = null; newGame(); setState('menu'); break;
+    case 'menu': levelNumber = save.level; bonusOp = null; dailyRun = null; newGame(); setState('menu'); break;
     case 'shop': setState('shop'); break;
     // Opened from the menu or from the pause screen; "voltar" goes back to where it came from.
     case 'help': helpFrom = state; setState('help'); break;
@@ -505,6 +510,17 @@ function afterSteps(events) {
     // "Faltou pouco": the run was lost against the boss with a tenth of its life or less left.
     closeCall = game.phase === 'lost' && !bonusOp && game.boss.maxHp && game.boss.hp > 0 && game.boss.hp / game.boss.maxHp <= 0.1
       ? game.boss.hp / game.boss.maxHp : null;
+    if (dailyRun) {
+      // Daily challenge: never moves the operation; the first win of the day pays, the best of the day goes to its board.
+      const won = game.phase === 'won';
+      stars = won ? starsFor(game.soldiers.length, peak) : 0;
+      earned = testRun() ? 0 : dailyResult(save, dailyRun.day, { won, soldiers: game.soldiers.length, stars });
+      missionsDone = []; medalsDone = [];
+      persist();
+      shareScore();
+      endTimer = won ? 1.2 : 1;
+      return;
+    }
     if (bonusOp) {
       // River stage: one try; pays about three times the operation when won, and never changes the operation.
       stars = game.phase === 'won' ? starsFor(game.soldiers.length, peak) : 0;
@@ -581,7 +597,7 @@ function frame(now) {
     if (countdown <= 0) {
       ui.countdown(null);
       // Only on the first try of that operation (saved, so another device does not show it again either).
-      const joke = testRun() || bonusOp || game.level.number <= (save.prankSeen ?? 0) ? null : prankFor(userName(), game.level.number);
+      const joke = testRun() || bonusOp || dailyRun || game.level.number <= (save.prankSeen ?? 0) ? null : prankFor(userName(), game.level.number);
       if (joke) { ui.prank(joke, PRANK.seconds); save.prankSeen = game.level.number; persist(); }
     }
     updateHud();

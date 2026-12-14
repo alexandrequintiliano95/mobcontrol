@@ -60,6 +60,8 @@ export function createUi(doc) {
         $('menu-coins').textContent = String(data.coins ?? 0);
         $('btn-account').textContent = data.user ? `LOGIN: ${data.user.toUpperCase()}` : 'LOGIN';
         $('btn-bonus').hidden = !data.bonus;
+        $('btn-daily').hidden = !data.daily;
+        if (data.daily) $('btn-daily').textContent = `DESAFIO DO DIA: OPERAÇÃO ${data.daily.op}${data.daily.paid ? ` · MELHOR: ${data.daily.best}` : ' (3x MOEDAS)'}`;
         $('menu-event').hidden = !data.event;
         $('menu-event').textContent = data.event ? `EVENTO DO FIM DE SEMANA: ${data.event.label.toUpperCase()}. ${data.event.text}` : '';
         if (data.rank) $('menu-rank').replaceChildren(emblemEl(doc, data.rank.index), doc.createTextNode(`PATENTE: ${data.rank.label.toUpperCase()}`));
@@ -107,9 +109,13 @@ export function createUi(doc) {
           $('won-title').textContent = 'FASE BÔNUS CONCLUÍDA!';
           $('won-detail').textContent = `${data.soldiers} soldados chegaram ao fim do rio`;
         }
+        if (data.daily) {
+          $('won-title').textContent = 'DESAFIO DO DIA CONCLUÍDO!';
+          $('won-detail').textContent = `${data.soldiers} soldados chegaram ao fim (seu melhor hoje: ${data.daily.best})`;
+        }
       }
       if (screen === 'lost') {
-        $('lost-detail').textContent = `Operação ${data.level}`;
+        $('lost-detail').textContent = data.daily ? `Desafio do dia: Operação ${data.level}` : `Operação ${data.level}`;
         $('lost-retry').textContent = data.bonus ? 'PRÓXIMA OPERAÇÃO' : 'TENTAR DE NOVO';
         $('lost-retry').dataset.action = data.bonus ? 'next' : 'restart';
         // "Faltou pouco": lost with the boss nearly dead.

@@ -14,6 +14,7 @@ export const BOARD_INFO = {
   stars: { tab: 'ESTRELAS', what: 'Estrelas ganhas' },
   coins: { tab: 'MOEDAS', what: 'Moedas ganhas no total' },
   merit: { tab: 'MÉRITO', what: 'Mérito: treinos comprados no quartel (define a patente)' },
+  daily: { tab: 'DESAFIO', what: 'Desafio do dia: mais soldados vivos no fim (zera todo dia)' },
 };
 
 // Fire and forget: a failed send is simply retried with the next run.
@@ -23,8 +24,8 @@ export async function sendScore(score) {
   } catch { /* offline: next time */ }
 }
 
-export async function loadBoard(board, me) {
-  const res = await fetch(`/api/top?board=${encodeURIComponent(board)}&me=${encodeURIComponent(me ?? '')}`, { cache: 'no-store' });
+export async function loadBoard(board, me, day = '') {
+  const res = await fetch(`/api/top?board=${encodeURIComponent(board)}&me=${encodeURIComponent(me ?? '')}${day ? `&day=${encodeURIComponent(day)}` : ''}`, { cache: 'no-store' });
   const data = await res.json().catch(() => null);
   if (!res.ok || !data?.ok) throw new Error(data?.error ?? `ranking ${res.status}`);
   return data;
