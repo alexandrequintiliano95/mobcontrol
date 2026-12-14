@@ -1,8 +1,9 @@
 // "What's new" notice: shown once per device on the menu when `id` changes (players who just started skip it).
 export const NEWS = Object.freeze({
-  id: '2026-12-14c',
-  title: 'DESAFIO DO DIA AGORA É POR PONTOS!',
+  id: '2026-12-14d',
+  title: 'ESTATÍSTICAS E DESAFIO POR PONTOS!',
   items: Object.freeze([
+    ['Estatísticas', 'Aba nova no quartel com os seus números: zumbis e cachorros mortos, partidas, vitórias, chefões derrotados, maior batalhão, tempo de jogo e mais.'],
     ['Pontos', 'Cada zumbi morto vale 1, cada soldado vivo no fim vale 10, e matar o chefão rápido dá até 600 (10 a menos por segundo de luta). No empate, fica na frente quem fez primeiro.'],
     ['Desafio do dia', 'Uma operação igual para todo mundo, que muda todo dia (a partir da Operação 30). Cada vitória paga um pouco e o resto vai para o pote; quem terminar o dia em 1º na aba DESAFIO leva o pote.'],
     ['Armas novas', 'Lança-chamas a partir da Operação 60 e Laser a partir da 100.'],
