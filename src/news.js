@@ -1,8 +1,9 @@
 // "What's new" notice: shown once per device on the menu when `id` changes (players who just started skip it).
 export const NEWS = Object.freeze({
-  id: '2026-12-14d',
-  title: 'ESTATÍSTICAS E DESAFIO POR PONTOS!',
+  id: '2026-12-14e',
+  title: 'ENDEREÇO NOVO, ESTATÍSTICAS E DESAFIO POR PONTOS!',
   items: Object.freeze([
+    ['Endereço novo', 'O jogo agora fica em peteco-peteco.vercel.app (o antigo leva para cá). É só entrar com o mesmo login: o progresso continua. Quem instalou o app pode removê-lo e instalar de novo pelo botão BAIXAR O APP.'],
     ['Estatísticas', 'Aba nova no quartel com os seus números: zumbis e cachorros mortos, partidas, vitórias, chefões derrotados, maior batalhão, tempo de jogo e mais.'],
     ['Pontos', 'Cada zumbi morto vale 1, cada soldado vivo no fim vale 10, e matar o chefão rápido dá até 600 (10 a menos por segundo de luta). No empate, fica na frente quem fez primeiro.'],
     ['Desafio do dia', 'Uma operação igual para todo mundo, que muda todo dia (a partir da Operação 30). Cada vitória paga um pouco e o resto vai para o pote; quem terminar o dia em 1º na aba DESAFIO leva o pote.'],
@@ -28,6 +29,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 // will notice.
 export const UPDATES = Object.freeze([
   ['14/12/2026', [
+    'O jogo mudou de endereço: peteco-peteco.vercel.app (o antigo redireciona; entre com o mesmo login).',
     'Missões pagam mais nas fases altas: da Operação 100 em diante o prêmio cresce junto com o da vitória, e o dos desafios acompanha a meta a cada série nova.',
     'Itens um pouco mais baratos nas fases altas: da Operação 100 em diante sobem metade do que subiam (x1,5 na 200, x2 na 300).',
     'Quartel: aba ESTATÍSTICAS com zumbis e cachorros mortos, partidas, vitórias, chefões, maior batalhão, tempo de jogo e mais.',
