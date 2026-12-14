@@ -59,8 +59,13 @@ test('the current stays small, so the squad can always reach both sides of the r
   assert.ok(most <= BONUS.current.push + 1e-9 && most < 4);
   const right = createGame(emptyLevel({ length: 1000, bonus: true, current: { ...BONUS.current } }));
   const left = createGame(emptyLevel({ length: 1000, bonus: true, current: { ...BONUS.current } }));
-  for (let t = 0; t < 16 * 60; t++) { run(right, 1 / 60, { targetX: 6 }); run(left, 1 / 60, { targetX: -6 }); }
-  assert.ok(right.squad.x > 4 && left.squad.x < -4, `${right.squad.x} ${left.squad.x}`);
+  // Over a whole wave, holding to one side reaches far out on that side.
+  let farRight = 0, farLeft = 0;
+  for (let t = 0; t < 16 * 60; t++) {
+    run(right, 1 / 60, { targetX: 6 }); run(left, 1 / 60, { targetX: -6 });
+    farRight = Math.max(farRight, right.squad.x); farLeft = Math.min(farLeft, left.squad.x);
+  }
+  assert.ok(farRight > 4 && farLeft < -4, `${farRight} ${farLeft}`);
 });
 
 test('the river stage has no boss at all (not even standing at the end of the road)', () => {

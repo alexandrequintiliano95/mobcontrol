@@ -25,6 +25,9 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 // Update history shown in "Como jogar" (newest first). Add the new entry at the top when publishing changes players
 // will notice.
 export const UPDATES = Object.freeze([
+  ['14/12/2026', [
+    'Fase bônus no rio: a onda da correnteza agora leva 6 segundos para ir e voltar.',
+  ]],
   ['13/12/2026', [
     'Com a Escopeta, os barris (inclusive o do tanque) ficam menos resistentes, porque ela alcança pouco e o barril passa rápido.',
     'É preciso entrar ou criar uma conta para jogar.',

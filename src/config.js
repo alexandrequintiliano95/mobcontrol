@@ -241,7 +241,7 @@ export const THEMES = deepFreeze({
 // No boss: the end of the road is the finish. A current sways the squad sideways (up to `push` units each way, in a
 // smooth wave of `period` s); hordes are `hordeHp` as tough and red gates take `redGate` of their soldiers; a win pays `pay` times what
 // the operation pays. It is meant to be won most of the time (the autopilot with no upgrades wins about 13 in 14).
-export const BONUS = deepFreeze({ first: 15, every: 10, pay: 3, hordeHp: 0.4, redGate: 0.5, current: { push: 3.4, period: 4 } });
+export const BONUS = deepFreeze({ first: 15, every: 10, pay: 3, hordeHp: 0.4, redGate: 0.5, current: { push: 3.4, period: 6 } });
 
 // Achievements (medals): kept forever, each unlocked once. `stat` goals add up over runs (`save.stats`), `level` is the
 // highest operation won, the others are checked in progress.js (`checkAchievements`). Their count shows on the ranking.
