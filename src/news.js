@@ -26,7 +26,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 // will notice.
 export const UPDATES = Object.freeze([
   ['14/12/2026', [
-    'A patente de Marechal agora pede 100 treinos.',
+    'Patentes mais espaçadas: Soldado 3 treinos, Cabo 8, Sargento 15, Tenente 24, Capitão 35, Major 48, Coronel 62, General 80 e Marechal 100.',
     'Como jogar: as patentes mostram quantos treinos cada uma pede.',
     'Na tela de LOGIN dá para trocar o seu nome de usuário (uma vez por hora); progresso e ranking continuam.',
     'O desafio de vencer operações paga mais (5.000 quando pede 100).',

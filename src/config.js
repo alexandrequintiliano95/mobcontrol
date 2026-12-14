@@ -154,8 +154,8 @@ export const UPGRADES = deepFreeze({
 // and merit sets the rank (RANKS: name and merit needed). Training counts for UPGRADE_TOUGHNESS like the upgrades.
 export const TRAINING = deepFreeze({ ids: ['damage', 'rate', 'tank', 'cardTime'], step: 0.01, growth: 1.25 });
 export const RANKS = deepFreeze([
-  ['Recruta', 0], ['Soldado', 1], ['Cabo', 3], ['Sargento', 6], ['Tenente', 10],
-  ['Capitão', 15], ['Major', 21], ['Coronel', 28], ['General', 36], ['Marechal', 100],
+  ['Recruta', 0], ['Soldado', 3], ['Cabo', 8], ['Sargento', 15], ['Tenente', 24],
+  ['Capitão', 35], ['Major', 48], ['Coronel', 62], ['General', 80], ['Marechal', 100],
 ]);
 // Barrels, zombies and the boss get (damage x rate upgrades) ^ UPGRADE_TOUGHNESS tougher: upgrades still pay off, only less.
 export const UPGRADE_TOUGHNESS = 0.9;
