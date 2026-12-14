@@ -207,7 +207,7 @@ export function createActors(scene, skin = 'blue', renderer = null) {
         mesh.material.needsUpdate = true;
       }
       // The dog's radioactive pee turns light yellow on snow (the owner asked), drawn solid so it shows on white.
-      puddles.material.color.set(dark ? 0xfff19c : 0x9dff2e);
+      puddles.material.color.set(dark ? 0xfff8c8 : 0x9dff2e);
       puddles.material.opacity = dark ? 0.85 : 0.55;
       puddles.material.blending = dark ? NormalBlending : AdditiveBlending;
       puddles.material.needsUpdate = true;
