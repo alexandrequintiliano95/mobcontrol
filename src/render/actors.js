@@ -115,7 +115,10 @@ export function createActors(scene, skin = 'blue', renderer = null) {
   // Radioactive puddles: a glowing green disc that pulses.
   const puddles = instanced(new CircleGeometry(1, 18).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: 0x9dff2e, transparent: true, opacity: 0.55, blending: AdditiveBlending, depthWrite: false }), 80);
   const shields = instanced(new BoxGeometry(0.7, 0.85, 0.08), new MeshLambertMaterial({ color: 0x9fb4c7 }), CAP.zombies);
-  const bullets = instanced(new BoxGeometry(0.09, 0.09, 0.9), new MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.95, blending: AdditiveBlending, depthWrite: false }), CAP.bullets);
+  const bullets = instanced(new BoxGeometry(0.09, 0.09, 0.9), new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, blending: AdditiveBlending, depthWrite: false }), CAP.bullets);
+  // Per-bullet colors: the yellow tracer, fire for the flamethrower, cyan for the laser.
+  const TRACER_TINT = new Color(0xffe27a), LASER_TINT = new Color(0x38e8ff), FLAME_TINT = [new Color(0xa8300a), new Color(0xb85a0c)];
+  bullets.setColorAt(0, TRACER_TINT);
   // Tank shells: a big glowing round so the cannon reads clearly.
   const shells = instanced(new SphereGeometry(0.38, 10, 8), new MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0.95, blending: AdditiveBlending, depthWrite: false }), 64);
   // Sniper: a long white streak that grows behind the round (the "tracer line" of a high-velocity shot).
@@ -192,7 +195,7 @@ export function createActors(scene, skin = 'blue', renderer = null) {
     if (bullets.material.userData.dark !== dark) {
       bullets.material.userData.dark = dark;
       // Regular tracers, and the sniper's trail and bright head.
-      for (const [mesh, light] of [[bullets, 0xffe27a], [trails, 0xdff6ff], [trailHeads, 0xffffff]]) {
+      for (const [mesh, light] of [[bullets, 0xffffff], [trails, 0xdff6ff], [trailHeads, 0xffffff]]) {
         mesh.material.color.set(dark ? 0x141414 : light);
         mesh.material.blending = dark ? NormalBlending : AdditiveBlending;
         mesh.material.needsUpdate = true;
@@ -476,10 +479,17 @@ export function createActors(scene, skin = 'blue', renderer = null) {
       if (n >= CAP.bullets) break;
       d.position.set(bl.x, 0.62, -bl.z);
       d.rotation.set(0, bl.slope ? -Math.atan(bl.slope) : 0, 0);
+      // Flamethrower: short fat orange-red blobs of fire; laser: a long thin cyan beam; others: the usual tracer.
+      if (bl.weapon === 'flame') d.scale.set(2.4, 2.4, 0.6);
+      else if (bl.weapon === 'laser') d.scale.set(0.8, 0.8, 3.5);
+      else d.scale.set(1, 1, 1);
       d.updateMatrix();
+      bullets.setColorAt(n, bl.weapon === 'flame' ? FLAME_TINT[(bl.x * 7 | 0) & 1] : bl.weapon === 'laser' ? LASER_TINT : TRACER_TINT);
       bullets.setMatrixAt(n++, d.matrix);
     }
     bullets.count = n;
+    if (bullets.instanceColor) bullets.instanceColor.needsUpdate = true;
+    d.scale.set(1, 1, 1);
     trails.count = trailHeads.count = tn;
     rockets.count = rn;
     let pn = 0;

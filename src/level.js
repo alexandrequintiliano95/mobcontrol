@@ -1,6 +1,6 @@
 // Procedural level ("Operação N") generator. Deterministic per level number.
 import { createRng } from './rng.js';
-import { BLUE_GATE_MAX, RED_GATE_MAX, FINAL_GATE_MAX, WEAPON_BARREL, ROAD_HALF, WEAPONS, WEAPON_ORDER, ZOMBIES, MAX_SOLDIERS, BOSS_KINDS, TANK, SQUAD_SPEED, BOSS_GAP, BOSS, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL,
+import { BLUE_GATE_MAX, RED_GATE_MAX, FINAL_GATE_MAX, WEAPON_BARREL, WEAPON_FROM, ROAD_HALF, WEAPONS, WEAPON_ORDER, ZOMBIES, MAX_SOLDIERS, BOSS_KINDS, TANK, SQUAD_SPEED, BOSS_GAP, BOSS, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL,
   MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, CARDS, CARD_FROM_LEVEL, DOG, BONUS, SPITTER_FROM, BAT_FROM, NEW_BOSSES_FROM, ALL_BOSS_KINDS,
   THEME_BLOCK, THEME_CYCLE, THEMES } from './config.js';
 
@@ -183,7 +183,8 @@ export function generateLevel(n, attempt = 0, { plain = false } = {}) {
     const k = weaponSlotIdx.indexOf(i);
     if (k !== -1) {
       // Heavy weapons (AK-47, minigun, tank cannon) unlock from operation 20, one more tier every 5 operations.
-      const topTier = n >= 20 ? Math.min(WEAPON_ORDER.length - 1, 4 + Math.floor((n - 20) / 5)) : 3;
+      let topTier = n >= 20 ? Math.min(WEAPON_ORDER.length - 1, 4 + Math.floor((n - 20) / 5)) : 3;
+      while (topTier > 0 && (WEAPON_FROM[WEAPON_ORDER[topTier]] ?? 0) > n) topTier--;
       // Best tier this slot may offer (the first pickup is one tier below the best one of the operation).
       const maxTier = Math.min(topTier, topTier - 1 + k + (n >= TANK.fromLevel ? 1 : 0), 1 + k + Math.floor((n - 1) / 3));
       // Somewhat random: up to two tiers below the best, never below the previous pickup.

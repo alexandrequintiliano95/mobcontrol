@@ -18,7 +18,7 @@ test('every weapon has its own shot sound, slow guns spaced out more than fast o
   for (const id of Object.keys(WEAPONS)) assert.ok(GAPS[shotSound(id)] > 0, id);
   assert.equal(new Set(Object.keys(WEAPONS).map(shotSound)).size, Object.keys(WEAPONS).length);
   assert.ok(GAPS[shotSound('bazooka')] > GAPS[shotSound('minigun')] && GAPS[shotSound('sniper')] > GAPS[shotSound('rifle')]);
-  assert.equal(shotSound('laser'), 'shot');
+  assert.equal(shotSound('nope'), 'shot');
 });
 test('the bark and the sniper are recorded; the sniper plays one shot at a time', async () => {
   const { SAMPLES } = await import('../src/audio.js');

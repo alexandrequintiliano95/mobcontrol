@@ -56,12 +56,19 @@ export const WEAPONS = deepFreeze({
   // Its short reach leaves little time to shoot a gate, so each pellet counts `gateBoost` times on gates; only part of
   // the fan lands on the boss, so the boss is sized for `bossShare` of its pellets.
   shotgun: { label: 'Escopeta 12', damage: 3, rate: 2.5, pierce: 1, splash: 0, pellets: 6, spread: 0.55, range: 9, gateBoost: 3, bossShare: 0.75 },
+  // High-operation weapons (WEAPON_FROM; the owner wanted new weapons where they stopped changing). The flamethrower: a
+  // stream of fire with short reach that burns through `pierce` zombies at once; counts double on gates (short reach,
+  // like the shotgun). The laser: a beam through the whole horde, a little weaker than the minigun on one target.
+  flame: { label: 'Lança-chamas', damage: 1, rate: 16, pierce: 6, splash: 0, range: 12, gateBoost: 2, bossShare: 0.75 },
+  laser: { label: 'Laser', damage: 2, rate: 6, pierce: 99, splash: 0, range: 28 },
 });
 // Damage per second of one soldier when every pellet hits.
 export const weaponDps = (w) => w.damage * w.rate * (w.pellets ?? 1);
 // What the boss fight is sized for: a shotgun only lands part of its fan on the boss.
 export const bossDps = (w) => weaponDps(w) * (w.bossShare ?? 1);
-export const WEAPON_ORDER = deepFreeze(['rifle', 'smg', 'sniper', 'bazooka', 'ak47', 'minigun']);
+export const WEAPON_ORDER = deepFreeze(['rifle', 'smg', 'sniper', 'bazooka', 'ak47', 'minigun', 'flame', 'laser']);
+// Operation from which a weapon can show up on the road (the others follow the tier rule in level.js).
+export const WEAPON_FROM = deepFreeze({ flame: 60, laser: 100 });
 // The tank is an allied unit (one per operation), not a weapon. Zombies run faster while it is around.
 export const TANK = deepFreeze({ hp: 25, damage: 30, bossDamage: 90, rate: 1.2, splash: 2.6, radius: 0.9, zombieSpeedup: 1.6, fromLevel: 30 });
 

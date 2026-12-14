@@ -16,7 +16,7 @@ test('blocked storage (private mode) never throws', () => {
   assert.deepEqual(loadSave(undefined), DEFAULTS);
 });
 test('an absurd saved level is clamped so the game stays winnable', () => assert.equal(loadSave(mem({ [SAVE_KEY]: '{"season":3,"level":1e300}' })).level, 9999));
-test('unknown pickup names in the save are dropped', () => assert.deepEqual(loadSave(mem({ [SAVE_KEY]: '{"season":3,"seen":["smg","laser",3]}' })).seen, ['rifle', 'smg']));
+test('unknown pickup names in the save are dropped', () => assert.deepEqual(loadSave(mem({ [SAVE_KEY]: '{"season":3,"seen":["smg","raygun",3]}' })).seen, ['rifle', 'smg']));
 test('the shotgun is remembered as seen', () => { const s = mem(); saveSave({ level: 6, sound: true, vibe: true, seen: ['rifle', 'shotgun'] }, s); assert.deepEqual(loadSave(s).seen, ['rifle', 'shotgun']); });
 test('coins and upgrades survive a reload', () => {
   const s = mem(); saveSave({ level: 9, sound: true, vibe: true, seen: ['rifle'], coins: 321, upgrades: { damage: 2, rate: 0, squad: 3, tank: 1 } }, s);

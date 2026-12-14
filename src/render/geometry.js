@@ -293,6 +293,18 @@ export function weaponGeometry(id) {
         ...[[-0.05, 0.05], [0.05, 0.05], [-0.05, -0.05], [0.05, -0.05]].map(([x, y]) => part(tube(0.03, 0.03, 0.8, 6), metal, x, y, -0.2, Math.PI / 2)),
         part(box(0.22, 0.22, 0.3), dark, 0, 0, 0.25), part(box(0.18, 0.06, 0.18), 0xd49b00, 0, -0.15, 0.25),
       ]);
+    case 'flame':
+      // Flamethrower: a red fuel tank under a black nozzle with a small blue pilot light at the tip.
+      return mergeColored([
+        part(tube(0.12, 0.12, 0.38, 10), 0xc0392b, 0, -0.05, 0.12, Math.PI / 2), part(tube(0.05, 0.05, 0.7, 8), dark, 0, 0.1, -0.15, Math.PI / 2),
+        part(tube(0.08, 0.05, 0.12, 8), metal, 0, 0.1, -0.55, Math.PI / 2), part(box(0.05, 0.05, 0.05), 0x3fa7ff, 0, 0.16, -0.58), part(box(0.06, 0.16, 0.08), dark, 0, -0.06, -0.18),
+      ]);
+    case 'laser':
+      // Laser rifle: white body, glowing cyan cells and a glassy emitter.
+      return mergeColored([
+        part(box(0.14, 0.14, 0.6), 0xe8ecf2), part(box(0.15, 0.05, 0.4), 0x22d3ee, 0, 0.08, 0.02), part(tube(0.05, 0.07, 0.25, 10), metal, 0, 0, -0.4, Math.PI / 2),
+        part(box(0.08, 0.08, 0.04), 0x7ff3ff, 0, 0, -0.53), part(box(0.06, 0.2, 0.08), dark, 0, -0.15, 0.05),
+      ]);
     case 'shotgun':
       return mergeColored([
         part(tube(0.045, 0.045, 0.6, 8), metal, -0.045, 0.03, -0.2, Math.PI / 2), part(tube(0.045, 0.045, 0.6, 8), metal, 0.045, 0.03, -0.2, Math.PI / 2),

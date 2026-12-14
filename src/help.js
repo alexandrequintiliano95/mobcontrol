@@ -2,7 +2,7 @@
 import {
   WEAPONS, WEAPON_ORDER, ZOMBIES, CARDS, CARD_FROM_LEVEL, MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, ITEMS, UPGRADES,
   DOG, TANK, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL, BOSS_MINIONS, KILL_REWARD, PLATOON, BOSS_KINDS, COINS, DAILY_MISSIONS, LONG_MISSIONS,
-  TRAINING, RANKS, STREAK, BONUS, SPITTER_FROM, BAT_FROM, NEW_BOSSES_FROM, BOSS_SPECIALS, THEMES, THEME_BLOCK, ACHIEVEMENTS, WEEKEND_EVENTS, PET,
+  TRAINING, RANKS, STREAK, BONUS, SPITTER_FROM, BAT_FROM, NEW_BOSSES_FROM, BOSS_SPECIALS, THEMES, THEME_BLOCK, ACHIEVEMENTS, WEEKEND_EVENTS, PET, WEAPON_FROM,
 } from './config.js';
 
 const WEAPON_TEXT = {
@@ -12,6 +12,8 @@ const WEAPON_TEXT = {
   bazooka: 'Foguete que explode e acerta vários zumbis de uma vez.',
   ak47: 'Rajada pesada que atravessa 2 zumbis. Aparece a partir da Operação 20.',
   minigun: 'Chuva de balas sem parar. Aparece a partir da Operação 25.',
+  flame: `Jato de fogo de alcance curto que queima até ${WEAPONS.flame.pierce} zumbis de uma vez. Aparece a partir da Operação ${WEAPON_FROM.flame}.`,
+  laser: `Raio que atravessa a horda inteira, de longe; um pouco mais fraco que a minigun num alvo só. Aparece a partir da Operação ${WEAPON_FROM.laser}.`,
   shotgun: `Seis chumbos em leque, o maior dano por tiro, mas só de perto. Da Operação ${SHOTGUN_FROM_LEVEL} em diante, nas fases pares, aparece ao lado de outra arma: quebrou uma, a outra some.`,
 };
 const ZOMBIE_TEXT = {

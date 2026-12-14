@@ -48,7 +48,7 @@ const streakOf = (s) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s.day) && Number.isInte
   ? { day: s.day, count: s.count } : { day: '', count: 0 });
 const DEFAULTS = Object.freeze({ level: 1, sound: true, vibe: true, seen: Object.freeze(['rifle']), coins: 0 });
 // Pickups the player may have been introduced to (see src/discovery.js).
-const PICKUPS = ['rifle', 'smg', 'sniper', 'bazooka', 'ak47', 'minigun', 'shotgun', 'tank'];
+const PICKUPS = ['rifle', 'smg', 'sniper', 'bazooka', 'ak47', 'minigun', 'shotgun', 'tank', 'flame', 'laser'];
 
 function defaultStorage() {
   try { return globalThis.localStorage; } catch { return undefined; }

@@ -59,7 +59,7 @@ test('heavier weapons only show up from operation 20', () => {
   for (const n of [20, 24]) assert.ok(heavy(n).every((t) => t <= 4), `op ${n}`);
   const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
   assert.ok(range(20, 29).some((n) => heavy(n).some((t) => t === 4)));
-  assert.ok(range(25, 40).some((n) => heavy(n).some((t) => t === WEAPON_ORDER.length - 1)));
+  assert.ok(range(25, 40).some((n) => heavy(n).some((t) => t === WEAPON_ORDER.indexOf('minigun'))));
 });
 test('weapon pickups vary between operations of the same stage', () => {
   const kinds = (a, b) => new Set(Array.from({ length: b - a + 1 }, (_, i) => generateLevel(a + i).barrels.filter((x) => x.reward.kind === 'weapon').map((x) => x.reward.weapon).join()));

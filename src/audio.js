@@ -15,7 +15,7 @@ export function createLimiter(gaps) {
 export const GAPS = {
   shot: 0.07, hit: 0.05, zombieDown: 0.06, soldierDown: 0.08, recruit: 0.05, rocketBoom: 2,
   // Shot sounds per weapon: the gap sets how often the squad's fire is heard (fast guns rattle, heavy ones thump).
-  shot_rifle: 0.09, shot_smg: 0.06, shot_ak47: 0.075, shot_minigun: 0.045,
+  shot_rifle: 0.09, shot_smg: 0.06, shot_ak47: 0.075, shot_minigun: 0.045, shot_flame: 0.12, shot_laser: 0.1,
   shot_sniper: 1.1, shot_shotgun: 0.28, shot_bazooka: 0.45,
 };
 // Recorded sounds (files in sounds/, cut and leveled from a free sound button). `gain` sets the volume, `rate` plays
@@ -42,7 +42,7 @@ export function groupOf(name) {
   return 'game';
 }
 
-const SHOTS = new Set(['rifle', 'smg', 'ak47', 'minigun', 'sniper', 'shotgun', 'bazooka']);
+const SHOTS = new Set(['rifle', 'smg', 'ak47', 'minigun', 'sniper', 'shotgun', 'bazooka', 'flame', 'laser']);
 // Name of the shot sound for a weapon (falls back to the generic one).
 export const shotSound = (weapon) => (SHOTS.has(weapon) ? `shot_${weapon}` : 'shot');
 
@@ -185,6 +185,10 @@ export function createAudio() {
     shot_minigun: (size) => gunshot(GUN.minigun, size),
     shot_sniper: (size) => gunshot(GUN.sniper, size),
     shot_shotgun: (size) => gunshot(GUN.shotgun, size),
+    // Flamethrower: a short roaring gust of fire.
+    shot_flame: (size) => { noise(0.18, 0.22 * (1 + 0.3 * size), 900, 0.6, 0, 'bandpass', 0.6, 0.02); noise(0.12, 0.1, 300, 0.8, 0, 'lowpass', 0.5, 0.01); },
+    // Laser: a quick "pew", a bright tone falling fast.
+    shot_laser: (size) => { tone('sawtooth', 1800, 500, 0.09, 0.07 * (1 + 0.3 * size)); tone('sine', 2400, 900, 0.07, 0.05); },
     // Bazooka: "fuup", a whoosh of the rocket leaving the tube (the blast is rocketBoom).
     shot_bazooka: () => { whoosh(0.35, 0.3); noise(0.06, 0.15, 1200, 0.8, 0, 'lowpass', 0.3); tone('sine', 110, 60, 0.14, 0.12); },
     // A bullet hitting something: a dull, quiet thud (no beep).
