@@ -1,6 +1,6 @@
 // Procedural level ("Operação N") generator. Deterministic per level number.
 import { createRng } from './rng.js';
-import { BLUE_GATE_MAX, RED_GATE_MAX, FINAL_GATE_MAX, WEAPON_BARREL, WEAPON_FROM, ROAD_HALF, WEAPONS, WEAPON_ORDER, ZOMBIES, MAX_SOLDIERS, BOSS_KINDS, TANK, SQUAD_SPEED, BOSS_GAP, BOSS, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL,
+import { BLUE_GATE_MAX, RED_GATE_MAX, FINAL_GATE_MAX, FINAL_GATE_LATE, WEAPON_BARREL, WEAPON_FROM, ROAD_HALF, WEAPONS, WEAPON_ORDER, ZOMBIES, MAX_SOLDIERS, BOSS_KINDS, TANK, SQUAD_SPEED, BOSS_GAP, BOSS, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL,
   MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, CARDS, CARD_FROM_LEVEL, DOG, BONUS, SPITTER_FROM, BAT_FROM, NEW_BOSSES_FROM, ALL_BOSS_KINDS,
   THEME_BLOCK, THEME_CYCLE, THEMES } from './config.js';
 
@@ -129,6 +129,7 @@ export function generateLevel(n, attempt = 0, { plain = false } = {}) {
     if (blue && !final) blueOnRoad++;
     if (blue) {
       value = Math.min(most, rng.int(3, 6) + Math.floor(n / 2));
+      if (final && n >= FINAL_GATE_LATE.from) value = FINAL_GATE_LATE.value;
       expN += value * 0.5;
     } else {
       value = -Math.min(RED_GATE_MAX, rng.int(4, 8) + 2 * n + Math.floor(expN / 4));

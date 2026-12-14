@@ -176,3 +176,13 @@ test('no stretch of road goes long without zombies (barrels, cards and gates in 
     assert.ok(worst / SQUAD_SPEED < 20, `op ${n}: ${(worst / SQUAD_SPEED).toFixed(1)} s`);
   }
 });
+
+test('from operation FINAL_GATE_LATE.from on, the blue gate right before the boss gives FINAL_GATE_LATE.value', async () => {
+  const { FINAL_GATE_LATE } = await import('../src/config.js');
+  assert.deepEqual({ ...FINAL_GATE_LATE }, { from: 450, value: 100 });
+  for (const n of [450, 488, 600]) {
+    const last = generateLevel(n).gates.at(-1);
+    assert.equal(last.value, 100, `op ${n}`);
+  }
+  assert.ok(generateLevel(449).gates.at(-1).value <= 80);
+});

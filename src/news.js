@@ -29,6 +29,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 // will notice.
 export const UPDATES = Object.freeze([
   ['14/12/2026', [
+    'Da Operação 450 em diante, o portão azul antes do chefão dá +100.',
     'O jogo mudou de endereço: peteco-peteco.vercel.app (o antigo redireciona; entre com o mesmo login).',
     'Missões pagam mais nas fases altas: da Operação 100 em diante o prêmio cresce junto com o da vitória, e o dos desafios acompanha a meta a cada série nova.',
     'Itens um pouco mais baratos nas fases altas: da Operação 100 em diante sobem metade do que subiam (x1,5 na 200, x2 na 300).',

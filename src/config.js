@@ -31,6 +31,8 @@ export const GATE_MAX = 30;
 export const BLUE_GATE_MAX = 80;
 // The blue gate right before the boss gives at most this (the owner always reached the boss with 200+ soldiers).
 export const FINAL_GATE_MAX = 80;
+// From operation `from` on, the blue gate before the boss always gives `value` (the owner asked, 2026-12-14).
+export const FINAL_GATE_LATE = deepFreeze({ from: 450, value: 100 });
 // A red gate never takes more than this (was 60; the owner raised it).
 export const RED_GATE_MAX = 120;
 export const GATE_FULL_SQUAD = 6;
