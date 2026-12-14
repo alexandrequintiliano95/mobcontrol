@@ -121,11 +121,12 @@ export function generateLevel(n, attempt = 0, { plain = false } = {}) {
   // One blue gate per operation on the road (the owner asked), besides the one right before the boss: once it is
   // placed, later draws for a blue gate make a red one (same random draws, so the rest of the road does not move).
   let blueOnRoad = 0;
-  const addGate = (z, blue = rng.chance(D.blueGateChance) && !mod('noBlue'), most = BLUE_GATE_MAX) => {
+  const addGate = (z, blue = rng.chance(D.blueGateChance) && !mod('noBlue'), final = false) => {
+    const most = final ? FINAL_GATE_MAX : BLUE_GATE_MAX;
     const side = rng.pick([-1, 1]);
     let value;
-    if (blue && most === BLUE_GATE_MAX && blueOnRoad >= 1) blue = false;
-    if (blue && most === BLUE_GATE_MAX) blueOnRoad++;
+    if (blue && !final && blueOnRoad >= 1) blue = false;
+    if (blue && !final) blueOnRoad++;
     if (blue) {
       value = Math.min(most, rng.int(3, 6) + Math.floor(n / 2));
       expN += value * 0.5;
@@ -327,7 +328,7 @@ export function generateLevel(n, attempt = 0, { plain = false } = {}) {
   }
 
   // Every operation ends with a blue (bonus) gate right before the boss.
-  addGate(Math.min(spaced('gate', length - 16), length - 2), true, FINAL_GATE_MAX);
+  addGate(Math.min(spaced('gate', length - 16), length - 2), true, true);
 
   const kinds = n >= NEW_BOSSES_FROM ? ALL_BOSS_KINDS : BOSS_KINDS;
   level.boss.kind = kinds[Math.floor((n - 1) / 5) % kinds.length];
