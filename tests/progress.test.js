@@ -229,3 +229,25 @@ test('a chest gives coins or items, scaled to the operation', async () => {
   const lo = openChest(normalizeSave({}), 1, () => 0), hi = openChest(normalizeSave({}), 150, () => 0);
   assert.ok(hi.coins > lo.coins);
 });
+
+test('items cost more from operation 100 on, and the item missions pay more along with them', async () => {
+  const { itemCost, missionPay, buyItem } = await import('../src/progress.js');
+  const { ITEMS, ITEM_PRICE, SEASON } = await import('../src/config.js');
+  const { normalizeSave } = await import('../src/storage.js');
+  assert.equal(ITEM_PRICE.from, 100);
+  for (const id of Object.keys(ITEMS)) {
+    assert.equal(itemCost(id, 1), ITEMS[id].cost);
+    assert.equal(itemCost(id, 100), ITEMS[id].cost);
+    assert.equal(itemCost(id, 200), Math.round(ITEMS[id].cost * 2));
+    assert.ok(itemCost(id, 300) > itemCost(id, 200));
+  }
+  const s = normalizeSave({ season: SEASON, level: 200 });
+  s.coins = itemCost('grenade', 200) - 1;
+  assert.equal(buyItem(s, 'grenade'), false);
+  s.coins += 1;
+  assert.equal(buyItem(s, 'grenade'), true);
+  assert.equal(s.coins, 0);
+  const cheapest = (lv) => Math.min(...Object.keys(ITEMS).map((id) => itemCost(id, lv)));
+  const m = newMission('items', 'long', 1);
+  for (const lv of [150, 300, 500]) assert.ok(missionPay(m.reward, lv, 'items') > m.goal * cheapest(lv), `op ${lv}`);
+});

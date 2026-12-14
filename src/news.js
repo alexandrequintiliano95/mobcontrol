@@ -26,6 +26,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 // will notice.
 export const UPDATES = Object.freeze([
   ['14/12/2026', [
+    'Da Operação 100 em diante os itens ficam mais caros (o dobro na 200); as missões de itens pagam mais junto.',
     'Armas novas: Lança-chamas a partir da Operação 60 e Laser a partir da 100.',
     'Mascote: o Cão de guerra, na aba Visual do quartel, corre junto e morde os zumbis à frente.',
     'Eventos de fim de semana: todo sábado e domingo vale um bônus para todos (moedas em dobro, reforço inicial ou cartas turbinadas).',

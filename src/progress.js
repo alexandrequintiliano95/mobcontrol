@@ -1,5 +1,5 @@
 // Coins and permanent upgrades (the barracks). Pure functions over the save object.
-import { UPGRADES, COINS, ITEMS, SKINS, MISSION_TYPES, DAILY_MISSIONS, LONG_MISSIONS, MISSION_SERIES, STREAK, TRAINING, RANKS, BONUS, ACHIEVEMENTS, ACHIEVEMENT_STATS, CHEST, WEEKEND_EVENTS, PET } from './config.js';
+import { UPGRADES, COINS, ITEMS, SKINS, MISSION_TYPES, DAILY_MISSIONS, LONG_MISSIONS, MISSION_SERIES, STREAK, TRAINING, RANKS, BONUS, ACHIEVEMENTS, ACHIEVEMENT_STATS, CHEST, WEEKEND_EVENTS, PET, ITEM_PRICE } from './config.js';
 import { createRng } from './rng.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -85,8 +85,10 @@ export function perksFrom(upgrades = {}, training = {}) {
 // Items: bought one at a time; a run takes at most `perRun` of each from the stock.
 export function buyItem(save, id) {
   const item = ITEMS[id];
-  if (!item || save.coins < item.cost) return false;
-  save.coins -= item.cost;
+  if (!item) return false;
+  const cost = itemCost(id, save.level ?? 1);
+  if (save.coins < cost) return false;
+  save.coins -= cost;
   save.items[id] = (save.items[id] ?? 0) + 1;
   return true;
 }
@@ -126,7 +128,11 @@ const MEASURE = {
 
 // What a mission pays at operation `level`: 15% of its reward at the start, growing to all of it at operation 100
 // (wins pay little early on, so missions must too, or the first operations get flooded with coins).
-export const missionPay = (reward, level, type) => (MISSION_TYPES[type]?.fullPay ? reward
+// Price of an item at operation `level` (see ITEM_PRICE).
+const itemPriceFactor = (level) => 1 + Math.max(0, (level ?? 1) - ITEM_PRICE.from) * ITEM_PRICE.perLevel;
+export const itemCost = (id, level) => Math.round(ITEMS[id].cost * itemPriceFactor(level));
+
+export const missionPay = (reward, level, type) => (MISSION_TYPES[type]?.fullPay ? Math.round(reward * itemPriceFactor(level))
   : Math.max(5, Math.round((reward * Math.min(1, 0.15 + (0.85 * (Math.max(1, level) - 1)) / 99)) / 5) * 5));
 
 // Coins of the streak prize at operation `level`, scaled like the missions.

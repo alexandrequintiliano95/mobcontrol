@@ -2,7 +2,7 @@
 import {
   WEAPONS, WEAPON_ORDER, ZOMBIES, CARDS, CARD_FROM_LEVEL, MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, ITEMS, UPGRADES,
   DOG, TANK, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL, BOSS_MINIONS, KILL_REWARD, PLATOON, BOSS_KINDS, COINS, DAILY_MISSIONS, LONG_MISSIONS,
-  TRAINING, RANKS, STREAK, BONUS, SPITTER_FROM, BAT_FROM, NEW_BOSSES_FROM, BOSS_SPECIALS, THEMES, THEME_BLOCK, ACHIEVEMENTS, WEEKEND_EVENTS, PET, WEAPON_FROM,
+  TRAINING, RANKS, STREAK, BONUS, SPITTER_FROM, BAT_FROM, NEW_BOSSES_FROM, BOSS_SPECIALS, THEMES, THEME_BLOCK, ACHIEVEMENTS, WEEKEND_EVENTS, PET, WEAPON_FROM, ITEM_PRICE,
 } from './config.js';
 
 const WEAPON_TEXT = {
@@ -36,7 +36,7 @@ const BOSS_TEXT = {
   armored: ['Blindado', `Da Operação ${NEW_BOSSES_FROM} em diante. Enquanto anda, a armadura segura ${Math.round((1 - BOSS_SPECIALS.armored.armor) * 100)}% do dano; quando para para socar, toma dano cheio.`],
   splitter: ['Divisor', `Da Operação ${NEW_BOSSES_FROM} em diante. Quando chega à metade da vida, solta dois brutamontes que correm para os soldados.`],
 };
-const ITEM_NOTE = (it) => `${it.tip}. Custa ${it.cost} moedas; até ${it.perRun} por fase.`;
+const ITEM_NOTE = (it) => `${it.tip}. Custa ${it.cost} moedas até a Operação ${ITEM_PRICE.from}, e fica ${Math.round(ITEM_PRICE.perLevel * 100)}% mais caro a cada operação depois dela; até ${it.perRun} por fase.`;
 
 export function helpSections() {
   return [

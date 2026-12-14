@@ -1,6 +1,6 @@
 // DOM interface: HUD, menus and toasts. Buttons carry data-action attributes.
 import { WEAPONS, UPGRADES, MODIFIERS, CARDS, COINS, ITEMS, SKINS, STREAK, BOSS_NAMES, ACHIEVEMENTS, PET } from './config.js';
-import { upgradeCost, missionText, missionPay, upgradeLocked, streakPay, trainCost, canTrain, meritOf, rankOf } from './progress.js';
+import { itemCost, upgradeCost, missionText, missionPay, upgradeLocked, streakPay, trainCost, canTrain, meritOf, rankOf } from './progress.js';
 import { helpSections } from './help.js';
 import { SOUND_GROUPS } from './audio.js';
 import { UPDATES } from './news.js';
@@ -332,7 +332,7 @@ export function createUi(doc) {
         });
       } else if (tab === 'items') {
         rows = Object.entries(ITEMS).map(([id, it]) => row(`${it.label} (${save.items?.[id] ?? 0})`, `${it.tip}. Até ${it.perRun} por fase`, null,
-          button(`item-buy:${id}`, String(it.cost), coins < it.cost)));
+          button(`item-buy:${id}`, String(itemCost(id, save.level)), coins < itemCost(id, save.level))));
       } else if (tab === 'skins') {
         rows = Object.entries(SKINS).map(([id, sk]) => {
           const owned = save.skins?.includes(id), worn = save.skin === id;
