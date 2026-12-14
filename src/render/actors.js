@@ -117,7 +117,7 @@ export function createActors(scene, skin = 'blue', renderer = null) {
   const shields = instanced(new BoxGeometry(0.7, 0.85, 0.08), new MeshLambertMaterial({ color: 0x9fb4c7 }), CAP.zombies);
   const bullets = instanced(new BoxGeometry(0.09, 0.09, 0.9), new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, blending: AdditiveBlending, depthWrite: false }), CAP.bullets);
   // Per-bullet colors: the yellow tracer, fire for the flamethrower, cyan for the laser.
-  const TRACER_TINT = new Color(0xffe27a), LASER_TINT = new Color(0x38e8ff), FLAME_TINT = [new Color(0xa8300a), new Color(0xb85a0c)];
+  const TRACER_TINT = new Color(0xffe27a), DARK_TINT = new Color(0x141414), LASER_TINT = new Color(0x38e8ff), FLAME_TINT = [new Color(0xa8300a), new Color(0xb85a0c)];
   bullets.setColorAt(0, TRACER_TINT);
   // Tank shells: a big glowing round so the cannon reads clearly.
   const shells = instanced(new SphereGeometry(0.38, 10, 8), new MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0.95, blending: AdditiveBlending, depthWrite: false }), 64);
@@ -195,8 +195,9 @@ export function createActors(scene, skin = 'blue', renderer = null) {
     if (bullets.material.userData.dark !== dark) {
       bullets.material.userData.dark = dark;
       // Regular tracers, and the sniper's trail and bright head.
+      // (Regular tracers turn dark through their instance color; the laser and the flamethrower keep theirs.)
       for (const [mesh, light] of [[bullets, 0xffffff], [trails, 0xdff6ff], [trailHeads, 0xffffff]]) {
-        mesh.material.color.set(dark ? 0x141414 : light);
+        mesh.material.color.set(dark && mesh !== bullets ? 0x141414 : light);
         mesh.material.blending = dark ? NormalBlending : AdditiveBlending;
         mesh.material.needsUpdate = true;
       }
@@ -205,6 +206,11 @@ export function createActors(scene, skin = 'blue', renderer = null) {
         mesh.material.blending = dark ? NormalBlending : AdditiveBlending;
         mesh.material.needsUpdate = true;
       }
+      // The dog's radioactive pee turns light yellow on snow (the owner asked), drawn solid so it shows on white.
+      puddles.material.color.set(dark ? 0xf2d34a : 0x9dff2e);
+      puddles.material.opacity = dark ? 0.85 : 0.55;
+      puddles.material.blending = dark ? NormalBlending : AdditiveBlending;
+      puddles.material.needsUpdate = true;
     }
     sn2 = 0;
     let bn = 0;
@@ -484,7 +490,7 @@ export function createActors(scene, skin = 'blue', renderer = null) {
       else if (bl.weapon === 'laser') d.scale.set(0.8, 0.8, 3.5);
       else d.scale.set(1, 1, 1);
       d.updateMatrix();
-      bullets.setColorAt(n, bl.weapon === 'flame' ? FLAME_TINT[(bl.x * 7 | 0) & 1] : bl.weapon === 'laser' ? LASER_TINT : TRACER_TINT);
+      bullets.setColorAt(n, bl.weapon === 'flame' ? FLAME_TINT[(bl.x * 7 | 0) & 1] : bl.weapon === 'laser' ? LASER_TINT : dark ? DARK_TINT : TRACER_TINT);
       bullets.setMatrixAt(n++, d.matrix);
     }
     bullets.count = n;
