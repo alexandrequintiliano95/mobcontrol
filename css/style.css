@@ -395,3 +395,9 @@ button.big.daily-btn:active { box-shadow: 0 2px 0 #4b2290; }
 .stat-row { display: flex; justify-content: space-between; gap: 12px; padding: 9px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); font-size: 14px; }
 .stat-label { color: #c9ccd8; }
 .stat-value { font-weight: 800; color: #ffd23f; }
+/* Menu wallpaper: a close-up of the golden squad (rendered once from the game's own models, icons/menu-bg.jpg), dimmed
+   enough for the buttons to read. The owner asked for it instead of the road behind the menu. */
+#screen-menu {
+  background: linear-gradient(180deg, rgba(20, 18, 28, 0.55), rgba(20, 18, 28, 0.35) 45%, rgba(20, 18, 28, 0.7)),
+    url('../icons/menu-bg.jpg') center / cover no-repeat, #1d1a24;
+}
