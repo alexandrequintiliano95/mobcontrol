@@ -628,6 +628,13 @@ function moveSquad(game, dt, input) {
   squad.x = clamp(squad.x + step, -limit, limit);
 }
 
+// A tank shell on the road: grows like the zombies' life does (with the operation, see hpScale in level.js, and with
+// the upgrades through the toughness), so the tank stays worth having in the high operations.
+export function tankShell(game) {
+  const n = game.level.number ?? 1;
+  return TANK.damage * game.toughness * (1 + 0.2 * Math.min(n - 1, 15) + 0.05 * Math.max(0, n - 16));
+}
+
 function moveTank(game, dt) {
   const t = game.tank;
   if (!t || !t.alive) return;
@@ -644,9 +651,9 @@ function moveTank(game, dt) {
     if (game.phase === 'boss' && boss.active && boss.alive) {
       // Boss fight: the cannon is aimed at the boss wherever it stands (even right on top of the tank).
       game.events.push({ type: 'tankBlast', x: boss.x, z: boss.z, r: TANK.splash });
-      damageBoss(game, boss, TANK.bossDamage);
+      damageBoss(game, boss, TANK.bossShare * boss.maxHp);
     } else {
-      game.bullets.push({ x: t.x, z: t.z + 1, prevZ: t.z + 1, damage: TANK.damage, pierce: 1, splash: TANK.splash, travelled: 0, hitIds: [], tank: true });
+      game.bullets.push({ x: t.x, z: t.z + 1, prevZ: t.z + 1, damage: tankShell(game), pierce: 1, splash: TANK.splash, travelled: 0, hitIds: [], tank: true });
     }
   }
 }

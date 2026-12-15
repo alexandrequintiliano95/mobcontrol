@@ -52,7 +52,7 @@ export function helpSections() {
       { name: 'Barril com número', text: 'O número é a vida do barril. Atire até quebrar para ganhar os soldados ou a arma de cima. Se o esquadrão bater num barril inteiro, perde soldados.' },
       { name: 'Portão azul', text: 'Soma soldados. Atirar nele aumenta o número.' },
       { name: 'Portão vermelho', text: 'Tira soldados. Atirar nele diminui o estrago e pode até virar azul. Ou desvie pelo outro lado.' },
-      { name: 'Tanque', text: `Da Operação ${TANK.fromLevel} em diante, o último barril de arma traz um tanque aliado que atira bombas, mas os zumbis ficam mais rápidos enquanto ele existe.` },
+      { name: 'Tanque', text: `Da Operação ${TANK.fromLevel} em diante, o último barril de arma traz um tanque aliado que atira bombas (mais fortes quanto mais alta a operação; no chefão, cada bomba tira ${(TANK.bossShare * 100).toLocaleString('pt-BR')}% da vida dele), mas os zumbis ficam mais rápidos enquanto ele existe.` },
     ] },
     { id: 'weapons', title: 'Armas', entries: [...WEAPON_ORDER, 'shotgun'].map((id) => ({ name: WEAPONS[id].label, text: WEAPON_TEXT[id] })) },
     { id: 'zombies', title: 'Zumbis', entries: Object.keys(ZOMBIES).map((id) => ({ name: ZOMBIE_TEXT[id][0], text: ZOMBIE_TEXT[id][1] })) },

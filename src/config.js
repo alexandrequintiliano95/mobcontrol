@@ -72,7 +72,10 @@ export const WEAPON_ORDER = deepFreeze(['rifle', 'smg', 'sniper', 'bazooka', 'ak
 // Operation from which a weapon can show up on the road (the others follow the tier rule in level.js).
 export const WEAPON_FROM = deepFreeze({ flame: 60, laser: 100 });
 // The tank is an allied unit (one per operation), not a weapon. Zombies run faster while it is around.
-export const TANK = deepFreeze({ hp: 25, damage: 30, bossDamage: 90, rate: 1.2, splash: 2.6, radius: 0.9, zombieSpeedup: 1.6, fromLevel: 30 });
+// Tank: `damage` is a shell at operation 1; it grows like the zombies' life (with the operation and the upgrades, see
+// tankShell in sim.js), and in the boss fight every shot takes `bossShare` of the boss's life (the owner found it too
+// weak: it hit a fixed 30 on the road and 90 on the boss whatever the operation).
+export const TANK = deepFreeze({ hp: 25, damage: 30, bossShare: 0.015, rate: 1.2, splash: 2.6, radius: 0.9, zombieSpeedup: 1.6, fromLevel: 30 });
 
 export const SPITTER_FROM = 140;
 export const BAT_FROM = 150;

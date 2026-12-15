@@ -71,5 +71,15 @@ test('tank shells always reach the boss during the fight', () => {
   const blasts = eventsOf(g, 'tankBlast');
   assert.ok(blasts.length >= 2);
   assert.ok(blasts.every((e) => Math.abs(e.z - g.boss.z) < 4));
-  assert.ok(before - g.boss.hp >= blasts.length * TANK.bossDamage);
+  assert.ok(before - g.boss.hp >= blasts.length * TANK.bossShare * g.boss.maxHp * 0.999);
+});
+
+test('the tank keeps up: its shells grow with the operation and the upgrades, and each shot takes a share of the boss', async () => {
+  const { tankShell } = await import('../src/sim.js');
+  const at = (n, perks) => { const g = createGame(emptyLevel({ number: n }), perks ? { perks } : undefined); return tankShell(g); };
+  assert.equal(at(1), TANK.damage);
+  assert.ok(at(60) > at(30) && at(30) > 3 * TANK.damage, `${at(30)} ${at(60)}`);
+  const { perksFrom } = await import('../src/progress.js');
+  assert.ok(at(60, perksFrom({ damage: 10, rate: 10 }, {})) > at(60) * 1.5, 'upgrades too');
+  assert.ok(TANK.bossShare >= 0.01);
 });
