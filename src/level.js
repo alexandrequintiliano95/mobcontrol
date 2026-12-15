@@ -18,6 +18,10 @@ export const DIFFICULTY = {
   // Pressure after operation 30 (where the tank and the second card make things easier): hordes grow by `start` at
   // 31 and `perLevel` more per operation, up to `max`; the boss by `bossShare` of that. Operations up to 30 are untouched.
   pressure: { after: 30, start: 1.15, perLevel: 0.003, max: 1.3, bossShare: 0.5 },
+  // Operation 5 is a first real test (the owner found the first ones too easy and asked for only this one to change):
+  // from `from` to `to` the hordes are `horde` times bigger and their zombies `hp` times tougher. The autopilot wins 7
+  // of 12 tries there (it won every one, losing no soldier).
+  early: { from: 5, to: 5, horde: 2, hp: 1 },
   // From operation `from`, the zombies of one road (hp plus shields) never add up to more than `base` + `perLevel` per
   // operation past `from`, up to `max` (x2 with Horda dupla, x0.8 with Corredores); a heavier road has every zombie
   // softened alike. A blue gate early on (operation 149 got +77 at the start) inflated the expected squad, and the
@@ -248,10 +252,10 @@ export function generateLevel(n, attempt = 0, { plain = false } = {}) {
     } else if (type === 'gate') {
       addGate(z);
     } else {
-      let budget = expDps() * D.hordeSeconds * (n >= D.lateFrom ? D.lateHorde : 1) * (i === warmup ? 0.45 : 0.8 + 0.1 * Math.min(n, 12)) * (i <= warmup + 3 ? 0.8 : 1) * (mod('doubleHorde') ? MODIFIERS.doubleHorde.horde : 1) * (mod('runners') ? MODIFIERS.runners.horde : 1) * pressure;
+      let budget = expDps() * D.hordeSeconds * (n >= D.lateFrom ? D.lateHorde : 1) * (i === warmup ? 0.45 : 0.8 + 0.1 * Math.min(n, 12)) * (i <= warmup + 3 ? 0.8 : 1) * (mod('doubleHorde') ? MODIFIERS.doubleHorde.horde : 1) * (mod('runners') ? MODIFIERS.runners.horde : 1) * pressure * (n >= D.early.from && n <= D.early.to ? D.early.horde : 1);
       const early = i <= warmup + 3; // opening hordes keep base hp
       // Zombie HP grows fast until operation 16, then slowly (late levels get harder through numbers, not bullet sponges).
-      const hpScale = early ? 1 : 1 + D.zombieHpPerLevel * Math.min(n - 1, 15) + 0.05 * Math.max(0, n - 16);
+      const hpScale = (early ? 1 : 1 + D.zombieHpPerLevel * Math.min(n - 1, 15) + 0.05 * Math.max(0, n - 16)) * (n >= D.early.from && n <= D.early.to ? D.early.hp : 1);
       const cx = rng.range(-LANE, LANE);
       const group = [];
       const add = (kind) => { const hp = ZOMBIES[kind].hp * hpScale; budget -= hp; group.push({ kind, hp }); };

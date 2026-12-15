@@ -28,6 +28,9 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 // Update history shown in "Como jogar" (newest first). Add the new entry at the top when publishing changes players
 // will notice.
 export const UPDATES = Object.freeze([
+  ['15/12/2026', [
+    'A Operação 5 ficou mais difícil: hordas maiores.',
+  ]],
   ['14/12/2026', [
     'Da Operação 450 em diante, o portão azul antes do chefão dá +100.',
     'O jogo mudou de endereço: peteco-peteco.vercel.app (o antigo redireciona; entre com o mesmo login).',
