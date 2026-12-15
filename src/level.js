@@ -117,7 +117,7 @@ export function generateLevel(n, attempt = 0, { plain = false } = {}) {
   // Low operations get a longer barrel warm-up; from 20 on the opening is short (as before).
   const warmup = n >= 20 ? 2 : D.warmupSlots;
   let expN = startSoldiers, expWeapon = 'rifle', prevTier = 1, drawTier = 1, drawWeapon = 'rifle';
-  const expDps = () => expN * WEAPONS[expWeapon].damage * WEAPONS[expWeapon].rate * D.accuracy;
+  const expDps = () => expN * (WEAPONS[expWeapon].layoutDamage ?? WEAPONS[expWeapon].damage) * WEAPONS[expWeapon].rate * D.accuracy;
   // Barrels never get absurdly tough (big squads make the expected-dps estimate overshoot late in the game).
   const maxBarrelHp = Math.min(700, 310 + 15 * n);
   const addBarrel = (x, z, hp, reward) => level.barrels.push({ id: nextId++, x, z, hp: Math.min(hp, maxBarrelHp), reward });

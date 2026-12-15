@@ -29,6 +29,8 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 // will notice.
 export const UPDATES = Object.freeze([
   ['15/12/2026', [
+    'Sniper mais forte: 8 de dano por tiro (era 6).',
+    'Rio: a correnteza agora balança o batalhão o tempo todo, mesmo segurado num canto.',
     'Tanque mais forte: as bombas crescem com a operação e com as melhorias, e cada tiro no chefão tira 1,5% da vida dele.',
     'Lança-chamas mais forte: 25% mais dano e alcance maior.',
     'Menu com fundo novo: o batalhão com o uniforme Dourado.',

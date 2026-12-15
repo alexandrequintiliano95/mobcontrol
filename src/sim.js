@@ -624,7 +624,11 @@ function moveSquad(game, dt, input) {
   }
   // On snow the squad turns slower (ice).
   const steer = STEER_SPEED * (THEMES[game.level.theme]?.steer ?? 1);
-  const step = clamp((input?.targetX ?? 0) + (game.drift ?? 0) - squad.x, -steer * dt, steer * dt);
+  // In the river the aim stays a little (15% of `push`) inside the edges, so the current always sways the squad, even one held against a
+  // side (the owner saw it stuck at the edge till the end: an aim past the edge swallowed the whole wave).
+  const push = cur ? cur.push : 0;
+  const aim = cur ? clamp(input?.targetX ?? 0, -Math.max(0, limit - push * 0.15), Math.max(0, limit - push * 0.15)) : (input?.targetX ?? 0);
+  const step = clamp(aim + (game.drift ?? 0) - squad.x, -steer * dt, steer * dt);
   squad.x = clamp(squad.x + step, -limit, limit);
 }
 

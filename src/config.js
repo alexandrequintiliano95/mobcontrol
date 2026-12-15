@@ -50,7 +50,9 @@ export const WEAPONS = deepFreeze({
   smg: { label: 'Metralhadora', damage: 0.75, rate: 6, pierce: 1, splash: 0 },
   // The hunter: slow, but each round goes through the whole horde, reaches furthest and hits the boss `bossBoost` times
   // as hard. From SNIPER_FROM_LEVEL it is offered beside the first weapon on odd operations (as the shotgun on even ones).
-  sniper: { label: 'Sniper', damage: 6, rate: 0.9, pierce: 99, splash: 0, range: 32, bossBoost: 3 },
+  // `layoutDamage`: what the level generator assumes (6, as before the owner asked for a stronger sniper in 2026-12-15),
+  // so the roads drawn with it stay the same.
+  sniper: { label: 'Sniper', damage: 8, layoutDamage: 6, rate: 0.9, pierce: 99, splash: 0, range: 32, bossBoost: 3 },
   bazooka: { label: 'Bazuca', damage: 7, rate: 1.5, pierce: 1, splash: 1.6, range: 25 },
   ak47: { label: 'AK-47', damage: 1.6, rate: 7, pierce: 2, splash: 0, range: 27 },
   minigun: { label: 'Minigun', damage: 1.2, rate: 14, pierce: 1, splash: 0, range: 25 },

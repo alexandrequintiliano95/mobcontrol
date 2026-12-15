@@ -72,3 +72,11 @@ test('the river stage has no boss at all (not even standing at the end of the ro
   const g = createGame(generateBonus(25));
   assert.equal(g.boss.alive, false);
 });
+
+test('river: even holding the squad against one side, the current keeps swaying it (it never sticks to the edge)', () => {
+  const g = createGame(emptyLevel({ length: 1000, bonus: true, current: { ...BONUS.current } }));
+  run(g, 2, { targetX: 9 });
+  let lo = Infinity, hi = -Infinity;
+  for (let t = 0; t < BONUS.current.period * 2 * 60; t++) { run(g, 1 / 60, { targetX: 9 }); lo = Math.min(lo, g.squad.x); hi = Math.max(hi, g.squad.x); }
+  assert.ok(hi - lo > BONUS.current.push, `${lo} ${hi}`);
+});
