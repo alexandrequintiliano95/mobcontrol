@@ -61,7 +61,7 @@ export const WEAPONS = deepFreeze({
   // High-operation weapons (WEAPON_FROM; the owner wanted new weapons where they stopped changing). The flamethrower: a
   // stream of fire with short reach that burns through `pierce` zombies at once; counts double on gates (short reach,
   // like the shotgun). The laser: a beam through the whole horde, a little weaker than the minigun on one target.
-  flame: { label: 'Lança-chamas', damage: 1, rate: 16, pierce: 6, splash: 0, range: 12, gateBoost: 2, bossShare: 0.75 },
+  flame: { label: 'Lança-chamas', damage: 1.25, rate: 16, pierce: 6, splash: 0, range: 15, gateBoost: 2, bossShare: 0.75 },
   laser: { label: 'Laser', damage: 2, rate: 6, pierce: 99, splash: 0, range: 28 },
 });
 // Damage per second of one soldier when every pellet hits.

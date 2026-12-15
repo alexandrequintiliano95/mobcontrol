@@ -17,9 +17,9 @@ test('two new weapons for the high operations: flamethrower from 60 and laser fr
     assert.ok(WEAPONS[id].label);
     // In the same league as the minigun, so the tuning of the high operations holds.
     const dps = weaponDps(WEAPONS[id]), mini = weaponDps(WEAPONS.minigun);
-    assert.ok(dps > mini * 0.55 && dps < mini * 1.1, `${id} ${dps}`);
+    assert.ok(dps > mini * 0.55 && dps < mini * 1.25, `${id} ${dps}`);
   }
-  assert.ok(WEAPONS.flame.range < 15 && WEAPONS.flame.pierce >= 3, 'short reach, burns through a few');
+  assert.ok(WEAPONS.flame.range < 20 && WEAPONS.flame.pierce >= 3, 'short reach, burns through a few');
   assert.ok(WEAPONS.laser.pierce >= 99 && WEAPONS.laser.range >= 25, 'goes through the whole horde');
 });
 

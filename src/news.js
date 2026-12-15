@@ -29,6 +29,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 // will notice.
 export const UPDATES = Object.freeze([
   ['15/12/2026', [
+    'Lança-chamas mais forte: 25% mais dano e alcance maior.',
     'Menu com fundo novo: o batalhão com o uniforme Dourado.',
     'A Operação 5 ficou mais difícil: hordas maiores.',
   ]],
