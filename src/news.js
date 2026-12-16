@@ -1,11 +1,28 @@
 // "What's new" notice: shown once per device on the menu when `id` changes (players who just started skip it).
-export const NEWS = Object.freeze({
-  id: '2026-12-14e',
-  title: 'ENDEREÇO NOVO, ESTATÍSTICAS E DESAFIO POR PONTOS!',
-  items: Object.freeze([
+// The news notice, one batch per publication, newest first. A player sees only the batches newer than the last one
+// they saw (the owner asked: those who saw the earlier ones should see only the new), under the newest batch's title.
+const batch = (id, title, items) => Object.freeze({ id, title, items: Object.freeze(items.map((it) => Object.freeze(it))) });
+export const NEWS_BATCHES = Object.freeze([
+  batch('2026-12-16a', 'DESAFIO IGUAL PARA TODOS E CÃO DE GUERRA COM NOME!', [
+    ['Desafio do dia igual para todos', 'Todas as melhorias no máximo, itens de graça e o Cão de guerra, não importa a sua operação. Ganha quem jogar melhor.'],
+    ['Cão de guerra', 'Agora fica na aba Itens do quartel, dá para dar um nome a ele, fica dourado para quem tem o uniforme Dourado e vai junto no rio como uma orca.'],
+  ]),
+  batch('2026-12-15a', 'ARMAS E TANQUE MAIS FORTES!', [
+    ['Armas', 'Lança-chamas com 25% mais dano e alcance maior; Sniper com 8 de dano por tiro (era 6).'],
+    ['Tanque', 'As bombas crescem com a operação e com as melhorias, e cada tiro no chefão tira 1,5% da vida dele.'],
+    ['Rio', 'A correnteza balança o tempo todo, mas mais de leve, para dar para controlar o batalhão.'],
+    ['Menu', 'Fundo novo, com o batalhão de uniforme Dourado.'],
+  ]),
+  batch('2026-12-14e', 'ENDEREÇO NOVO!', [
     ['Endereço novo', 'O jogo agora fica em peteco-peteco.vercel.app (o antigo leva para cá). É só entrar com o mesmo login: o progresso continua. Quem instalou o app pode removê-lo e instalar de novo pelo botão BAIXAR O APP.'],
+  ]),
+  batch('2026-12-14d', 'ESTATÍSTICAS NO QUARTEL!', [
     ['Estatísticas', 'Aba nova no quartel com os seus números: zumbis e cachorros mortos, partidas, vitórias, chefões derrotados, maior batalhão, tempo de jogo e mais.'],
+  ]),
+  batch('2026-12-14c', 'DESAFIO DO DIA AGORA É POR PONTOS!', [
     ['Pontos', 'Cada zumbi morto vale 1, cada soldado vivo no fim vale 10, e matar o chefão rápido dá até 600 (10 a menos por segundo de luta). No empate, fica na frente quem fez primeiro.'],
+  ]),
+  batch('2026-12-14b', 'DESAFIO DO DIA, ARMAS NOVAS E MASCOTE!', [
     ['Desafio do dia', 'Uma operação igual para todo mundo, que muda todo dia (a partir da Operação 30). Cada vitória paga um pouco e o resto vai para o pote; quem terminar o dia em 1º na aba DESAFIO leva o pote.'],
     ['Armas novas', 'Lança-chamas a partir da Operação 60 e Laser a partir da 100.'],
     ['Mascote', 'O Cão de guerra, na aba Itens do quartel, corre junto e morde os zumbis à frente.'],
@@ -13,20 +30,25 @@ export const NEWS = Object.freeze({
     ['Cartas e munição', 'Carta igual à ativa soma o tempo, e a munição extra voltou a aparecer.'],
     ['Ajustes', 'Portões azuis até +80 (um por operação no meio da estrada), itens mais caros da Operação 100 em diante, patentes mais espaçadas (Marechal com 100 treinos) e troca de nome na tela de LOGIN.'],
   ]),
-});
+]);
+export const NEWS = NEWS_BATCHES[0];
+
 export const NEWS_KEY = 'esquadrao-z/news-seen';
 
-export function newsPending(storage, isNewPlayer) {
+// What to show ({ title, items }) or null. A brand-new player skips it (and is marked as up to date); a player who
+// never saw any (a new device) sees only the latest batch.
+export function newsFor(storage, isNewPlayer) {
   try {
-    if (storage?.getItem(NEWS_KEY) === NEWS.id) return false;
-    if (isNewPlayer) { storage?.setItem(NEWS_KEY, NEWS.id); return false; }
-    return true;
-  } catch { return false; }
+    const seen = storage?.getItem(NEWS_KEY) ?? null;
+    if (seen === NEWS.id) return null;
+    if (isNewPlayer) { storage?.setItem(NEWS_KEY, NEWS.id); return null; }
+    const fresh = seen ? NEWS_BATCHES.filter((b) => b.id > seen) : [NEWS];
+    if (!fresh.length) return null;
+    return { title: fresh[0].title, items: fresh.flatMap((b) => b.items) };
+  } catch { return null; }
 }
 export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id); } catch { /* ignore */ } }
 
-// Update history shown in "Como jogar" (newest first). Add the new entry at the top when publishing changes players
-// will notice.
 export const UPDATES = Object.freeze([
   ['16/12/2026', [
     'O Cão de guerra mudou para a aba Itens do quartel, logo no topo.',

@@ -12,7 +12,7 @@ import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
 import { WEAPONS, CARDS, THEMES, WEEKEND_EVENTS } from './config.js';
 import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked, dailyDay, dailyPot, dailyPoints, dailyLoadout, petIsGold, namePet } from './progress.js';
-import { NEWS, newsPending, markNewsSeen } from './news.js';
+import { newsFor, markNewsSeen } from './news.js';
 import { sendScore, loadBoard, claimPot } from './ranking.js';
 import { weekKey } from './week.js';
 import { needsUpdate, applyUpdate } from './update.js';
@@ -313,7 +313,8 @@ const weekendEvent = () => (DEMO ? null : WEEKEND_EVENTS[eventFor(new Date())] ?
 const menuData = () => ({ event: weekendEvent(), daily: DEMO || !dailyUnlocked(save) ? null : { ...dailyFor(dailyDay()), best: save.daily?.day === dailyDay() ? save.daily.best : 0 }, level: levelNumber, coins: save.coins, user: userName(), rank: rankOf(meritOf(save)), bonus: DEMO ? null : bonusFor(save) });
 function menuPopups() {
   if (state !== 'menu' || popupOpen || DEMO) return;
-  if (newsPending(storageOrNull(), save.level <= 1 && !auth)) { popupOpen = true; ui.news(NEWS); return; }
+  const news = newsFor(storageOrNull(), save.level <= 1 && !auth);
+  if (news) { popupOpen = true; ui.news(news); return; }
   // Medals won before they paid prizes: paid once here (after the cloud save, so never twice).
   const coinsBefore = save.coins;
   checkAchievements(save, null);
