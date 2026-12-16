@@ -11,7 +11,7 @@ import { loadAuth, saveAuth, signUp, logIn, logOut, pushSave, pullSave, emailSta
 import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
 import { WEAPONS, CARDS, THEMES, WEEKEND_EVENTS } from './config.js';
-import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked, dailyDay, dailyPot, dailyPoints, dailyLoadout } from './progress.js';
+import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked, dailyDay, dailyPot, dailyPoints, dailyLoadout, petIsGold, namePet } from './progress.js';
 import { NEWS, newsPending, markNewsSeen } from './news.js';
 import { sendScore, loadBoard, claimPot } from './ranking.js';
 import { weekKey } from './week.js';
@@ -274,6 +274,9 @@ function newGame() {
   game = createGame(lvl, { perks, items: carried, pet: loadout ? loadout.pet : !DEMO && !!save.pet?.on });
   if (ev?.soldiers) addSoldiers(game, ev.soldiers);
   game.skin = save.skin;
+  // The war dog's look and name (render only): golden once the golden uniform was bought.
+  game.petGold = petIsGold(save);
+  game.petName = save.pet?.owned ? save.pet.name ?? '' : '';
   tally = freshTally();
   const extra = flags.soldiers - 1;
   if (extra > 0) addSoldiers(game, extra);
@@ -437,6 +440,7 @@ ui.onAction((action) => {
     case 'start-op': if (briefing) { briefing = false; ui.showModCard(false); } break;
     case 'help-back': if (helpFrom === 'paused') setState('paused'); else setState('menu'); break;
     case 'toggle-sound': save.sound = !save.sound; persist(); ui.setToggles(save); hooks.onSettings?.(save); break;
+    case 'pet-name': if (namePet(save, ui.petNameTyped())) { persist(); ui.show('shop', { save, tab: shopTab }); } break;
     case 'toggle-vibe': save.vibe = !save.vibe; persist(); ui.setToggles(save); hooks.onSettings?.(save); break;
     default:
       if (action.startsWith('use:')) {

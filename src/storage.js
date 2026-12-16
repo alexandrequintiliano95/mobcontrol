@@ -1,5 +1,5 @@
 // Progress and settings saved on the device. Never throws (private mode, blocked storage).
-import { UPGRADES, COINS, ITEMS, MISSION_TYPES, SKINS, SEASON, TRAINING, ACHIEVEMENTS, ACHIEVEMENT_STATS } from './config.js';
+import { UPGRADES, COINS, ITEMS, MISSION_TYPES, SKINS, SEASON, TRAINING, ACHIEVEMENTS, ACHIEVEMENT_STATS, PET } from './config.js';
 
 // Sound groups that can be turned off (see SOUND_GROUPS in audio.js; kept here so the save needs no audio code).
 const SOUND_GROUP_IDS = ['weapons', 'blasts', 'creatures', 'game'];
@@ -54,6 +54,9 @@ function defaultStorage() {
   try { return globalThis.localStorage; } catch { return undefined; }
 }
 
+// The war dog's name: letters (accents too), digits and single spaces, at most PET.nameMax characters.
+export const cleanPetName = (v) => (typeof v === 'string' ? v.replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim().slice(0, PET.nameMax).trim() : '');
+
 export function loadSave(storage = defaultStorage()) {
   let data = null;
   try { data = JSON.parse(storage?.getItem(SAVE_KEY) ?? 'null'); } catch { data = null; }
@@ -62,7 +65,7 @@ export function loadSave(storage = defaultStorage()) {
 
 // Any stored or downloaded save, repaired into a valid one (defaults for anything missing or nonsense).
 export function normalizeSave(data) {
-  const fresh = () => ({ ...DEFAULTS, seen: [...DEFAULTS.seen], upgrades: noUpgrades(), ...extras(), ...ranking(), updatedAt: 0, prankSeen: 0, streak: streakOf(), training: trainingOf(), bonusDone: 0, soundsOff: [], achievements: [], medalsPaid: [], stats: statsOf(), pet: { owned: false, on: false }, daily: { day: '', best: 0, paid: false }, potChecked: '' });
+  const fresh = () => ({ ...DEFAULTS, seen: [...DEFAULTS.seen], upgrades: noUpgrades(), ...extras(), ...ranking(), updatedAt: 0, prankSeen: 0, streak: streakOf(), training: trainingOf(), bonusDone: 0, soundsOff: [], achievements: [], medalsPaid: [], stats: statsOf(), pet: { owned: false, on: false, name: '' }, daily: { day: '', best: 0, paid: false }, potChecked: '' });
   if (!data || typeof data !== 'object' || Array.isArray(data)) return fresh();
   // A save from another season starts over; only the sound and vibration settings carry on.
   if (data.season !== SEASON) {
@@ -94,7 +97,7 @@ export function normalizeSave(data) {
     soundsOff: soundsOffOf(data.soundsOff),
     achievements: achievementsOf(data.achievements),
     medalsPaid: achievementsOf(data.medalsPaid),
-    pet: { owned: data.pet?.owned === true, on: data.pet?.owned === true && data.pet?.on !== false },
+    pet: { owned: data.pet?.owned === true, on: data.pet?.owned === true && data.pet?.on !== false, name: cleanPetName(data.pet?.name) },
     potChecked: typeof data.potChecked === 'string' ? data.potChecked : '',
     daily: { day: typeof data.daily?.day === 'string' ? data.daily.day : '', best: Number.isInteger(data.daily?.best) ? data.daily.best : 0, paid: data.daily?.paid === true },
     stats: statsOf(data.stats),

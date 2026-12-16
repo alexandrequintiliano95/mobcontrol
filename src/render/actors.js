@@ -3,9 +3,10 @@ import {
   InstancedMesh, Mesh, MeshLambertMaterial, MeshBasicMaterial, MeshStandardMaterial, BoxGeometry, CircleGeometry, PlaneGeometry,
   OctahedronGeometry, RingGeometry, Object3D, Color, Matrix4, DynamicDrawUsage, PMREMGenerator, CanvasTexture, EquirectangularReflectionMapping, SRGBColorSpace,
 } from 'three';
-import { soldierGeometry, legGeometry, zombieGeometry, zombieLegGeometry, rocketGeometry, dogGeometry, petGeometry, goldArmorGeometry, goldLegGeometry, buoyGeometry, fishGeometry, sharkGeometry, batBodyGeometry, batWingGeometry, mineGeometry } from './geometry.js';
+import { soldierGeometry, legGeometry, zombieGeometry, zombieLegGeometry, rocketGeometry, dogGeometry, petGeometry, goldPetGeometry, goldArmorGeometry, goldLegGeometry, buoyGeometry, fishGeometry, sharkGeometry, batBodyGeometry, batWingGeometry, mineGeometry } from './geometry.js';
 import { WEAPONS, PLATOON, ZOMBIES, SKINS } from '../config.js';
 import { platoonCount } from '../formation.js';
+import { createLabel } from './labels.js';
 import { AdditiveBlending, NormalBlending, SphereGeometry } from 'three';
 
 const CAP = { soldiers: 360, zombies: 400, bullets: 2000, shadows: 800, bars: 400, rockets: 400, trails: 600, smoke: 250 };
@@ -68,7 +69,8 @@ function instanced(geometry, material, count) {
 }
 
 
-export function createActors(scene, skin = 'blue', renderer = null) {
+// `pet`: { gold, name } for the war dog (golden once the golden uniform was bought; its name floats over it).
+export function createActors(scene, skin = 'blue', renderer = null, pet = {}) {
   const lambert = new MeshLambertMaterial({ vertexColors: true });
   const zombieMat = lambert;
   const look = SKINS[skin] ?? SKINS.blue;
@@ -106,9 +108,13 @@ export function createActors(scene, skin = 'blue', renderer = null) {
   const zombieLegs = instanced(zombieLegGeometry(), zombieMat, CAP.zombies * 2);
   const dogs = instanced(dogGeometry(), lambert, 8);
   // The war dog (pet), one mesh following game.pet.
-  const petMesh = new Mesh(petGeometry(), lambert);
+  const petEnv = pet.gold && renderer ? goldEnvironment(renderer) : null;
+  const petMat = pet.gold ? new MeshStandardMaterial({ vertexColors: true, metalness: petEnv ? 1 : 0.6, roughness: 0.18, envMap: petEnv, envMapIntensity: 1.7, emissive: 0x3a2400, emissiveIntensity: 0.25 }) : lambert;
+  const petMesh = new Mesh(pet.gold ? goldPetGeometry() : petGeometry(), petMat);
   petMesh.visible = false;
   scene.add(petMesh);
+  const petTag = pet.name ? createLabel({ width: 320, height: 64, worldHeight: 0.65 }) : null;
+  if (petTag) { petTag.set(pet.name, pet.gold ? '#ffd23f' : '#ffffff'); petTag.sprite.visible = false; scene.add(petTag.sprite); }
   // Radioactive glow around the dog (a pulsing halo on the ground and a glowing aura), so it is easy to spot.
   const dogHalo = instanced(new CircleGeometry(1, 20).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: 0xc6ff3b, transparent: true, opacity: 0.5, blending: AdditiveBlending, depthWrite: false }), 8);
   const dogAura = instanced(new SphereGeometry(1, 12, 8), new MeshBasicMaterial({ color: 0x9dff2e, transparent: true, opacity: 0.18, blending: AdditiveBlending, depthWrite: false }), 8);
@@ -183,11 +189,13 @@ export function createActors(scene, skin = 'blue', renderer = null) {
   function sync(game, time, camera) {
     const river = !!game.level.bonus;
     petMesh.visible = !!game.pet;
+    if (petTag) petTag.sprite.visible = !!game.pet;
     if (game.pet) {
       const p = game.pet, running = game.phase === 'run' || game.phase === 'boss';
       petMesh.position.set(p.x, running ? Math.abs(Math.sin(time * 16)) * 0.15 : 0, -p.z);
       petMesh.rotation.set(0, 0, running ? Math.sin(time * 16) * 0.08 : 0);
       petMesh.scale.setScalar(1.4);
+      if (petTag) petTag.sprite.position.set(p.x, 1.75, -p.z);
     }
     // On snow, bright tracers vanish against the white road: they turn dark (normal blending, since additive light
     // cannot get darker than the ground). The owner asked for black shots there.
@@ -558,6 +566,8 @@ export function createActors(scene, skin = 'blue', renderer = null) {
     dispose() {
       for (const m of all) { scene.remove(m); m.geometry.dispose(); m.dispose(); }
       scene.remove(petMesh); petMesh.geometry.dispose();
+      if (pet.gold) { petMat.dispose(); petEnv?.dispose(); }
+      if (petTag) { scene.remove(petTag.sprite); petTag.dispose(); }
       if (gold) { metalMat.dispose(); env?.dispose(); goldGlow.material.dispose(); sparkles.material.dispose(); }
     },
   };

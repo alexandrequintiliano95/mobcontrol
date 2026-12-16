@@ -29,6 +29,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 // will notice.
 export const UPDATES = Object.freeze([
   ['16/12/2026', [
+    'Cão de guerra: agora dá para dar um nome a ele (aba Visual do quartel), e ele fica dourado para quem comprou o uniforme Dourado.',
     'Desafio do dia igual para todos: todas as melhorias no máximo, itens de graça e o Cão de guerra, não importa a sua operação.',
   ]],
   ['15/12/2026', [

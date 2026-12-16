@@ -367,9 +367,17 @@ export function createUi(doc) {
         });
         // The war dog (pet): bought once, then taken along or left home.
         const pet = save.pet ?? {};
-        const petRow = row(PET.label, pet.owned ? (pet.on ? 'Vai junto nas operações e morde os zumbis à frente' : 'Fica no quartel') : 'Um cachorro do exército que corre junto e morde os zumbis à frente',
+        const golden = (save.skins ?? []).includes('gold');
+        const petRow = row(pet.owned && pet.name ? `${PET.label}: ${pet.name}` : PET.label, pet.owned ? `${pet.on ? 'Vai junto nas operações e morde os zumbis à frente' : 'Fica no quartel'}${golden ? '. Dourado, como o seu uniforme' : ''}` : 'Um cachorro do exército que corre junto e morde os zumbis à frente',
           null, pet.owned ? button('pet-toggle', pet.on ? 'LEVANDO' : 'LEVAR', false) : button('pet-buy', String(PET.cost), coins < PET.cost), pet.on ? 'worn' : '');
-        rows = [el('h3', 'shop-head', 'MASCOTE'), petRow, el('h3', 'shop-head', 'UNIFORMES'), ...rows];
+        // Name for the dog (shows over it in the runs).
+        const nameRow = el('div', 'pet-name');
+        if (pet.owned) {
+          const input = el('input', 'popup-input');
+          input.id = 'pet-name-input'; input.maxLength = PET.nameMax * 2; input.placeholder = 'Nome do cachorro'; input.value = pet.name ?? '';
+          nameRow.append(input, button('pet-name', 'SALVAR NOME', false));
+        }
+        rows = [el('h3', 'shop-head', 'MASCOTE'), petRow, ...(pet.owned ? [nameRow] : []), el('h3', 'shop-head', 'UNIFORMES'), ...rows];
       } else if (tab === 'stats') {
         // Statistics: the player's totals (some started counting on 14/12/2026, see ACHIEVEMENT_STATS).
         const st = save.stats ?? {}, rk = save.rank ?? {};
@@ -482,6 +490,8 @@ export function createUi(doc) {
         list.append(bonus);
       }
     },
+    // The war dog's name typed in the barracks.
+    petNameTyped() { return doc.getElementById('pet-name-input')?.value ?? ''; },
     showModCard(show) { $('hud-modcard').hidden = !show; },
     // Timed card bonuses with the seconds left: [{ id, left }].
     buffs(list) {

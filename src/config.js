@@ -299,7 +299,7 @@ export const ITEM_PRICE = deepFreeze({ from: 100, perLevel: 0.005 });
 
 // War dog: a pet bought once in the barracks (the owner asked). It runs beside the squad and bites the nearest zombie
 // within `range` ahead every `every` s, as hard as `soldiers` soldiers firing the squad's weapon. Not on the river.
-export const PET = deepFreeze({ label: 'Cão de guerra', cost: 15000, range: 10, every: 0.6, soldiers: 4, side: 1.2 });
+export const PET = deepFreeze({ label: 'Cão de guerra', nameMax: 14, cost: 15000, range: 10, every: 0.6, soldiers: 4, side: 1.2 });
 
 // Weekend events: on Saturday and Sunday one of these holds for everyone, a different one each weekend in turn
 // (eventFor in progress.js; the owner asked for weekend events).

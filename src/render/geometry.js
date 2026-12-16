@@ -571,3 +571,5 @@ export function mineGeometry() {
 
 // The war dog (the player's pet): the same hound shape, healthy brown fur, dark eyes and a blue army vest and collar.
 export const petGeometry = () => dogGeometry({ fur: 0xa8743f, dark: 0x6b4423, bone: 0xf0e6d2, eye: 0x1b1b1b, glow: 0x2f6fde, mouth: 0xc0505a });
+// The war dog for those who bought the golden uniform: polished gold with cyan eyes and collar, like the armor's visor.
+export const goldPetGeometry = () => dogGeometry({ fur: 0xf2c230, dark: 0xb07a0c, bone: 0xfff1c2, eye: 0x2be8ff, glow: 0x2be8ff, mouth: 0x7a4b00, nose: 0x5a3a00 });

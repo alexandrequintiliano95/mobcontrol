@@ -30,9 +30,29 @@ test('the war dog is bought once in the barracks and can be left home', () => {
   assert.equal(buyPet(s), false);
   s.coins = PET.cost;
   assert.equal(buyPet(s), true);
-  assert.deepEqual(s.pet, { owned: true, on: true });
+  assert.deepEqual(s.pet, { owned: true, on: true, name: '' });
   assert.equal(s.coins, 0);
   assert.equal(buyPet(s), false, 'only once');
   togglePet(s); assert.equal(s.pet.on, false);
   togglePet(s); assert.equal(s.pet.on, true);
+});
+
+test('the war dog can get a name (cleaned up, short), kept in the save', async () => {
+  const { namePet, buyPet } = await import('../src/progress.js');
+  const { normalizeSave } = await import('../src/storage.js');
+  const { SEASON, PET } = await import('../src/config.js');
+  const s = normalizeSave({ season: SEASON, coins: PET.cost });
+  assert.equal(s.pet.name, '');
+  assert.equal(namePet(s, 'Rex'), false, 'only a dog you have');
+  buyPet(s);
+  assert.equal(namePet(s, '  Capitão   Rex  '), true);
+  assert.equal(s.pet.name, 'Capitão Rex');
+  namePet(s, 'Um nome comprido demais para caber');
+  assert.ok(s.pet.name.length <= PET.nameMax);
+  namePet(s, '<b>Bolt</b>');
+  assert.equal(s.pet.name, 'bBoltb');
+  assert.equal(normalizeSave({ season: SEASON, pet: { owned: true, on: true, name: 'Bolt' } }).pet.name, 'Bolt');
+  const { petIsGold } = await import('../src/progress.js');
+  assert.equal(petIsGold(normalizeSave({ season: SEASON, skins: ['blue'] })), false);
+  assert.equal(petIsGold(normalizeSave({ season: SEASON, skins: ['blue', 'gold'], skin: 'blue' })), true, 'gold once the golden uniform is bought, worn or not');
 });

@@ -1,6 +1,7 @@
 // Coins and permanent upgrades (the barracks). Pure functions over the save object.
 import { UPGRADES, COINS, ITEMS, SKINS, MISSION_TYPES, DAILY_MISSIONS, LONG_MISSIONS, MISSION_SERIES, STREAK, TRAINING, RANKS, BONUS, ACHIEVEMENTS, ACHIEVEMENT_STATS, CHEST, WEEKEND_EVENTS, PET, ITEM_PRICE, DAILY } from './config.js';
 import { createRng } from './rng.js';
+import { cleanPetName } from './storage.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -320,12 +321,12 @@ export function eventFor(date = new Date()) {
 export function buyPet(save) {
   if (save.pet?.owned || (save.coins ?? 0) < PET.cost) return false;
   save.coins -= PET.cost;
-  save.pet = { owned: true, on: true };
+  save.pet = { owned: true, on: true, name: save.pet?.name ?? '' };
   return true;
 }
 export function togglePet(save) {
   if (!save.pet?.owned) return false;
-  save.pet = { owned: true, on: !save.pet.on };
+  save.pet = { ...save.pet, owned: true, on: !save.pet.on };
   return true;
 }
 
@@ -359,3 +360,13 @@ export function dailyDay(date = new Date()) {
   const d = new Date(date.getTime() - 3 * 3600_000);
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
 }
+
+// Names the war dog (only one you have). The name shows over it in the runs.
+export function namePet(save, name) {
+  if (!save.pet?.owned) return false;
+  save.pet = { ...save.pet, name: cleanPetName(name) };
+  return true;
+}
+
+// The war dog turns golden once the player has bought the golden uniform (the owner asked: only for those who bought it).
+export const petIsGold = (save) => (save.skins ?? []).includes('gold');
