@@ -355,16 +355,7 @@ export function createUi(doc) {
       } else if (tab === 'items') {
         rows = Object.entries(ITEMS).map(([id, it]) => row(`${it.label} (${save.items?.[id] ?? 0})`, `${it.tip}. Até ${it.perRun} por fase`, null,
           button(`item-buy:${id}`, String(itemCost(id, save.level)), coins < itemCost(id, save.level))));
-      } else if (tab === 'skins') {
-        rows = Object.entries(SKINS).map(([id, sk]) => {
-          const owned = save.skins?.includes(id), worn = save.skin === id;
-          const r = row(sk.label, owned ? (worn ? 'Em uso' : 'Toque para usar') : 'Uniforme do esquadrão', null,
-            owned ? button(`skin-pick:${id}`, worn ? 'EM USO' : 'USAR', worn) : button(`skin-buy:${id}`, String(sk.cost), coins < sk.cost), worn ? 'worn' : '');
-          const sw = el('div', 'shop-swatch');
-          sw.style.background = `#${sk.uniform.toString(16).padStart(6, '0')}`;
-          r.prepend(sw);
-          return r;
-        });
+        // The war dog sits at the top of the items (the owner moved it here from Visual: players open Items first).
         // The war dog (pet): bought once, then taken along or left home.
         const pet = save.pet ?? {};
         const golden = (save.skins ?? []).includes('gold');
@@ -377,7 +368,17 @@ export function createUi(doc) {
           input.id = 'pet-name-input'; input.maxLength = PET.nameMax * 2; input.placeholder = 'Nome do cachorro'; input.value = pet.name ?? '';
           nameRow.append(input, button('pet-name', 'SALVAR NOME', false));
         }
-        rows = [el('h3', 'shop-head', 'MASCOTE'), petRow, ...(pet.owned ? [nameRow] : []), el('h3', 'shop-head', 'UNIFORMES'), ...rows];
+        rows = [el('h3', 'shop-head', 'MASCOTE'), petRow, ...(pet.owned ? [nameRow] : []), el('h3', 'shop-head', 'ITENS'), ...rows];
+      } else if (tab === 'skins') {
+        rows = Object.entries(SKINS).map(([id, sk]) => {
+          const owned = save.skins?.includes(id), worn = save.skin === id;
+          const r = row(sk.label, owned ? (worn ? 'Em uso' : 'Toque para usar') : 'Uniforme do esquadrão', null,
+            owned ? button(`skin-pick:${id}`, worn ? 'EM USO' : 'USAR', worn) : button(`skin-buy:${id}`, String(sk.cost), coins < sk.cost), worn ? 'worn' : '');
+          const sw = el('div', 'shop-swatch');
+          sw.style.background = `#${sk.uniform.toString(16).padStart(6, '0')}`;
+          r.prepend(sw);
+          return r;
+        });
       } else if (tab === 'stats') {
         // Statistics: the player's totals (some started counting on 14/12/2026, see ACHIEVEMENT_STATS).
         const st = save.stats ?? {}, rk = save.rank ?? {};

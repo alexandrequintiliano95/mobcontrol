@@ -8,7 +8,7 @@ export const NEWS = Object.freeze({
     ['Pontos', 'Cada zumbi morto vale 1, cada soldado vivo no fim vale 10, e matar o chefão rápido dá até 600 (10 a menos por segundo de luta). No empate, fica na frente quem fez primeiro.'],
     ['Desafio do dia', 'Uma operação igual para todo mundo, que muda todo dia (a partir da Operação 30). Cada vitória paga um pouco e o resto vai para o pote; quem terminar o dia em 1º na aba DESAFIO leva o pote.'],
     ['Armas novas', 'Lança-chamas a partir da Operação 60 e Laser a partir da 100.'],
-    ['Mascote', 'O Cão de guerra, na aba Visual do quartel, corre junto e morde os zumbis à frente.'],
+    ['Mascote', 'O Cão de guerra, na aba Itens do quartel, corre junto e morde os zumbis à frente.'],
     ['Fim de semana', 'Todo sábado e domingo vale um evento: moedas em dobro, reforço inicial ou cartas turbinadas.'],
     ['Cartas e munição', 'Carta igual à ativa soma o tempo, e a munição extra voltou a aparecer.'],
     ['Ajustes', 'Portões azuis até +80 (um por operação no meio da estrada), itens mais caros da Operação 100 em diante, patentes mais espaçadas (Marechal com 100 treinos) e troca de nome na tela de LOGIN.'],
@@ -29,8 +29,9 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 // will notice.
 export const UPDATES = Object.freeze([
   ['16/12/2026', [
+    'O Cão de guerra mudou para a aba Itens do quartel, logo no topo.',
     'No rio, o Cão de guerra vai junto como uma orca (dourada para quem tem o uniforme Dourado).',
-    'Cão de guerra: agora dá para dar um nome a ele (aba Visual do quartel), e ele fica dourado para quem comprou o uniforme Dourado.',
+    'Cão de guerra: agora dá para dar um nome a ele (aba Itens do quartel), e ele fica dourado para quem comprou o uniforme Dourado.',
     'Desafio do dia igual para todos: todas as melhorias no máximo, itens de graça e o Cão de guerra, não importa a sua operação.',
   ]],
   ['15/12/2026', [
