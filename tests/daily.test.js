@@ -52,3 +52,14 @@ test('daily points: zombies, soldiers alive and a quick boss all count, with no 
   assert.ok(dailyPoints({ kills: 501, soldiers: 184, bossSeconds: 20 }) > dailyPoints({ kills: 500, soldiers: 184, bossSeconds: 20 }));
   assert.ok(dailyPoints({ kills: 500, soldiers: 184, bossSeconds: 19 }) > dailyPoints({ kills: 500, soldiers: 184, bossSeconds: 20 }));
 });
+
+test('in the daily challenge everybody plays with the same, top loadout: every upgrade at its max, no training, the full item allowance and the war dog', async () => {
+  const { dailyLoadout, perksFrom } = await import('../src/progress.js');
+  const { UPGRADES, ITEMS } = await import('../src/config.js');
+  const top = Object.fromEntries(Object.entries(UPGRADES).map(([id, u]) => [id, u.max]));
+  const a = dailyLoadout(), b = dailyLoadout();
+  assert.deepEqual(a.perks, perksFrom(top, {}));
+  assert.deepEqual(a, b, 'the same for everyone, whatever their save');
+  for (const [id, it] of Object.entries(ITEMS)) assert.equal(a.items[id], it.perRun);
+  assert.equal(a.pet, true);
+});

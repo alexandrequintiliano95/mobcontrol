@@ -92,6 +92,14 @@ export function buyItem(save, id) {
   save.items[id] = (save.items[id] ?? 0) + 1;
   return true;
 }
+// Daily challenge: the same loadout for everyone, the top one (the owner asked: a player at operation 500 had much
+// more than one at 100): every upgrade at its max, no training, the full item allowance of a run (free, not taken from
+// the stock) and the war dog.
+export function dailyLoadout() {
+  const top = Object.fromEntries(Object.entries(UPGRADES).map(([id, u]) => [id, u.max]));
+  return { perks: perksFrom(top, {}), items: Object.fromEntries(Object.entries(ITEMS).map(([id, it]) => [id, it.perRun])), pet: true };
+}
+
 export const runItems = (save) => Object.fromEntries(Object.entries(ITEMS).map(([id, it]) => [id, Math.min(it.perRun, save.items?.[id] ?? 0)]));
 
 // Looks: bought once (and worn right away), then picked for free.

@@ -28,6 +28,9 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 // Update history shown in "Como jogar" (newest first). Add the new entry at the top when publishing changes players
 // will notice.
 export const UPDATES = Object.freeze([
+  ['16/12/2026', [
+    'Desafio do dia igual para todos: todas as melhorias no máximo, itens de graça e o Cão de guerra, não importa a sua operação.',
+  ]],
   ['15/12/2026', [
     'Sniper mais forte: 8 de dano por tiro (era 6).',
     'Rio: a correnteza balança o batalhão o tempo todo, mas mais de leve (e menos ainda com batalhão grande), para dar para controlar.',

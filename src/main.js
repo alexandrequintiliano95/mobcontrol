@@ -11,7 +11,7 @@ import { loadAuth, saveAuth, signUp, logIn, logOut, pushSave, pullSave, emailSta
 import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
 import { WEAPONS, CARDS, THEMES, WEEKEND_EVENTS } from './config.js';
-import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked, dailyDay, dailyPot, dailyPoints } from './progress.js';
+import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked, dailyDay, dailyPot, dailyPoints, dailyLoadout } from './progress.js';
 import { NEWS, newsPending, markNewsSeen } from './news.js';
 import { sendScore, loadBoard, claimPot } from './ranking.js';
 import { weekKey } from './week.js';
@@ -263,13 +263,15 @@ let dailyRun = null;
 let dailyScore = null;
 function newGame() {
   // Every try draws new weapons (the demo keeps the default draw).
-  carried = DEMO ? {} : runItems(save);
+  // The daily challenge: the same top loadout for everyone (items free, not from the stock).
+  const loadout = !DEMO && dailyRun ? dailyLoadout() : null;
+  carried = DEMO ? {} : loadout ? loadout.items : runItems(save);
   const attempt = DEMO ? 0 : 1 + Math.floor(Math.random() * 1e6);
   const ev = weekendEvent();
-  const perks = DEMO ? undefined : perksFrom(save.upgrades, save.training);
+  const perks = DEMO ? undefined : loadout ? loadout.perks : perksFrom(save.upgrades, save.training);
   if (perks && ev?.cardTime) perks.cardTime *= ev.cardTime;
   const lvl = bonusOp ? generateBonus(bonusOp, attempt) : dailyRun ? generateLevel(dailyRun.op, dailyRun.attempt) : generateLevel(levelNumber, attempt);
-  game = createGame(lvl, { perks, items: carried, pet: !DEMO && !!save.pet?.on });
+  game = createGame(lvl, { perks, items: carried, pet: loadout ? loadout.pet : !DEMO && !!save.pet?.on });
   if (ev?.soldiers) addSoldiers(game, ev.soldiers);
   game.skin = save.skin;
   tally = freshTally();
@@ -441,7 +443,7 @@ ui.onAction((action) => {
         // Items only work while the run is going (not during the countdown or a notice).
         const id = action.slice(4);
         if (state === 'playing' && countdown <= 0 && announce === null && useItem(game, id)) {
-          save.items[id] = Math.max(0, (save.items[id] ?? 0) - 1);
+          if (!dailyRun) save.items[id] = Math.max(0, (save.items[id] ?? 0) - 1);
           persist();
         }
         return;
