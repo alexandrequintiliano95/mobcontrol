@@ -27,6 +27,7 @@ const ASSETS = [
   './src/level.js',
   './src/main.js',
   './src/prank.js',
+  './src/move.js',
   './src/progress.js',
   './src/ranking.js',
   './src/pwa.js',

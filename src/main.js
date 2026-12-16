@@ -6,6 +6,7 @@ import { createView } from './render/view.js';
 import { createUi } from './ui.js';
 import { createInput } from './input.js';
 import { loadSave, saveSave, normalizeSave, pickSave, saveData, MAX_LEVEL } from './storage.js';
+import { OLD_HOSTS, NEW_ORIGIN, packMove, unpackMove } from './move.js';
 import { loadAuth, saveAuth, signUp, logIn, logOut, pushSave, pullSave, emailStatus, setEmail, renameUser } from './account.js';
 import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
@@ -32,6 +33,23 @@ const fpsEl = document.getElementById('fps');
 fpsEl.hidden = !DEBUG;
 
 const save = loadSave();
+// The game moved address (see move.js): the old one hands its save and login over to the new one; the new one keeps
+// the more advanced save and the login, if it has none yet.
+if (OLD_HOSTS.includes(location.hostname) && navigator.onLine !== false) {
+  location.replace(`${NEW_ORIGIN}/${packMove(saveData(save), loadAuth())}`);
+} else {
+  const moved = unpackMove(location.hash);
+  if (moved) {
+    history.replaceState(null, '', location.pathname + location.search);
+    const incoming = normalizeSave(moved.save);
+    if (pickSave(save, incoming) === incoming) {
+      for (const k of Object.keys(save)) delete save[k];
+      Object.assign(save, incoming);
+      saveSave(save);
+    }
+    if (moved.auth?.token && !loadAuth()) saveAuth(moved.auth);
+  }
+}
 
 const view = createView(stageEl);
 const ui = createUi(document);
