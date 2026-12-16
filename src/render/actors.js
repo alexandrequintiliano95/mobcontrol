@@ -3,7 +3,7 @@ import {
   InstancedMesh, Mesh, MeshLambertMaterial, MeshBasicMaterial, MeshStandardMaterial, BoxGeometry, CircleGeometry, PlaneGeometry,
   OctahedronGeometry, RingGeometry, Object3D, Color, Matrix4, DynamicDrawUsage, PMREMGenerator, CanvasTexture, EquirectangularReflectionMapping, SRGBColorSpace,
 } from 'three';
-import { soldierGeometry, legGeometry, zombieGeometry, zombieLegGeometry, rocketGeometry, dogGeometry, petGeometry, goldPetGeometry, goldArmorGeometry, goldLegGeometry, buoyGeometry, fishGeometry, sharkGeometry, batBodyGeometry, batWingGeometry, mineGeometry } from './geometry.js';
+import { soldierGeometry, legGeometry, zombieGeometry, zombieLegGeometry, rocketGeometry, dogGeometry, petGeometry, goldPetGeometry, orcaGeometry, goldArmorGeometry, goldLegGeometry, buoyGeometry, fishGeometry, sharkGeometry, batBodyGeometry, batWingGeometry, mineGeometry } from './geometry.js';
 import { WEAPONS, PLATOON, ZOMBIES, SKINS } from '../config.js';
 import { platoonCount } from '../formation.js';
 import { createLabel } from './labels.js';
@@ -110,7 +110,8 @@ export function createActors(scene, skin = 'blue', renderer = null, pet = {}) {
   // The war dog (pet), one mesh following game.pet.
   const petEnv = pet.gold && renderer ? goldEnvironment(renderer) : null;
   const petMat = pet.gold ? new MeshStandardMaterial({ vertexColors: true, metalness: petEnv ? 1 : 0.6, roughness: 0.18, envMap: petEnv, envMapIntensity: 1.7, emissive: 0x3a2400, emissiveIntensity: 0.25 }) : lambert;
-  const petMesh = new Mesh(pet.gold ? goldPetGeometry() : petGeometry(), petMat);
+  // On the river the dog swims along as an orca.
+  const petMesh = new Mesh(pet.river ? orcaGeometry({ gold: pet.gold }) : pet.gold ? goldPetGeometry() : petGeometry(), petMat);
   petMesh.visible = false;
   scene.add(petMesh);
   const petTag = pet.name ? createLabel({ width: 320, height: 64, worldHeight: 0.65 }) : null;
@@ -192,9 +193,15 @@ export function createActors(scene, skin = 'blue', renderer = null, pet = {}) {
     if (petTag) petTag.sprite.visible = !!game.pet;
     if (game.pet) {
       const p = game.pet, running = game.phase === 'run' || game.phase === 'boss';
-      petMesh.position.set(p.x, running ? Math.abs(Math.sin(time * 16)) * 0.15 : 0, -p.z);
-      petMesh.rotation.set(0, 0, running ? Math.sin(time * 16) * 0.08 : 0);
-      petMesh.scale.setScalar(1.4);
+      if (pet.river) {
+        // The orca bobs and rolls gently in the water instead of running.
+        petMesh.position.set(p.x, -0.12 + Math.sin(time * 3) * 0.08, -p.z);
+        petMesh.rotation.set(Math.sin(time * 3) * 0.08, 0, Math.sin(time * 2) * 0.1);
+      } else {
+        petMesh.position.set(p.x, running ? Math.abs(Math.sin(time * 16)) * 0.15 : 0, -p.z);
+        petMesh.rotation.set(0, 0, running ? Math.sin(time * 16) * 0.08 : 0);
+      }
+      petMesh.scale.setScalar(pet.river ? 1.8 : 1.4);
       if (petTag) petTag.sprite.position.set(p.x, 1.75, -p.z);
     }
     // On snow, bright tracers vanish against the white road: they turn dark (normal blending, since additive light

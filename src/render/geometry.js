@@ -512,6 +512,23 @@ export function sharkGeometry() {
   return mergeColored(parts);
 }
 
+// The war dog on the river stage: an orca (black and white, tall dorsal fin, tail flukes); golden for those who bought
+// the golden uniform (gold with cream patches and cyan eyes). Faces -z like the dog.
+export function orcaGeometry({ gold = false } = {}) {
+  const dark = gold ? 0xf2c230 : 0x1b1d24, light = gold ? 0xfff1c2 : 0xf4f6f8, fin = gold ? 0xb07a0c : 0x111216, eye = gold ? 0x2be8ff : 0xf4f6f8;
+  return mergeColored([
+    part(new SphereGeometry(0.36, 16, 10).scale(0.66, 0.6, 1.8), dark, 0, 0.22, 0),                          // body
+    part(new SphereGeometry(0.3, 14, 8).scale(0.68, 0.4, 1.6), light, 0, 0.1, -0.05),                         // white belly
+    part(new SphereGeometry(0.07, 8, 6).scale(0.5, 0.6, 1.4), light, -0.2, 0.32, -0.36),                     // eye patches
+    part(new SphereGeometry(0.07, 8, 6).scale(0.5, 0.6, 1.4), light, 0.2, 0.32, -0.36),
+    part(ball(0.03, 6, 4), gold ? eye : 0x111111, -0.21, 0.3, -0.44), part(ball(0.03, 6, 4), gold ? eye : 0x111111, 0.21, 0.3, -0.44),
+    part(new ConeGeometry(0.2, 0.75, 4).scale(0.14, 1, 1), fin, 0, 0.78, 0.1, -0.12),                       // tall dorsal fin
+    part(new ConeGeometry(0.28, 0.5, 4).scale(1.4, 0.12, 0.8), fin, 0, 0.18, 0.86, Math.PI / 2),              // tail flukes
+    part(new ConeGeometry(0.12, 0.4, 4).scale(1.5, 1, 0.15), fin, -0.3, 0.06, -0.15, 0.3, 0, -1.25),         // flippers
+    part(new ConeGeometry(0.12, 0.4, 4).scale(1.5, 1, 0.15), fin, 0.3, 0.06, -0.15, 0.3, 0, 1.25),
+  ]);
+}
+
 // Zombie bat: a dark furry body, pointy ears, red eyes and two leathery wings (drawn as a separate mesh so they flap).
 export function batBodyGeometry() {
   return mergeColored([

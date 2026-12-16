@@ -58,7 +58,7 @@ export function createGame(level, options = {}) {
     boss: { x: 0, z: level.length + BOSS_GAP, hp: level.boss.hp, maxHp: level.boss.hp, active: false, alive: !level.bonus, biteTimer: 0, kind: level.boss.kind ?? 'brute', summonTimer: 0, dogsLeft: level.boss.dogs ?? 0, dogHp: level.boss.dogHp ?? ZOMBIES.dog.hp, dogTimer: 0 },
     tank: null,
     // The war dog (PET), when the player has it and it is not the river stage.
-    pet: options.pet && !level.bonus ? { x: 0, z: 0, biteIn: 0, target: null } : null,
+    pet: options.pet ? { x: 0, z: 0, biteIn: 0, target: null } : null,
     tankShots: 0,
     kills: 0,
     events: [],

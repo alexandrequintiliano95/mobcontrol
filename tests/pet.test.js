@@ -19,9 +19,11 @@ test('the war dog runs beside the squad and bites zombies ahead', () => {
   assert.ok(Math.abs(withPet.pet.z - withPet.squad.z) < 3, 'stays with the squad');
 });
 
-test('no war dog on the river stage', () => {
-  const g = createGame(emptyLevel({ bonus: true, current: { push: 0, period: 6 } }), { pet: true });
-  assert.equal(g.pet, null);
+test('on the river stage the war dog comes along too (drawn as an orca) and bites the fish ahead', () => {
+  const g = createGame(emptyLevel({ bonus: true, current: { push: 0, period: 6 }, zombies: [{ id: 1, kind: 'walker', x: 0, z: 8, hp: 3 }] }), { pet: true });
+  assert.ok(g.pet);
+  run(g, 3);
+  assert.ok(eventsOf(g, 'petBite').length > 0);
 });
 
 test('the war dog is bought once in the barracks and can be left home', () => {
