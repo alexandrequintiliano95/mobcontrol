@@ -51,12 +51,13 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 
 export const UPDATES = Object.freeze([
   ['17/12/2026', [
+    'No rio, a orca do Cão de guerra é sempre preta e branca.',
     'Rio: a correnteza voltou a ser como na primeira versão, mais leve e com onda mais lenta.',
     'Tanque mais fraco: as bombas crescem metade do que cresciam, e cada tiro no chefão tira 0,8% da vida dele (era 1,5%).',
   ]],
   ['16/12/2026', [
     'O Cão de guerra mudou para a aba Itens do quartel, logo no topo.',
-    'No rio, o Cão de guerra vai junto como uma orca (dourada para quem tem o uniforme Dourado).',
+    'No rio, o Cão de guerra vai junto como uma orca.',
     'Cão de guerra: agora dá para dar um nome a ele (aba Itens do quartel), e ele fica dourado para quem comprou o uniforme Dourado.',
     'Desafio do dia igual para todos: todas as melhorias no máximo, itens de graça e o Cão de guerra, não importa a sua operação.',
   ]],

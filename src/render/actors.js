@@ -108,10 +108,12 @@ export function createActors(scene, skin = 'blue', renderer = null, pet = {}) {
   const zombieLegs = instanced(zombieLegGeometry(), zombieMat, CAP.zombies * 2);
   const dogs = instanced(dogGeometry(), lambert, 8);
   // The war dog (pet), one mesh following game.pet.
-  const petEnv = pet.gold && renderer ? goldEnvironment(renderer) : null;
-  const petMat = pet.gold ? new MeshStandardMaterial({ vertexColors: true, metalness: petEnv ? 1 : 0.6, roughness: 0.18, envMap: petEnv, envMapIntensity: 1.7, emissive: 0x3a2400, emissiveIntensity: 0.25 }) : lambert;
+  // Golden only on land: the river orca is always black and white (the owner asked).
+  const goldPet = pet.gold && !pet.river;
+  const petEnv = goldPet && renderer ? goldEnvironment(renderer) : null;
+  const petMat = goldPet ? new MeshStandardMaterial({ vertexColors: true, metalness: petEnv ? 1 : 0.6, roughness: 0.18, envMap: petEnv, envMapIntensity: 1.7, emissive: 0x3a2400, emissiveIntensity: 0.25 }) : lambert;
   // On the river the dog swims along as an orca.
-  const petMesh = new Mesh(pet.river ? orcaGeometry({ gold: pet.gold }) : pet.gold ? goldPetGeometry() : petGeometry(), petMat);
+  const petMesh = new Mesh(pet.river ? orcaGeometry() : goldPet ? goldPetGeometry() : petGeometry(), petMat);
   petMesh.visible = false;
   scene.add(petMesh);
   const petTag = pet.name ? createLabel({ width: 320, height: 64, worldHeight: 0.65 }) : null;
@@ -573,7 +575,7 @@ export function createActors(scene, skin = 'blue', renderer = null, pet = {}) {
     dispose() {
       for (const m of all) { scene.remove(m); m.geometry.dispose(); m.dispose(); }
       scene.remove(petMesh); petMesh.geometry.dispose();
-      if (pet.gold) { petMat.dispose(); petEnv?.dispose(); }
+      if (goldPet) { petMat.dispose(); petEnv?.dispose(); }
       if (petTag) { scene.remove(petTag.sprite); petTag.dispose(); }
       if (gold) { metalMat.dispose(); env?.dispose(); goldGlow.material.dispose(); sparkles.material.dispose(); }
     },
