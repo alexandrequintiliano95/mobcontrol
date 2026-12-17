@@ -673,12 +673,20 @@ function movePet(game, dt) {
     const d = ahead + Math.abs(zb.x - squad.x) * 0.5;
     if (d < bestD) { bestD = d; best = zb; }
   }
+  // The boss fight: with no zombie around, it goes for the boss.
+  const boss = game.boss;
+  const onBoss = !best && game.phase === 'boss' && boss.active && boss.alive;
   const restX = squad.x + formationHalfWidth(game.soldiers.length) + PET.side;
-  const wantX = best ? best.x : Math.min(restX, ROAD_HALF - 0.3);
-  const wantZ = best ? Math.min(best.z - 0.6, squad.z + 4) : squad.z + 1;
+  const wantX = best ? best.x : onBoss ? boss.x + BOSS.radius * 0.8 : Math.min(restX, ROAD_HALF - 0.3);
+  const wantZ = best ? Math.min(best.z - 0.6, squad.z + 4) : onBoss ? boss.z - BOSS.radius * 0.8 : squad.z + 1;
   pet.x += (wantX - pet.x) * Math.min(1, dt * 6);
   pet.z += (wantZ - pet.z) * Math.min(1, dt * 6);
   pet.target = best?.id ?? null;
+  if (onBoss && pet.biteIn <= 0) {
+    pet.biteIn = PET.every;
+    game.events.push({ type: 'petBite', x: boss.x, z: boss.z });
+    damageBoss(game, boss, PET.bossShare * boss.maxHp);
+  }
   if (best && pet.biteIn <= 0) {
     pet.biteIn = PET.every;
     const bite = PET.soldiers * weaponDps(WEAPONS[squad.weapon]) * fireDamage(game) * PET.every;

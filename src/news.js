@@ -51,6 +51,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 
 export const UPDATES = Object.freeze([
   ['17/12/2026', [
+    'Cão de guerra agora morde o chefão também: 0,5% da vida dele a cada mordida.',
     'No rio, a orca do Cão de guerra é sempre preta e branca.',
     'Rio: a correnteza voltou a ser como na primeira versão, mais leve e com onda mais lenta.',
     'Tanque mais fraco: as bombas crescem metade do que cresciam, e cada tiro no chefão tira 0,8% da vida dele (era 1,5%).',
