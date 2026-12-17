@@ -63,3 +63,13 @@ test('in the daily challenge everybody plays with the same, top loadout: every u
   for (const [id, it] of Object.entries(ITEMS)) assert.equal(a.items[id], it.perRun);
   assert.equal(a.pet, true);
 });
+
+test('from DAILY.mixFrom on, days next to each other land on operations far apart (days before keep their old operation)', () => {
+  assert.equal(dailyFor('2026-12-17').op, 114, 'a day already played keeps its operation');
+  const ops = [];
+  for (let i = 0; i < 60; i++) ops.push(dailyFor(new Date(Date.UTC(2026, 11, 18 + i)).toISOString().slice(0, 10)).op);
+  const close = ops.slice(1).filter((op, i) => Math.abs(op - ops[i]) <= 5).length;
+  assert.ok(close <= 12, `${close} of 59 days close to the day before`); // by chance alone, about 5
+  assert.ok(ops.some((op) => op < 80) && ops.some((op) => op > 130), 'the whole range shows up');
+  for (const op of ops) assert.ok(op >= DAILY.minOp && op <= DAILY.maxOp);
+});

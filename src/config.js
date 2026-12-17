@@ -292,7 +292,9 @@ export const ACHIEVEMENT_STATS = deepFreeze(['kills', 'dogs', 'cards', 'river', 
 // Daily challenge score (no shared ceiling, the owner saw everyone stuck at the same soldier count): `kill` per zombie,
 // `soldier` per soldier alive at the end, and up to `boss` for a quick boss (minus `bossPerSecond` per second of fight).
 // The server refuses scores above `maxScore`.
-export const DAILY = deepFreeze({ from: 30, minOp: 40, maxOp: 160, potEvery: 30, playerShare: 0.3,
+// `mixFrom`: from that day on the day's hash is scrambled before picking the operation (before it, days next to each
+// other fell on nearly the same operation: 117, 116, 115, 114...); earlier days keep the operation they had.
+export const DAILY = deepFreeze({ from: 30, minOp: 40, maxOp: 160, mixFrom: '2026-12-18', potEvery: 30, playerShare: 0.3,
   points: { kill: 1, soldier: 10, boss: 600, bossPerSecond: 10 }, maxScore: 50000 });
 
 // Items cost more from operation `from` on: +`perLevel` of the base price per operation past it (x1.5 at 200, x2 at

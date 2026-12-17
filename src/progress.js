@@ -334,6 +334,11 @@ export function togglePet(save) {
 export function dailyFor(day) {
   let h = 2166136261;
   for (const ch of String(day)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  if (String(day) >= DAILY.mixFrom) {
+    h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
+    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
+    h = (h ^ (h >>> 16)) >>> 0;
+  }
   return { day, op: DAILY.minOp + (h % (DAILY.maxOp - DAILY.minOp + 1)), attempt: 1 + ((h >>> 8) % 999983) };
 }
 export const dailyUnlocked = (save) => (save.level ?? 1) - 1 >= DAILY.from;
