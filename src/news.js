@@ -56,6 +56,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 
 export const UPDATES = Object.freeze([
   ['17/12/2026', [
+    'Botão do desafio do dia alinhado com o JOGAR também no navegador do computador.',
     'Desafio do dia: a operação de cada dia agora varia de verdade (antes, dias seguidos caíam em operações quase iguais).',
     'Cão de guerra agora morde o chefão também: 0,5% da vida dele a cada mordida.',
     'No rio, a orca do Cão de guerra é sempre preta e branca.',

@@ -405,3 +405,11 @@ button.big.daily-btn:active { box-shadow: 0 2px 0 #4b2290; }
 .pet-name { display: flex; gap: 8px; align-items: center; padding: 6px 4px 10px; }
 .pet-name input { flex: 1; min-width: 0; margin: 0; }
 .pet-name button { flex: none; }
+/* JOGAR and DESAFIO DO DIA share one width, and the daily's second line shrinks or wraps inside it instead of
+   spilling out to the sides (it did on desktop browsers, whose font is wider than the phone's). */
+#screen-menu button.big { width: min(320px, calc(100% - 32px)); }
+button.big.daily-btn { padding: 6px 12px; }
+.daily-sub { font-size: clamp(10px, 3.3vw, 12px); white-space: normal; text-align: center; line-height: 1.15; max-width: 100%; }
+/* Only JOGAR pulses: the daily button shows up after the menu, so its pulse ran out of step with JOGAR's and the two
+   looked misaligned. */
+#screen-menu button.big.daily-btn { animation: none; }
