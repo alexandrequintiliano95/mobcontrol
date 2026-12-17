@@ -50,6 +50,9 @@ export function newsFor(storage, isNewPlayer) {
 export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id); } catch { /* ignore */ } }
 
 export const UPDATES = Object.freeze([
+  ['17/12/2026', [
+    'Tanque mais fraco: as bombas crescem metade do que cresciam, e cada tiro no chefão tira 0,8% da vida dele (era 1,5%).',
+  ]],
   ['16/12/2026', [
     'O Cão de guerra mudou para a aba Itens do quartel, logo no topo.',
     'No rio, o Cão de guerra vai junto como uma orca (dourada para quem tem o uniforme Dourado).',

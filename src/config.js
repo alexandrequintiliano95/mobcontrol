@@ -77,7 +77,9 @@ export const WEAPON_FROM = deepFreeze({ flame: 60, laser: 100 });
 // Tank: `damage` is a shell at operation 1; it grows like the zombies' life (with the operation and the upgrades, see
 // tankShell in sim.js), and in the boss fight every shot takes `bossShare` of the boss's life (the owner found it too
 // weak: it hit a fixed 30 on the road and 90 on the boss whatever the operation).
-export const TANK = deepFreeze({ hp: 25, damage: 30, bossShare: 0.015, rate: 1.2, splash: 2.6, radius: 0.9, zombieSpeedup: 1.6, fromLevel: 30 });
+// In 2026-12-17 the owner found it too strong: the shell now grows `shellGrowth` as fast as the zombies' life (it grew
+// just as fast) and a shot takes 0.8% of the boss (was 1.5%).
+export const TANK = deepFreeze({ hp: 25, damage: 30, shellGrowth: 0.5, bossShare: 0.008, rate: 1.2, splash: 2.6, radius: 0.9, zombieSpeedup: 1.6, fromLevel: 30 });
 
 export const SPITTER_FROM = 140;
 export const BAT_FROM = 150;

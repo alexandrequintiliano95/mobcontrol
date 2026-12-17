@@ -638,7 +638,8 @@ function moveSquad(game, dt, input) {
 // the upgrades through the toughness), so the tank stays worth having in the high operations.
 export function tankShell(game) {
   const n = game.level.number ?? 1;
-  return TANK.damage * game.toughness * (1 + 0.2 * Math.min(n - 1, 15) + 0.05 * Math.max(0, n - 16));
+  const zombieGrowth = 0.2 * Math.min(n - 1, 15) + 0.05 * Math.max(0, n - 16);
+  return TANK.damage * game.toughness * (1 + TANK.shellGrowth * zombieGrowth);
 }
 
 function moveTank(game, dt) {
