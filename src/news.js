@@ -51,6 +51,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 
 export const UPDATES = Object.freeze([
   ['17/12/2026', [
+    'Rio: a correnteza voltou a ser como na primeira versão, mais leve e com onda mais lenta.',
     'Tanque mais fraco: as bombas crescem metade do que cresciam, e cada tiro no chefão tira 0,8% da vida dele (era 1,5%).',
   ]],
   ['16/12/2026', [

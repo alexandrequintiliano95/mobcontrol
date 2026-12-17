@@ -617,20 +617,14 @@ function moveSquad(game, dt, input) {
   // seconds), so the player aims a little against it. Small on purpose: the whole road must stay reachable (an earlier
   // version piled the push up to half the road, and then the other half could not be reached).
   const cur = game.level.current;
-  // The sway never takes more than `roomShare` of the room the squad has to the sides: a big squad (little room) is
-  // swayed less, so the player still steers it (the owner could not move a big one: the full push swung it edge to edge).
-  const push = cur ? Math.min(cur.push, (cur.roomShare ?? 0.6) * limit) : 0;
   if (cur && game.phase === 'run') {
-    game.drift = push * Math.sin((2 * Math.PI * game.time) / cur.period);
+    game.drift = cur.push * Math.sin((2 * Math.PI * game.time) / cur.period);
     const dir = Math.cos((2 * Math.PI * game.time) / cur.period) >= 0 ? 1 : -1;
     if (dir !== game.currentDir) { game.currentDir = dir; game.events.push({ type: 'current', dir }); }
   }
   // On snow the squad turns slower (ice).
   const steer = STEER_SPEED * (THEMES[game.level.theme]?.steer ?? 1);
-  // In the river the aim stays a little (15% of `push`) inside the edges, so the current always sways the squad, even one held against a
-  // side (the owner saw it stuck at the edge till the end: an aim past the edge swallowed the whole wave).
-  const aim = cur ? clamp(input?.targetX ?? 0, -Math.max(0, limit - push * 0.15), Math.max(0, limit - push * 0.15)) : (input?.targetX ?? 0);
-  const step = clamp(aim + (game.drift ?? 0) - squad.x, -steer * dt, steer * dt);
+  const step = clamp((input?.targetX ?? 0) + (game.drift ?? 0) - squad.x, -steer * dt, steer * dt);
   squad.x = clamp(squad.x + step, -limit, limit);
 }
 
