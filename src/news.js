@@ -3,6 +3,11 @@
 // they saw (the owner asked: those who saw the earlier ones should see only the new), under the newest batch's title.
 const batch = (id, title, items) => Object.freeze({ id, title, items: Object.freeze(items.map((it) => Object.freeze(it))) });
 export const NEWS_BATCHES = Object.freeze([
+  batch('2026-12-17a', 'CÃO DE GUERRA MORDE O CHEFÃO!', [
+    ['Cão de guerra', 'Na luta, quando não tem zumbi por perto, ele morde o chefão: 0,5% da vida dele a cada mordida.'],
+    ['Tanque', 'Ficou mais fraco: as bombas crescem metade do que cresciam e cada tiro no chefão tira 0,8% da vida dele (era 1,5%).'],
+    ['Rio', 'A correnteza voltou a ser como na primeira versão, mais leve e com onda mais lenta. A orca do Cão de guerra é sempre preta e branca.'],
+  ]),
   batch('2026-12-16a', 'DESAFIO IGUAL PARA TODOS E CÃO DE GUERRA COM NOME!', [
     ['Desafio do dia igual para todos', 'Todas as melhorias no máximo, itens de graça e o Cão de guerra, não importa a sua operação. Ganha quem jogar melhor.'],
     ['Cão de guerra', 'Agora fica na aba Itens do quartel, dá para dar um nome a ele, fica dourado para quem tem o uniforme Dourado e vai junto no rio como uma orca.'],
