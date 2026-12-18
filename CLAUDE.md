@@ -13,7 +13,7 @@ O dono do projeto fala português e pede ajustes de jogabilidade em linguagem in
 - Regras do jogo têm teste antes do código (TDD). Ajustes só de números não precisam de teste novo, mas `npm test` tem que passar.
 - Depois de mexer na dificuldade, conferir com o piloto automático: `node --input-type=module -e "..."` usando `createGame`, `stepGame`, `autopilot` e `generateLevel` (ver `tests/balance.test.js`). Ele deve vencer as Operações 1 a 3; nas fases altas, algumas derrotas são esperadas.
 - Arquivo novo em `src/`, `css/`, `icons/` ou `vendor/` precisa entrar em `ASSETS` no `sw.js`; o teste avisa se faltar.
-- Commit com mensagem curta em inglês (`tune: ...`, `feat: ...`, `fix: ...`) e push na `main`, a não ser que peçam outra coisa.
+- Commit com mensagem curta em português, mantendo os prefixos em inglês (`tune: ...`, `feat: ...`, `fix: ...`; ex.: `fix: botão do desafio alinhado no computador`; pedido do dono em 2026-12-18, antes era tudo em inglês), e push na `main`, a não ser que peçam outra coisa.
 - Banco de produção (Upstash Redis): numa sessão na nuvem com a credencial do host salva no ambiente, o proxy põe o token sozinho; ler com Node usando `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt` e o cabeçalho `Authorization: Bearer proxy-injected` (ex.: `KV_REST_API_URL=https://<host>.upstash.io KV_REST_API_TOKEN=proxy-injected NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt node tools/player-log.mjs 1`). Só ler; qualquer escrita, só com pedido do dono e mostrando antes o que muda. Contas: hashes `account:<nome>` (id, name, email, createdAt), save em `save:s3:<id>`.
 
 ## Onde mexer
