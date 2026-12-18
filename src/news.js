@@ -62,7 +62,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 
 export const UPDATES = Object.freeze([
   ['18/12/2026', [
-    'Farejador: a mina ou poça que ele deixa para trás ganha um X vermelho; a que ele limpa some na hora.',
+    'Farejador: a poça que ele limpa some na hora, sem o aviso "POÇA LIMPA".',
     'Ranking: as abas Estrelas e Moedas saíram.',
     'Ranking: o nome do Imperador (campeão do desafio de ontem) brilha, com reflexo vermelho e dourado e coroa reluzente.',
     'Farejador: o cão desarma metade das minas e das poças, uma sim, outra não (antes desarmava quase todas).',

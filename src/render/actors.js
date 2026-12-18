@@ -131,10 +131,6 @@ export function createActors(scene, skin = 'blue', renderer = null, pet = {}) {
   // Farejador: a yellow ring and a little flag over every mine or puddle it has sniffed out ahead.
   const sniffRings = instanced(new RingGeometry(1.05, 1.25, 24).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.85, depthWrite: false }), 24);
   const sniffFlags = instanced(new ConeGeometry(0.16, 0.42, 4).rotateX(Math.PI), new MeshBasicMaterial({ color: 0xffd23f }), 24);
-  // The ones it decided to leave (one sniffed and still there) get a red X on the ground instead: the dog's puddles come
-  // one right after another, and without it the one left looked like the one just cleaned (the owner found it confusing).
-  const sniffCross = instanced(new BoxGeometry(2.1, 0.04, 0.34), new MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: 0.95, depthWrite: false }), 48);
-  sniffCross.renderOrder = 3; // over the glowing puddle, so it stays red
   const petTag = pet.name ? createLabel({ width: 320, height: 64, worldHeight: 0.65 }) : null;
   if (petTag) { petTag.set(pet.name, pet.gold || pet.emperor ? '#ffd23f' : '#ffffff'); petTag.sprite.visible = false; scene.add(petTag.sprite); }
   // Radioactive glow around the dog (a pulsing halo on the ground and a glowing aura), so it is easy to spot.
@@ -174,7 +170,7 @@ export function createActors(scene, skin = 'blue', renderer = null, pet = {}) {
   zombieBodies.setColorAt(0, WHITE);
   const all = [dogs, dogHalo, dogAura, puddles, soldierBodies, soldierLegs, zombieBodies, zombieLegs, shields, bullets, trails, trailHeads, rockets, smoke, shells, flashes, shadows, barBack, barFill];
   if (gold) all.push(goldGlow, sparkles);
-  all.push(buoys, fish, sharks, bats, wingsR, wingsL, globs, globMarks, mines, mineLights, mineRings, sniffRings, sniffFlags, sniffCross);
+  all.push(buoys, fish, sharks, bats, wingsR, wingsL, globs, globMarks, mines, mineLights, mineRings, sniffRings, sniffFlags);
   scene.add(buoys, fish, sharks, bats, wingsR, wingsL, globs, globMarks, mines, mineLights, mineRings);
   for (const m of all) scene.add(m);
 
@@ -233,23 +229,12 @@ export function createActors(scene, skin = 'blue', renderer = null, pet = {}) {
       guardBubble.position.set(game.pet.x, 0.55, -game.pet.z);
       guardBubble.scale.setScalar(1 + Math.sin(time * 4) * 0.05);
     }
-    let mk = 0, mx = 0;
+    let mk = 0;
     if (game.pet?.marked?.length) {
       const byId = new Map(game.puddles.map((q) => [q.id, q]));
       for (const id of game.pet.marked) {
         const q = byId.get(id);
-        if (!q) continue;
-        if (q.sniffed) {
-          // Left on purpose: a red X lying over it, pulsing a little.
-          if (mx >= 48) continue;
-          const s = 1 + Math.sin(time * 6) * 0.06;
-          for (const turn of [Math.PI / 4, -Math.PI / 4]) {
-            d.position.set(q.x, 0.08, -q.z); d.rotation.set(0, turn, 0); d.scale.set(s, 1, s); d.updateMatrix();
-            sniffCross.setMatrixAt(mx++, d.matrix);
-          }
-          continue;
-        }
-        if (mk >= 24) continue;
+        if (!q || mk >= 24) continue;
         d.rotation.set(0, 0, 0);
         d.position.set(q.x, 0.05, -q.z); d.scale.setScalar(1 + Math.sin(time * 6) * 0.08); d.updateMatrix();
         sniffRings.setMatrixAt(mk, d.matrix);
@@ -258,8 +243,7 @@ export function createActors(scene, skin = 'blue', renderer = null, pet = {}) {
       }
     }
     sniffRings.count = sniffFlags.count = mk;
-    sniffCross.count = mx;
-    sniffRings.instanceMatrix.needsUpdate = sniffFlags.instanceMatrix.needsUpdate = sniffCross.instanceMatrix.needsUpdate = true;
+    sniffRings.instanceMatrix.needsUpdate = sniffFlags.instanceMatrix.needsUpdate = true;
     // On snow, bright tracers vanish against the white road: they turn dark (normal blending, since additive light
     // cannot get darker than the ground). The owner asked for black shots there.
     const dark = game.level.theme === 'snow';

@@ -94,9 +94,12 @@ export function createEffects(scene, game = null) {
         break;
       case 'petDefuse':
         burst(e.x, e.z, 18, [0xffd23f, 0xfff4b0, 0x9a8a5a], 0.7, 0.4);
+        // A cleaned puddle just vanishes (the owner found the text and the ring confusing next to the dog's other
+        // puddles); a defused mine keeps them.
+        if (!e.mine) break;
         if (rings.length >= CAP.rings) rings.shift();
         rings.push({ x: e.x, z: -e.z, life: 0.5 });
-        floatText(e.x, e.z, e.mine ? 'MINA DESARMADA' : 'POÇA LIMPA', '#ffd23f');
+        floatText(e.x, e.z, 'MINA DESARMADA', '#ffd23f');
         break;
       case 'petFind':
         burst(e.x, e.z, 34, [0xffd23f, 0xffffff, 0xffb000], 1, 1.2);
