@@ -26,6 +26,19 @@ export function createView(container) {
     actors = createActors(scene, game.skin, renderer, { gold: !!game.petGold, name: game.petName ?? '', river: !!game.level.bonus });
     extras = view.extraFactories.map((make) => make(scene, game));
     camX = game.squad.x * 0.4;
+    warmUp();
+  }
+
+  // Builds every shader and uploads every texture of the stage now, while the countdown runs, instead of the first
+  // time each thing shows up mid-run (the first blast, the tank, the boss), when it would cost a hitch.
+  function warmUp() {
+    const hidden = [];
+    scene.traverse((o) => {
+      if (!o.visible) { hidden.push(o); o.visible = true; }
+      for (const m of [o.material].flat()) if (m?.map) renderer.initTexture(m.map);
+    });
+    try { renderer.compile(scene, camera); } catch { /* only a head start: anything left builds on first sight */ }
+    for (const o of hidden) o.visible = false;
   }
 
   function placeCamera(game, dt) {

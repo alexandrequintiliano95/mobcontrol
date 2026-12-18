@@ -5,7 +5,7 @@ import {
   GATE_PER_DAMAGE, GATE_MAX, GATE_FULL_SQUAD, TANK, ZOMBIES, ZOMBIE_ACTIVATE_DIST, ZOMBIE_HOMING, BOSS, BOSS_LATE, BOSS_HIGH,
   CARDS, MODIFIERS, UPGRADE_TOUGHNESS, PLATOON, DOG, ITEMS, WEAPON_BARREL, BOSS_MINIONS, BOSS_SPECIALS, THEMES, PET, weaponDps,
 } from './config.js';
-import { formationOffsets, formationHalfWidth, formationRadius, platoonOf } from './formation.js';
+import { formationOffsets, formationHalfWidth, formationRadius, platoonOf, platoonCount } from './formation.js';
 import { createRng } from './rng.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -439,9 +439,23 @@ function airStrike(game, range) {
   }
 }
 
+// Box around every soldier (and the squad's spot, where new soldiers appear), widened by `pad`. A zombie outside it
+// cannot touch anyone, so the soldier-by-soldier check is skipped for it; soldiers only ever leave the box.
+function squadBox(game, pad) {
+  let minX = game.squad.x, maxX = minX, minZ = game.squad.z, maxZ = minZ;
+  for (const s of game.soldiers) {
+    if (s.x < minX) minX = s.x; else if (s.x > maxX) maxX = s.x;
+    if (s.z < minZ) minZ = s.z; else if (s.z > maxZ) maxZ = s.z;
+  }
+  return { minX: minX - pad, maxX: maxX + pad, minZ: minZ - pad, maxZ: maxZ + pad, size: game.soldiers.length };
+}
+
 function moveZombies(game, dt) {
   const { squad } = game;
   const count = game.zombies.length;
+  const maxRadius = Math.max(...Object.values(ZOMBIES).map((z) => z.radius ?? 0));
+  const pad = maxRadius + Math.max(PLATOON.radius, SOLDIER_RADIUS) + 0.01;
+  let box = squadBox(game, pad);
   for (let zi = 0; zi < count; zi++) {
     const zb = game.zombies[zi];
     if (!zb.alive) continue;
@@ -475,6 +489,11 @@ function moveZombies(game, dt) {
     if (tankUp && Math.hypot(game.tank.x - zb.x, game.tank.z - zb.z) < spec.radius + TANK.radius) {
       damageTank(game, spec.blast ? 5 : Math.max(1, spec.kills));
       killZombie(game, zb);
+      continue;
+    }
+    if (game.soldiers.length > box.size) box = squadBox(game, pad);
+    if (zb.x < box.minX || zb.x > box.maxX || zb.z < box.minZ || zb.z > box.maxZ) {
+      if (zb.rush && zb.kind === 'dog') zb.biteIn = Math.max(0, (zb.biteIn ?? 0) - dt);
       continue;
     }
     // Platoons are bigger figures, so zombies reach them from further away.
@@ -654,7 +673,7 @@ function moveTank(game, dt) {
       game.events.push({ type: 'tankBlast', x: boss.x, z: boss.z, r: TANK.splash });
       damageBoss(game, boss, TANK.bossShare * boss.maxHp);
     } else {
-      game.bullets.push({ x: t.x, z: t.z + 1, prevZ: t.z + 1, damage: tankShell(game), pierce: 1, splash: TANK.splash, travelled: 0, hitIds: [], tank: true });
+      game.bullets.push({ x: t.x, z: t.z + 1, prevZ: t.z + 1, damage: tankShell(game), pierce: 1, splash: TANK.splash, travelled: 0, hitIds: null, tank: true });
     }
   }
 }
@@ -718,67 +737,85 @@ function fire(game, dt) {
   const w = WEAPONS[game.squad.weapon];
   const dmg = w.damage * fireDamage(game);
   const pierce = w.pierce + (buffOn(game, 'pierce') ? CARDS.pierce.pierce : 0);
-  for (const s of game.soldiers) {
+  const pellets = w.pellets ?? 1;
+  const range = (w.range ?? BULLET_RANGE) * (THEMES[game.level.theme]?.range ?? 1);
+  // Gates rise by the weapon's own damage, so upgrades and bonuses do not change gate tuning.
+  const gateDamage = (w.damage / pellets) * (w.gateBoost ?? 1);
+  const rate = fireRate(game, w);
+  // A platoon stands for 10 soldiers on one spot: only its first soldier's shots are drawn (`shown`), so the screen
+  // does not stack ten tracers on top of each other. The simulation still fires every one of them.
+  const inPlatoons = platoonCount(game.soldiers.length) * PLATOON.size;
+  for (let i = 0; i < game.soldiers.length; i++) {
+    const s = game.soldiers[i];
     s.cooldown -= dt;
     while (s.cooldown <= 0) {
-      s.cooldown += 1 / fireRate(game, w);
+      s.cooldown += 1 / rate;
       game.shots++;
       const z = s.z + BULLET_SPAWN_AHEAD;
-      const pellets = w.pellets ?? 1;
+      const shown = i >= inPlatoons ? 1 : i % PLATOON.size === 0 ? 2 : 0;
       for (let p = 0; p < pellets; p++) {
         // Pellets fan out evenly across the spread angle (lateral speed per unit of forward travel).
         const a = pellets > 1 ? (p / (pellets - 1) - 0.5) * w.spread : 0;
         game.bullets.push({
-          x: s.x, z, prevZ: z, weapon: game.squad.weapon, damage: dmg, pierce, splash: w.splash, range: (w.range ?? BULLET_RANGE) * (THEMES[game.level.theme]?.range ?? 1), travelled: 0, hitIds: [],
-          // Gates rise by the weapon's own damage, so upgrades and bonuses do not change gate tuning.
-          gateDamage: (w.damage / pellets) * (w.gateBoost ?? 1),
-          ...(w.bossBoost && { bossBoost: w.bossBoost }),
-          ...(pellets > 1 && { slope: Math.tan(a) }),
+          x: s.x, z, prevZ: z, weapon: game.squad.weapon, damage: dmg, pierce, splash: w.splash, range, travelled: 0, hitIds: null,
+          gateDamage, bossBoost: w.bossBoost, slope: pellets > 1 ? Math.tan(a) : 0, shown,
         });
       }
     }
   }
 }
 
-// Targets a bullet may hit this step, as { key (z where it is hit), kind, ref }.
+// Targets a bullet may hit this step, as { kind, ref, r }, sorted into lanes across the road so a bullet only checks
+// the targets in its own lane. A target goes into every lane it overlaps, and each lane keeps the targets in the same
+// order as the full list, so the hits (and so the whole game) come out exactly as checking every target would.
+const LANE = 0.5;
+const LANES = Math.ceil((ROAD_HALF * 2 + 4) / LANE);
+const laneOf = (x) => Math.max(0, Math.min(LANES - 1, Math.floor((x + ROAD_HALF + 2) / LANE)));
+
 function collectTargets(game) {
   const minZ = game.squad.z - 12, maxZ = game.squad.z + BULLET_RANGE + 12;
-  const targets = [];
-  for (const b of game.barrels) if (b.alive && b.z > minZ && b.z < maxZ) targets.push({ kind: 'barrel', ref: b, r: BARREL_RADIUS });
-  for (const z of game.zombies) if (z.alive && z.active && z.z > minZ && z.z < maxZ) targets.push({ kind: 'zombie', ref: z, r: ZOMBIES[z.kind].radius });
-  if (game.boss.active && game.boss.alive) targets.push({ kind: 'boss', ref: game.boss, r: BOSS.radius });
-  return targets;
+  const lanes = Array.from({ length: LANES }, () => []);
+  const add = (t) => {
+    const to = laneOf(t.ref.x + t.r);
+    for (let l = laneOf(t.ref.x - t.r); l <= to; l++) lanes[l].push(t);
+  };
+  for (const b of game.barrels) if (b.alive && b.z > minZ && b.z < maxZ) add({ kind: 'barrel', ref: b, r: BARREL_RADIUS });
+  for (const z of game.zombies) if (z.alive && z.active && z.z > minZ && z.z < maxZ) add({ kind: 'zombie', ref: z, r: ZOMBIES[z.kind].radius });
+  if (game.boss.active && game.boss.alive) add({ kind: 'boss', ref: game.boss, r: BOSS.radius });
+  return lanes;
 }
 
 function moveBullets(game, dt) {
-  const targets = collectTargets(game);
-  const alive = [];
-  for (const b of game.bullets) {
+  const lanes = collectTargets(game);
+  const bullets = game.bullets;
+  let kept = 0;
+  for (let i = 0; i < bullets.length; i++) {
+    const b = bullets[i];
     b.prevZ = b.z;
     const d = BULLET_SPEED * dt;
     b.z += d;
     if (b.slope) b.x += b.slope * d;
     b.travelled += d;
-    const consumed = hitTargets(game, b, targets);
-    if (!consumed && b.travelled <= (b.range ?? BULLET_RANGE)) alive.push(b);
+    const consumed = hitTargets(game, b, lanes[laneOf(b.x)]);
+    if (!consumed && b.travelled <= (b.range ?? BULLET_RANGE)) bullets[kept++] = b;
   }
-  game.bullets = alive;
+  bullets.length = kept;
 }
 
 function hitTargets(game, b, targets) {
-  const hits = [];
+  let hits = null;
   for (const t of targets) {
     const o = t.ref;
-    if (!o.alive || b.hitIds.includes(o.id)) continue;
+    if (!o.alive || (b.hitIds && b.hitIds.includes(o.id))) continue;
     if (Math.abs(o.x - b.x) >= t.r) continue;
     const front = o.z - t.r;
     if (o.z + t.r < b.prevZ || front > b.z) continue;
-    hits.push({ key: Math.max(front, b.prevZ), t });
+    (hits ??= []).push({ key: Math.max(front, b.prevZ), t });
   }
   for (const g of game.gates) {
-    if (!g.passed && b.prevZ < g.z && g.z <= b.z && onGateSide(g, b.x)) hits.push({ key: g.z, t: { kind: 'gate', ref: g } });
+    if (!g.passed && b.prevZ < g.z && g.z <= b.z && onGateSide(g, b.x)) (hits ??= []).push({ key: g.z, t: { kind: 'gate', ref: g } });
   }
-  if (!hits.length) return false;
+  if (!hits) return false;
   hits.sort((a, c) => a.key - c.key);
   for (const { key, t } of hits) {
     if (t.kind === 'gate') {
@@ -790,7 +827,7 @@ function hitTargets(game, b, targets) {
     }
     if (!t.ref.alive) continue;
     game.hits++;
-    b.hitIds.push(t.ref.id);
+    (b.hitIds ??= []).push(t.ref.id);
     if (b.splash > 0) {
       if (b.tank) game.events.push({ type: 'tankBlast', x: b.x, z: key, r: b.splash });
       else game.events.push({ type: 'rocketBlast', x: b.x, z: key, r: b.splash });

@@ -4,7 +4,7 @@ import {
   OctahedronGeometry, RingGeometry, Object3D, Color, Matrix4, DynamicDrawUsage, PMREMGenerator, CanvasTexture, EquirectangularReflectionMapping, SRGBColorSpace,
 } from 'three';
 import { soldierGeometry, legGeometry, zombieGeometry, zombieLegGeometry, rocketGeometry, dogGeometry, petGeometry, goldPetGeometry, orcaGeometry, goldArmorGeometry, goldLegGeometry, buoyGeometry, fishGeometry, sharkGeometry, batBodyGeometry, batWingGeometry, mineGeometry } from './geometry.js';
-import { WEAPONS, PLATOON, ZOMBIES, SKINS } from '../config.js';
+import { WEAPONS, PLATOON, ZOMBIES, SKINS, BULLET_SPEED } from '../config.js';
 import { platoonCount } from '../formation.js';
 import { createLabel } from './labels.js';
 import { AdditiveBlending, NormalBlending, SphereGeometry } from 'three';
@@ -91,6 +91,9 @@ export function createActors(scene, skin = 'blue', renderer = null, pet = {}) {
   const fish = instanced(fishGeometry(), lambert, CAP.zombies);
   // ...and the big ones (brute, fatty) as zombie sharks.
   const sharks = instanced(sharkGeometry(), lambert, 64);
+  // Colored per fish from the first frame: set now, so their shader is built with the stage and not mid-run.
+  fish.setColorAt(0, WHITE);
+  sharks.setColorAt(0, WHITE);
   const SHARK = new Set(['brute', 'fatty']);
   let sn2 = 0;
   // Zombie bats (body and two flapping wings), spitter globs in flight and the mark where each one will land.
@@ -455,11 +458,17 @@ export function createActors(scene, skin = 'blue', renderer = null, pet = {}) {
     let n = 0, sn = 0, tn = 0, rn = 0;
     const rocketCount = game.bullets.reduce((c, bl) => c + (bl.weapon === 'bazooka' ? 1 : 0), 0);
     const puffChance = rocketCount ? Math.min(0.5, 5 / rocketCount) : 0;
-    // A big squad fires more bullets than the cap: draw an even share of them (every `stride`-th), so the streams
-    // still start at the guns and reach all the way out.
-    const stride = Math.max(1, Math.ceil(game.bullets.length / CAP.bullets));
+    // A platoon draws only its first soldier's tracers (`shown` 0 marks the other nine, which fire from the same spot),
+    // stretched back to fill the gap to its next shot, so its stream still looks as dense as ten soldiers firing.
+    // Sniper trails and rockets are few, and keep all of theirs. If that is still more than the cap, draw an even
+    // share (every `stride`-th), so the streams reach all the way out.
+    const skip = (bl) => bl.shown === 0 && bl.weapon !== 'sniper' && bl.weapon !== 'bazooka';
+    let drawn = 0;
+    for (const bl of game.bullets) if (!skip(bl)) drawn++;
+    const stride = Math.max(1, Math.ceil(drawn / CAP.bullets));
     for (let i = game.bullets.length - 1; i >= 0; i--) {
       const bl = game.bullets[i];
+      if (skip(bl)) continue;
       if (stride > 1 && i % stride !== 0 && !bl.tank && bl.weapon !== 'bazooka' && bl.weapon !== 'sniper') continue;
       if (bl.weapon === 'sniper') {
         if (tn >= CAP.trails) continue;
@@ -500,12 +509,20 @@ export function createActors(scene, skin = 'blue', renderer = null, pet = {}) {
         continue;
       }
       if (n >= CAP.bullets) break;
-      d.position.set(bl.x, 0.62, -bl.z);
+      // Flamethrower: short fat orange-red blobs of fire; laser: a long thin cyan beam; others: the usual tracer
+      // (the box is 0.9 long at scale 1).
+      const base = bl.weapon === 'flame' ? 0.6 : bl.weapon === 'laser' ? 3.5 : 1;
+      const thick = bl.weapon === 'flame' ? 2.4 : bl.weapon === 'laser' ? 0.8 : 1;
+      // A platoon's tracer (`shown` 2) is a little thicker, like the big figure firing it, and reaches back toward
+      // its gun up to where its next shot will be (never behind the gun).
+      const platoon = bl.shown === 2;
+      const gap = BULLET_SPEED / (WEAPONS[bl.weapon]?.rate ?? 3);
+      const len = platoon ? Math.max(base, Math.min(bl.travelled, 0.9 * gap) / 0.9) : base;
+      const back = ((len - base) * 0.9) / 2;
+      d.position.set(bl.x - (bl.slope ?? 0) * back, 0.62, -(bl.z - back));
       d.rotation.set(0, bl.slope ? -Math.atan(bl.slope) : 0, 0);
-      // Flamethrower: short fat orange-red blobs of fire; laser: a long thin cyan beam; others: the usual tracer.
-      if (bl.weapon === 'flame') d.scale.set(2.4, 2.4, 0.6);
-      else if (bl.weapon === 'laser') d.scale.set(0.8, 0.8, 3.5);
-      else d.scale.set(1, 1, 1);
+      const w = thick * (platoon ? 1.5 : 1);
+      d.scale.set(w, w, len);
       d.updateMatrix();
       bullets.setColorAt(n, bl.weapon === 'flame' ? FLAME_TINT[(bl.x * 7 | 0) & 1] : bl.weapon === 'laser' ? LASER_TINT : dark ? DARK_TINT : TRACER_TINT);
       bullets.setMatrixAt(n++, d.matrix);

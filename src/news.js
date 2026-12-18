@@ -55,6 +55,9 @@ export function newsFor(storage, isNewPlayer) {
 export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id); } catch { /* ignore */ } }
 
 export const UPDATES = Object.freeze([
+  ['18/12/2026', [
+    'Jogo mais leve quando há muita coisa na tela (batalhão grande, hordas e tiros): menos engasgos.',
+  ]],
   ['17/12/2026', [
     'Botão do desafio do dia alinhado com o JOGAR também no navegador do computador.',
     'Desafio do dia: a operação de cada dia agora varia de verdade (antes, dias seguidos caíam em operações quase iguais).',
