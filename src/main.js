@@ -726,7 +726,7 @@ function petInfo(g) {
   if (!p?.spec) return null;
   const S = PET_SPECS[p.spec];
   if (p.spec === 'rescue') return { spec: p.spec, text: `RESGATE ${g.casualties % S.every}/${S.every} PERDIDOS`, wait: true };
-  if (p.spec === 'sniffer') return p.sniffIn > 0 ? { spec: p.spec, text: `FAREJADOR ${Math.ceil(p.sniffIn)}s`, wait: true } : { spec: p.spec, text: 'FAREJADOR PRONTO', wait: false };
+  if (p.spec === 'sniffer') return (p.sniffed.mines + 1) % PET_SPECS.sniffer.oneIn === 0 ? { spec: p.spec, text: 'FAREJADOR: DESARMA A PRÓXIMA', wait: false } : { spec: p.spec, text: 'FAREJADOR: A PRÓXIMA FICA', wait: true };
   if (p.spec === 'guard') {
     const bites = p.guardBites > 0 ? ` · ${p.guardBites} ${p.guardBites === 1 ? 'MORDIDA' : 'MORDIDAS'}` : '';
     return p.guardIn > 0 ? { spec: p.spec, text: `GUARDA ${Math.ceil(p.guardIn)}s${bites}`, wait: true } : { spec: p.spec, text: `GUARDA PRONTA${bites}`, wait: false };

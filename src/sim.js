@@ -29,7 +29,7 @@ function makeZombie(id, kind, x, z, hp, active) {
 
 function makePet(level, options) {
   const spec = PET_SPECS[options.pet] ? options.pet : null;
-  const pet = { x: 0, z: 0, biteIn: 0, target: null, spec, rescued: 0, rescueSteps: 0, sniffIn: 0, marked: [], guardIn: 0, guardBites: spec === 'guard' ? PET_SPECS.guard.bites : 0, findAt: null, rng: null };
+  const pet = { x: 0, z: 0, biteIn: 0, target: null, spec, rescued: 0, rescueSteps: 0, sniffed: { mines: 0, puddles: 0 }, marked: [], guardIn: 0, guardBites: spec === 'guard' ? PET_SPECS.guard.bites : 0, findAt: null, rng: null };
   if (spec === 'sniffer') {
     // Its own dice, so a find never changes anything else in the run.
     const S = PET_SPECS.sniffer;
@@ -748,21 +748,23 @@ function petRescue(game, pet) {
   if (added > 0) game.events.push({ type: 'petRescue', x: game.squad.x, z: game.squad.z, count: added });
 }
 
-// Farejador: marks the mines and puddles ahead; every PET_SPECS.sniffer.every s it makes the nearest one within reach
+// Farejador: marks the mines and puddles ahead; it defuses every other one that comes within reach
 // harmless; and the find of the run, if any, turns up when the squad gets to it.
 function petSniff(game, pet, dt) {
   const S = PET_SPECS.sniffer, { squad } = game;
   pet.marked = game.puddles.filter((p) => p.alive && p.z > squad.z - 2 && p.z - squad.z < S.mark).map((p) => p.id);
-  pet.sniffIn = Math.max(0, pet.sniffIn - dt);
-  if (pet.sniffIn <= 0) {
-    let near = null;
-    for (const p of game.puddles) if (p.alive && p.z - squad.z > -1 && p.z - squad.z <= S.reach && (!near || p.z < near.z)) near = p;
-    if (near) {
-      near.alive = false;
-      pet.sniffIn = S.every;
-      game.events.push({ type: 'petDefuse', x: near.x, z: near.z, mine: !!near.mine });
-    }
+  // Each mine or puddle that comes within reach takes a turn, nearest first: one of every `oneIn` is defused (the
+  // first is left, the second defused...), so exactly half of them are (the owner found the old 8 s timer took nearly all).
+  const near = game.puddles.filter((p) => p.alive && !p.sniffed && p.z - squad.z > -1 && p.z - squad.z <= S.reach).sort((a, b) => a.z - b.z);
+  for (const p of near) {
+    p.sniffed = true;
+    const kind = p.mine ? 'mines' : 'puddles'; // mines and puddles keep separate turns: half of each
+    pet.sniffed[kind] += 1;
+    if (pet.sniffed[kind] % S.oneIn !== 0) continue;
+    p.alive = false;
+    game.events.push({ type: 'petDefuse', x: p.x, z: p.z, mine: !!p.mine });
   }
+  pet.marked = pet.marked.filter((id) => game.puddles.some((p) => p.id === id && p.alive));
   if (pet.findAt !== null && squad.z >= pet.findAt) {
     pet.findAt = null;
     const find = pet.rng.chance(0.5) ? { kind: 'coins' } : { kind: 'item', item: pet.rng.pick(Object.keys(ITEMS)) };

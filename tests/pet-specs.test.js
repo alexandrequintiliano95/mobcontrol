@@ -98,24 +98,26 @@ test('Resgate does not bring a lost squad back', () => {
   assert.equal(g.phase, 'lost'); assert.equal(g.soldiers.length, 0);
 });
 
-test('Farejador defuses the mine or puddle ahead, one every 8 s, and marks the ones coming', () => {
-  const g = createGame(emptyLevel({ mines: [{ x: 0, z: 8 }, { x: 0, z: 14 }] }), { pet: 'sniffer' });
+test('Farejador defuses exactly half of the mines and puddles: every other one as it comes within reach (the first is left), and marks the ones coming', () => {
+  const mines = [8, 14, 20, 26, 32, 38].map((z) => ({ x: 0, z }));
+  const g = createGame(emptyLevel({ mines }), { pet: 'sniffer' });
   addSoldiers(g, 30);
   stepGame(g, 1 / 60, { targetX: 0 });
-  assert.ok(g.pet.marked.includes(90000) && g.pet.marked.includes(90001), 'both mines marked');
+  assert.ok(g.pet.marked.includes(90000) && g.pet.marked.includes(90001), 'the mines ahead are marked');
   run(g, 0.2);
-  assert.deepEqual(g.pet.marked, [90001], 'the defused one is no longer marked');
-  assert.equal(eventsOf(g, 'petDefuse').length, 1);
-  assert.equal(g.puddles[0].alive, false);
-  assert.equal(g.puddles[1].alive, true, 'the second waits for the next use');
-  assert.ok(g.pet.sniffIn > 7.5);
+  assert.equal(g.puddles[0].alive, true, 'the first one is left');
+  while (g.squad.z < 3) stepGame(g, 1 / 60, { targetX: 0 });
+  assert.equal(g.puddles[1].alive, false, 'the second one is defused as it comes within reach');
+  assert.ok(!g.pet.marked.includes(90001), 'a defused one is no longer marked');
   const before = g.soldiers.length;
-  run(g, 2.5); // the squad reaches the second mine before the 8 s are up
-  assert.ok(g.soldiers.length < before, 'it blew up');
+  run(g, 12);
+  assert.equal(eventsOf(g, 'petDefuse').length, 3, 'half of the 6');
+  assert.ok(g.soldiers.length < before, 'the ones left blow up');
   const p = createGame(emptyLevel(), { pet: 'sniffer' });
-  p.puddles.push({ id: 5, x: 0, z: 6, r: 0.9, alive: true, bornAt: 0 });
+  p.puddles.push({ id: 5, x: 0, z: 6, r: 0.9, alive: true, bornAt: 0 }, { id: 6, x: 0, z: 9, r: 0.9, alive: true, bornAt: 0 });
   run(p, 0.1);
-  assert.equal(p.puddles.find((q) => q.id === 5).alive, false);
+  assert.equal(p.puddles.find((q) => q.id === 5).alive, true);
+  assert.equal(p.puddles.find((q) => q.id === 6).alive, false, 'puddles take turns too, apart from the mines');
 });
 
 test('Farejador finds something in about half the operations, at some point of the road', () => {
