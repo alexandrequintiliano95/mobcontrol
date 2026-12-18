@@ -470,3 +470,22 @@ button.big.daily-btn { padding: 6px 12px; }
 .champ-day { font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 6px; background: rgba(255, 255, 255, 0.08); opacity: 0.55; }
 .champ-day.counted { background: rgba(110, 227, 110, 0.22); color: #9be89b; opacity: 1; }
 .champ-day.today { border: 1px dashed #d9b8ff; }
+/* The emperor's name, alive like the golden one (the owner asked for it in 2026-12-18): a sheen of red and gold light
+   sweeping across the letters, the frame pulsing between gold and red, and the crown glinting. Everyone sees it on
+   every board, the champions' history and the championship. */
+.emperor-name { animation: emperor-glow 1.6s ease-in-out infinite; }
+.emperor-text {
+  background-image: linear-gradient(115deg, #f2b705 0%, #ffd23f 30%, #fff6c2 42%, #ff4a3a 50%, #fff6c2 58%, #ffd23f 70%, #f2b705 100%);
+  background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  text-shadow: none; filter: drop-shadow(0 0 3px rgba(255, 50, 40, 0.75));
+  animation: gold-sheen 2.2s linear infinite;
+}
+.emperor-name .crown-icon { animation: crown-glint 1.6s ease-in-out infinite; }
+@keyframes emperor-glow {
+  0%, 100% { border-color: #f2b705; box-shadow: 0 0 8px rgba(242, 183, 5, 0.6), inset 0 0 6px rgba(255, 48, 48, 0.35); }
+  50% { border-color: #ff3b30; box-shadow: 0 0 16px rgba(255, 48, 48, 0.85), inset 0 0 9px rgba(255, 210, 63, 0.45); }
+}
+@keyframes crown-glint { 50% { filter: drop-shadow(0 0 4px #ffd23f) brightness(1.35); transform: translateY(-1px) rotate(-6deg); } }
+.emperor-text { font-size: 0.7em; letter-spacing: -0.2px; }
+.emperor-name { gap: 2px; padding: 1px 5px 1px 3px; }
+.emperor-name .crown-icon { width: 13px; height: 10px; }

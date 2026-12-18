@@ -62,6 +62,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 
 export const UPDATES = Object.freeze([
   ['18/12/2026', [
+    'Ranking: o nome do Imperador (campeão do desafio de ontem) brilha, com reflexo vermelho e dourado e coroa reluzente.',
     'Farejador: o cão desarma metade das minas e das poças, uma sim, outra não (antes desarmava quase todas).',
     'Jogo mais leve quando há muita coisa na tela (batalhão grande, hordas e tiros): menos engasgos.',
     'Cão de guerra com quatro especializações: Ataque (de graça para quem já tem o cão), Resgate, Farejador e Guarda, à venda na aba Itens do quartel.',
