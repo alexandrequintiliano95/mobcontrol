@@ -80,7 +80,7 @@ test('the championship: points per day, best four, live standings with the time 
   assert.equal(c.rows[0].days.at(-1).today, true);
   // Ends at Monday 00:00 in Brasília: from Wednesday 17:00 that is 4 days and 7 hours.
   assert.equal(c.endsIn, (4 * 24 + 7) * 3600_000);
-  assert.deepEqual(c.prizes, CHAMP.prizes.map((_, i) => champPrize(i, 120)));
+  assert.deepEqual(c.prizes, [15000, 10000, 5000]);
 });
 
 test('the week closes on its own: the top three get their prize once, even if nobody was online at midnight', async () => {
@@ -89,10 +89,10 @@ test('the week closes on its own: the top three get their prize once, even if no
   // Next Wednesday, first request of anyone.
   const r = await listPrizes({ token: who.Caio.token }, redis, on(9));
   const champ = r.prizes.find((p) => p.kind === 'champ');
-  assert.deepEqual(champ, { id: 'champ:2026-12-21', kind: 'champ', week: '2026-12-21', place: 3, coins: champPrize(2, 20) });
+  assert.deepEqual(champ, { id: 'champ:2026-12-21', kind: 'champ', week: '2026-12-21', place: 3, coins: 5000 });
   const ana = (await listPrizes({ token: who.Ana.token }, redis, on(9))).prizes.find((p) => p.kind === 'champ');
   assert.equal(ana.coins, champPrize(0, 591));
-  assert.equal(ana.coins, 30 * 493);
+  assert.equal(ana.coins, 15000);
   // Paid and acknowledged: never again.
   await ackPrizes({ token: who.Ana.token, ids: [ana.id] }, redis);
   assert.equal((await listPrizes({ token: who.Ana.token }, redis, on(10))).prizes.filter((p) => p.kind === 'champ').length, 0);

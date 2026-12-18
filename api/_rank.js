@@ -175,8 +175,7 @@ async function settleWeeks(redis, now) {
     if (done) continue;
     const rows = await champOf(monday, shiftDay(monday, 6), redis);
     const top = rows.slice(0, CHAMP_PAID);
-    const ops = top.length ? await redis(top.map((r) => ['ZSCORE', keyOf('level', now), r.id])) : [];
-    const record = top.map((r, i) => ({ id: r.id, place: r.place, total: r.total, coins: champPrize(i, Number(ops[i] ?? 0)) }));
+    const record = top.map((r, i) => ({ id: r.id, place: r.place, total: r.total, coins: champPrize(i) }));
     const [claimed] = await redis([['SET', champSettledKey(monday), JSON.stringify(record), 'NX', 'EX', String(KEEP_S)]]);
     if (claimed !== 'OK') continue;
     const cmds = record.filter((r) => r.coins > 0).map((r) => ['HSETNX', prizeKey(r.id), `champ:${monday}`, JSON.stringify({ kind: 'champ', week: monday, place: r.place, coins: r.coins })]);
@@ -222,7 +221,7 @@ export async function dailyHistory(body, redis, now = new Date()) {
 }
 
 // The championship of this week so far (today's place counts as it stands), with the asking player's own row, the
-// time left, what the top three would get (for the asking player) and last week's top three.
+// time left, what the top three get and last week's top three.
 export async function readChamp(body, redis, now = new Date()) {
   const user = await sessionUser(body?.token, redis);
   await settleDays(redis, now);
@@ -236,13 +235,13 @@ export async function readChamp(body, redis, now = new Date()) {
     days: r.days.map((d) => ({ ...d, ...(d.day === today && { today: true }) })) });
   const out = shown.map(dress);
   const mine = meIdx < 0 ? null : meIdx < TOP ? out[meIdx] : dress(rows[meIdx], ids.length - 1);
-  const [myOp, last] = await redis([['ZSCORE', keyOf('level', now), user?.id ?? '-'], ['GET', champSettledKey(shiftDay(monday, -7))]]);
+  const [last] = await redis([['GET', champSettledKey(shiftDay(monday, -7))]]);
   let lastTop = [];
   try { lastTop = last ? JSON.parse(last) : []; } catch { lastTop = []; }
   const lastWho = await people(lastTop.map((r) => r.id), redis);
   const endsIn = Date.parse(`${shiftDay(monday, 7)}T03:00:00Z`) - now.getTime();
   return { status: 200, ok: true, week: monday, rows: out, mine, endsIn,
-    prizes: [0, 1, 2].map((i) => champPrize(i, Number(myOp ?? 0))),
+    prizes: [0, 1, 2].map((i) => champPrize(i)),
     last: lastTop.map((r, i) => ({ ...lastWho[i], place: r.place, total: r.total })) };
 }
 

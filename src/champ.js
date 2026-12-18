@@ -2,7 +2,6 @@
 // (CHAMP.points), the best CHAMP.best days of each player count, Monday to Sunday (Brasília days). Shared by the game
 // and the ranking server.
 import { CHAMP } from './config.js';
-import { winCoins } from './progress.js';
 
 export function placePoints(place) {
   if (place <= CHAMP.points.length) return CHAMP.points[place - 1];
@@ -51,6 +50,5 @@ export function champStandings(days) {
   });
 }
 
-// What the `index`-th place (0 = 1st) gets: CHAMP.prizes three-star wins of the winner's own best operation
-// (at least CHAMP.minOp), so the prize is worth the same to a player at the 100 and one at the 500.
-export const champPrize = (index, op) => (CHAMP.prizes[index] ?? 0) * winCoins(Math.max(CHAMP.minOp, op || 0), 3);
+// What the `index`-th place (0 = 1st) gets: CHAMP.prizes coins, the same for everyone (the owner chose it).
+export const champPrize = (index) => CHAMP.prizes[index] ?? 0;

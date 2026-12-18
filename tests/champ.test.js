@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { placePoints, champStandings, weekOf, weekDays, champPrize } from '../src/champ.js';
 import { CHAMP } from '../src/config.js';
-import { winCoins } from '../src/progress.js';
 
 test('points by the final place of the day', () => {
   assert.deepEqual([1, 2, 3, 4, 5].map(placePoints), [100, 85, 70, 60, 50]);
@@ -60,10 +59,8 @@ test('ties: more first places, then seconds, then thirds, then who got there fir
   assert.deepEqual(rows.map((r) => r.place), [1, 2, 3]);
 });
 
-test('the prizes are counted in three-star wins of the winner\'s own operation', () => {
-  assert.equal(champPrize(0, 591), CHAMP.prizes[0] * winCoins(591, 3));
-  assert.equal(champPrize(2, 300), CHAMP.prizes[2] * winCoins(300, 3));
-  // A low operation still gets what operation `minOp` would.
-  assert.equal(champPrize(0, 20), CHAMP.prizes[0] * winCoins(CHAMP.minOp, 3));
+test('the prizes are fixed: 15.000, 10.000 and 5.000 coins, whatever the operation', () => {
+  assert.deepEqual([0, 1, 2].map((i) => champPrize(i, 591)), [15000, 10000, 5000]);
+  assert.deepEqual([0, 1, 2].map((i) => champPrize(i, 20)), [15000, 10000, 5000]);
   assert.equal(champPrize(3, 500), 0);
 });

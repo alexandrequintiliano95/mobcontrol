@@ -304,9 +304,8 @@ export const DAILY = deepFreeze({ from: 30, minOp: 40, maxOp: 160, mixFrom: '202
 
 // Weekly championship of the daily challenge (the owner asked, 2026-12-18; see src/champ.js): points by each day's final
 // place (1st to 5th, then 6th-10th, 11th-20th and anyone else who won the day), the best `best` days count. The top
-// three get `prizes` three-star wins of their own best operation (at least `minOp`): 15.000, 10.000 and 5.000 at the
-// 591; the owner's first idea was 15.000, 10.000 and 5.000 for everyone, worth 150 wins to a player at the 100.
-export const CHAMP = deepFreeze({ points: [100, 85, 70, 60, 50], top10: 40, top20: 25, rest: 10, best: 4, prizes: [30, 20, 10], minOp: 100 });
+// three get `prizes` coins, fixed (the owner chose them over prizes that grew with each winner's operation).
+export const CHAMP = deepFreeze({ points: [100, 85, 70, 60, 50], top10: 40, top20: 25, rest: 10, best: 4, prizes: [15000, 10000, 5000] });
 
 // Items cost more from operation `from` on: +`perLevel` of the base price per operation past it (x1.5 at 200, x2 at
 // 300; the owner found them too cheap up there at +1% and then a bit too dear, so half of it). The item missions pay more along with them.

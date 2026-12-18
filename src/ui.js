@@ -88,7 +88,7 @@ function historyRows(board, el) {
 // Championship: the time left, the prizes (for this player) and last week's podium.
 function champHead(board, el) {
   const out = [el('champ-left', `Fecha em ${leftText(board.endsIn)} (domingo à meia-noite)`)];
-  out.push(el('champ-prizes', `Prêmios para você: 1º ${board.prizes[0].toLocaleString('pt-BR')} · 2º ${board.prizes[1].toLocaleString('pt-BR')} · 3º ${board.prizes[2].toLocaleString('pt-BR')} moedas`));
+  out.push(el('champ-prizes', `Prêmios: 1º ${board.prizes[0].toLocaleString('pt-BR')} · 2º ${board.prizes[1].toLocaleString('pt-BR')} · 3º ${board.prizes[2].toLocaleString('pt-BR')} moedas`));
   if (board.last?.length) out.push(el('champ-last', `Semana passada: ${board.last.map((r) => `${r.place}º ${r.name}`).join(' · ')}`));
   if (board.mine && !board.rows.some((r) => r.me)) out.push(el('champ-mine-note', `Você: ${board.mine.place}º com ${board.mine.total} pontos`));
   return out;
