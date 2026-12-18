@@ -447,10 +447,11 @@ button.big.daily-btn { padding: 6px 12px; }
 .won-daily-line { margin-top: 2px; opacity: 0.92; }
 .shop-swatch.emperor { background: linear-gradient(135deg, #15161a 0 45%, #f2b705 45% 55%, #15161a 55%); box-shadow: 0 0 8px #ff3030; }
 /* Daily champions: the emperor's frame on the boards, the titles badge, the history cards and the championship. */
-.emperor-name { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px 1px 4px; border-radius: 8px; background: linear-gradient(135deg, #111216, #2a2b31 60%, #111216);
+.emperor-name { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px 1px 4px; max-width: 100%; box-sizing: border-box; overflow: hidden; vertical-align: middle; border-radius: 8px; background: linear-gradient(135deg, #111216, #2a2b31 60%, #111216);
   border: 2px solid #f2b705; box-shadow: 0 0 8px rgba(242, 183, 5, 0.55), inset 0 0 6px rgba(255, 48, 48, 0.35); }
-.emperor-text { font-weight: 900; color: #ffd23f; text-shadow: 0 0 6px rgba(255, 60, 60, 0.8); }
-.crown-icon { width: 20px; height: 15px; flex: none; }
+.emperor-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.76em; font-weight: 900; color: #ffd23f; text-shadow: 0 0 6px rgba(255, 60, 60, 0.8); }
+.rank-who.gold:has(.emperor-name) { overflow: hidden; }
+.crown-icon { width: 15px; height: 11px; flex: none; }
 .titles-badge { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; color: #ffd23f; font-weight: 900; }
 .trophy-icon { width: 13px; height: 13px; }
 .rank-more { display: block; margin: 10px auto 0; }
