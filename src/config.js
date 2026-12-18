@@ -295,7 +295,18 @@ export const ACHIEVEMENT_STATS = deepFreeze(['kills', 'dogs', 'cards', 'river', 
 // `mixFrom`: from that day on the day's hash is scrambled before picking the operation (before it, days next to each
 // other fell on nearly the same operation: 117, 116, 115, 114...); earlier days keep the operation they had.
 export const DAILY = deepFreeze({ from: 30, minOp: 40, maxOp: 160, mixFrom: '2026-12-18', potEvery: 30, playerShare: 0.3,
-  points: { kill: 1, soldier: 10, boss: 600, bossPerSecond: 10 }, maxScore: 50000 });
+  points: { kill: 1, soldier: 10, boss: 600, bossPerSecond: 10 }, maxScore: 50000,
+  // From `varietyFrom` on (the owner asked, 2026-12-18) each day also draws, apart from the operation: the scene (any
+  // land one), the boss (any of the six), two weapons of `weapons` plus Sniper or Escopeta beside the first, the
+  // modifiers (as many as the operation would have) and the war dog's specialization (lent to everyone that day).
+  // Scene and boss never repeat the day before. Earlier days keep the phase they had.
+  varietyFrom: '2026-12-19', themes: ['desert', 'city', 'snow', 'forest', 'base'], weapons: ['bazooka', 'ak47', 'minigun', 'flame', 'laser'] });
+
+// Weekly championship of the daily challenge (the owner asked, 2026-12-18; see src/champ.js): points by each day's final
+// place (1st to 5th, then 6th-10th, 11th-20th and anyone else who won the day), the best `best` days count. The top
+// three get `prizes` three-star wins of their own best operation (at least `minOp`): 15.000, 10.000 and 5.000 at the
+// 591; the owner's first idea was 15.000, 10.000 and 5.000 for everyone, worth 150 wins to a player at the 100.
+export const CHAMP = deepFreeze({ points: [100, 85, 70, 60, 50], top10: 40, top20: 25, rest: 10, best: 4, prizes: [30, 20, 10], minOp: 100 });
 
 // Items cost more from operation `from` on: +`perLevel` of the base price per operation past it (x1.5 at 200, x2 at
 // 300; the owner found them too cheap up there at +1% and then a bit too dear, so half of it). The item missions pay more along with them.
@@ -305,6 +316,26 @@ export const ITEM_PRICE = deepFreeze({ from: 100, perLevel: 0.005 });
 // within `range` ahead every `every` s, as hard as `soldiers` soldiers firing the squad's weapon. Not on the river.
 // `bossShare`: in the boss fight, with no zombie to bite, it bites the boss for that share of its life (the owner asked).
 export const PET = deepFreeze({ label: 'Cão de guerra', nameMax: 14, cost: 15000, range: 10, every: 0.6, soldiers: 4, side: 1.2, bossShare: 0.005 });
+
+// War dog specializations (the owner asked, 2026-12-18): one equipped at a time, switched for free between runs.
+// Ataque comes with the dog (and is given to everyone who already had it); the others cost `cost` each.
+// attack: bites zombies `damage` times as hard, special zombies first (`prefers`), and the boss for `bossShare` a bite.
+// rescue: for every `every` soldiers lost in the run, `back` come back (up to the cap; they count again when they die).
+// sniffer: marks mines and puddles within `mark` ahead; every `every` s it runs to the nearest one within `reach` ahead
+//   and makes it harmless; in about `findChance` of the runs it finds something on the road (between `findFrom` and
+//   `findTo` of it): coins (`findCoins` of a one-star win of the operation) half the time, else an item.
+// guard: stops the first `bites` bites of the boss dogs, and holds a guard, ready again `every` s after it is used,
+//   that stops one blast (bomb zombie), mine or puddle.
+export const PET_SPECS = deepFreeze({
+  attack: { label: 'Ataque', cost: 0, damage: 1.5, bossShare: 0.0075, prefers: ['dog', 'bomber', 'spitter', 'bat', 'shield', 'brute', 'fatty'],
+    tip: 'Morde mais forte e vai primeiro nos zumbis especiais.', perks: ['+50% de dano nos zumbis', 'Prioriza cachorros zumbis, zumbis-bomba, cuspidores e outros especiais', 'Cada mordida no chefão tira 0,75% da vida dele'] },
+  rescue: { label: 'Resgate', cost: 5000, every: 20, back: 5,
+    tip: 'Traz soldados feridos de volta para o batalhão.', perks: ['A cada 20 soldados perdidos, 5 voltam', 'Nunca passa de 300 soldados', 'Continua mordendo zumbis e chefão'] },
+  sniffer: { label: 'Farejador', cost: 5000, mark: 30, reach: 12, every: 8, findChance: 0.5, findFrom: 0.2, findTo: 0.85, findCoins: 0.2,
+    tip: 'Fareja minas e poças e acha recompensas pelo caminho.', perks: ['Marca minas e poças radioativas antes de você chegar', 'Desarma uma mina ou poça a cada 8 s', 'Em metade das operações acha moedas ou um item (não vale no desafio do dia)'] },
+  guard: { label: 'Guarda', cost: 5000, bites: 3, every: 15,
+    tip: 'Protege o batalhão de mordidas e explosões.', perks: ['Bloqueia as 3 primeiras mordidas dos cachorros do chefão', 'A cada 15 s, segura uma explosão, mina ou poça', 'O escudo azul em volta dele mostra quando está pronto'] },
+});
 
 // Weekend events: on Saturday and Sunday one of these holds for everyone, a different one each weekend in turn
 // (eventFor in progress.js; the owner asked for weekend events).

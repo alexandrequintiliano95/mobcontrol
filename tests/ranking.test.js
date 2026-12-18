@@ -40,7 +40,7 @@ test('a submitted score shows up on every board, and only ever goes up', async (
   for (const k of [...redis.kv.keys()]) if (k.startsWith('rank:wait')) redis.kv.delete(k);
   await submitScore(score({ token: ana.token, level: 50 }), redis, NOW);
   const top = await readBoard('level', me, redis, NOW);
-  assert.deepEqual(top.rows, [{ rank: 1, name: 'Ana', score: 120, me: true, merit: 0, gold: false, medals: 0 }, { rank: 2, name: 'Bia', score: 80, me: false, merit: 0, gold: false, medals: 0 }]);
+  assert.deepEqual(top.rows, [{ rank: 1, name: 'Ana', score: 120, me: true, merit: 0, gold: false, medals: 0, titles: 0, crown: false }, { rank: 2, name: 'Bia', score: 80, me: false, merit: 0, gold: false, medals: 0, titles: 0, crown: false }]);
   assert.deepEqual(top.mine, { rank: 1, score: 120 });
   const coins = await readBoard('coins', me, redis, NOW);
   assert.equal(coins.rows[0].name, 'Bia');
@@ -139,7 +139,7 @@ test('the daily challenge board: best points of the day (Brasília day), at most
   assert.equal((await readBoard('daily', user.id, redis, NOW, '2026-01-01')).rows.length, 0);
 });
 
-test('the daily pot: every win adds its pot share (at most one every 30 s per player); the day after, the 1st takes it all, once', async () => {
+test('the daily pot: every win adds its pot share (at most one every 30 s per player); the day after, the 1st gets it all', async () => {
   const { dailyDay, dailyFor, winCoins } = await import('../src/progress.js');
   const { claimPot } = await import('../api/_rank.js');
   const redis = fakeRedis();
@@ -156,12 +156,12 @@ test('the daily pot: every win adds its pot share (at most one every 30 s per pl
   const { dailyPot } = await import('../src/progress.js');
   const pot = dailyPot(op, 3) + dailyPot(op, 2) + dailyPot(op, 1);
   assert.equal((await readBoard('daily', ana.user.id, redis, NOW, day)).pot, pot);
-  // While the day is on, nobody takes it.
-  assert.equal((await claimPot({ token: ana.token, day }, redis, at(60000))).coins, 0);
+  // The day after, the pot waits as a prize for the 1st only (see prizes.test.js); the old request pays nothing itself.
+  const { listPrizes } = await import('../api/_rank.js');
   const tomorrow = at(26 * 3600_000);
-  assert.equal((await claimPot({ token: bia.token, day }, redis, tomorrow)).coins, 0, 'only the 1st');
-  assert.equal((await claimPot({ token: ana.token, day }, redis, tomorrow)).coins, pot);
-  assert.equal((await claimPot({ token: ana.token, day }, redis, tomorrow)).coins, 0, 'paid once');
+  assert.equal((await claimPot({ token: ana.token, day }, redis, tomorrow)).coins, 0);
+  assert.deepEqual((await listPrizes({ token: bia.token }, redis, tomorrow)).prizes, [], 'only the 1st');
+  assert.equal((await listPrizes({ token: ana.token }, redis, tomorrow)).prizes[0].coins, pot);
   // Results for a day that is over no longer count.
   await send(bia, { daily: { day, score: 299 } }, 26 * 3600_000);
   assert.equal((await readBoard('daily', ana.user.id, redis, tomorrow, day)).rows[0].name, 'Ana');

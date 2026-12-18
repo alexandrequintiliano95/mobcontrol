@@ -18,6 +18,7 @@ const ASSETS = [
   './src/autopilot.js',
   './src/clock.js',
   './src/config.js',
+  './src/champ.js',
   './src/device.js',
   './src/flags.js',
   './src/formation.js',

@@ -407,8 +407,14 @@ export function bossArmGeometry() {
 
 // Golden uniform: a suit of polished armor, in two pieces drawn on top of each other. `metal` is lit as polished
 // metal (reflections) and `glow` shines on its own (visor, chest gem, crest).
-const GOLD = { bright: 0xffe08a, gold: 0xf5b82e, deep: 0xc98a12, dark: 0x8a5a08, chrome: 0x2a2d33 };
-export function goldArmorGeometry() {
+const GOLD_LOOK = { bright: 0xffe08a, gold: 0xf5b82e, deep: 0xc98a12, dark: 0x8a5a08, chrome: 0x2a2d33 };
+// The emperor (the daily champion's uniform for a day): the same suit in black metal with gold trim, a red visor,
+// a crown on the helmet and spikes on the shoulders.
+const EMPEROR = { bright: 0xf2b705, gold: 0x1c1d22, deep: 0x2b2c33, dark: 0x0e0f12, chrome: 0x08080a, helm: 0x17181d, shoulder: 0x24252b };
+export const emperorArmorGeometry = () => goldArmorGeometry(EMPEROR, { visor: 0xff2a2a, gem: 0xff3b3b, crestEdge: 0xffd23f, crown: true });
+export const emperorLegGeometry = () => goldLegGeometry(EMPEROR);
+export const emperorPetGeometry = () => dogGeometry({ fur: 0x1f2026, dark: 0xd9a400, bone: 0xf2b705, eye: 0xff2020, glow: 0xff3030, mouth: 0x3a0000, nose: 0x050505 });
+export function goldArmorGeometry(GOLD = GOLD_LOOK, { visor = 0x6ff3ff, gem = 0x7ff7ff, crestEdge = 0xfff3b0, crown = false } = {}) {
   const smooth = (r, w = 12, h = 8) => new SphereGeometry(r, w, h);
   const dome = (r) => new SphereGeometry(r, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2);
   const metal = mergeColored([
@@ -418,16 +424,22 @@ export function goldArmorGeometry() {
     part(box(0.4, 0.06, 0.28), GOLD.dark, 0, 0.4, 0),                  // belt
     part(box(0.08, 0.05, 0.03), GOLD.bright, 0, 0.4, -0.15),           // buckle
     part(box(0.38, 0.06, 0.26), GOLD.deep, 0, 0.36, 0),                // hips
-    part(smooth(0.12), GOLD.bright, -0.24, 0.68, -0.01, 0, 0, 0, 1),   // pauldrons
-    part(smooth(0.12), GOLD.bright, 0.24, 0.68, -0.01, 0, 0, 0, 1),
+    part(smooth(0.12), GOLD.shoulder ?? GOLD.bright, -0.24, 0.68, -0.01, 0, 0, 0, 1),   // pauldrons
+    part(smooth(0.12), GOLD.shoulder ?? GOLD.bright, 0.24, 0.68, -0.01, 0, 0, 0, 1),
     part(box(0.1, 0.28, 0.1), GOLD.gold, -0.23, 0.55, -0.06, -0.6),    // arms
     part(box(0.1, 0.28, 0.1), GOLD.gold, 0.23, 0.55, -0.06, -0.6),
     part(box(0.26, 0.28, 0.12), GOLD.deep, 0, 0.56, 0.17),             // back pack
     part(new CylinderGeometry(0.045, 0.045, 0.26, 10), GOLD.bright, -0.08, 0.56, 0.24), // twin tanks
     part(new CylinderGeometry(0.045, 0.045, 0.26, 10), GOLD.bright, 0.08, 0.56, 0.24),
-    part(dome(0.19), GOLD.bright, 0, 0.86, 0),                         // helmet
+    part(dome(0.19), GOLD.helm ?? GOLD.bright, 0, 0.86, 0),                         // helmet
     part(new CylinderGeometry(0.2, 0.2, 0.04, 16), GOLD.deep, 0, 0.87, 0), // helmet rim
-    part(box(0.03, 0.1, 0.3), GOLD.gold, 0, 1.05, 0.02),               // crest
+    ...(crown ? [
+      part(new CylinderGeometry(0.17, 0.19, 0.07, 16, 1, true), GOLD.bright, 0, 1.0, 0),     // crown band
+      ...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => part(new ConeGeometry(0.035, 0.12, 4), GOLD.bright,
+        Math.sin((k / 8) * Math.PI * 2) * 0.17, 1.09, Math.cos((k / 8) * Math.PI * 2) * 0.17)),     // crown points
+      part(new ConeGeometry(0.05, 0.16, 5), GOLD.bright, -0.3, 0.76, -0.01, 0, 0, Math.PI / 5), // shoulder spikes
+      part(new ConeGeometry(0.05, 0.16, 5), GOLD.bright, 0.3, 0.76, -0.01, 0, 0, -Math.PI / 5),
+    ] : [part(box(0.03, 0.1, 0.3), GOLD.gold, 0, 1.05, 0.02)]),         // crest
     part(smooth(0.15), GOLD.chrome, 0, 0.82, 0),                       // face mask (dark chrome)
     part(box(0.3, 0.04, 0.05), GOLD.bright, 0, 0.92, -0.14),          // brow plate over the visor
     part(box(0.05, 0.12, 0.05), GOLD.gold, -0.13, 0.8, -0.1),         // cheek guards
@@ -439,13 +451,14 @@ export function goldArmorGeometry() {
     part(box(0.05, 0.12, 0.06), GOLD.chrome, 0.12, 0.53, -0.2),
   ]);
   const glow = mergeColored([
-    part(box(0.26, 0.055, 0.04), 0x6ff3ff, 0, 0.84, -0.14),             // visor
-    part(new IcosahedronGeometry(0.045, 0), 0x7ff7ff, 0, 0.6, -0.18),   // chest gem
-    part(box(0.035, 0.035, 0.28), 0xfff3b0, 0, 1.105, 0.02),           // crest edge
+    part(box(0.26, 0.055, 0.04), visor, 0, 0.84, -0.14),             // visor
+    part(new IcosahedronGeometry(0.045, 0), gem, 0, 0.6, -0.18),   // chest gem
+    ...(crown ? [part(new IcosahedronGeometry(0.035, 0), gem, 0, 1.02, -0.18)]          // crown jewel
+      : [part(box(0.035, 0.035, 0.28), crestEdge, 0, 1.105, 0.02)]),           // crest edge
   ]);
   return { metal, glow };
 }
-export function goldLegGeometry() {
+export function goldLegGeometry(GOLD = GOLD_LOOK) {
   return mergeColored([
     part(box(0.13, 0.3, 0.14), GOLD.gold, 0, -0.15, 0),
     part(box(0.15, 0.06, 0.15), GOLD.bright, 0, -0.12, -0.01),          // knee guard
@@ -590,3 +603,46 @@ export function mineGeometry() {
 export const petGeometry = () => dogGeometry({ fur: 0xa8743f, dark: 0x6b4423, bone: 0xf0e6d2, eye: 0x1b1b1b, glow: 0x2f6fde, mouth: 0xc0505a });
 // The war dog for those who bought the golden uniform: polished gold with cyan eyes and collar, like the armor's visor.
 export const goldPetGeometry = () => dogGeometry({ fur: 0xf2c230, dark: 0xb07a0c, bone: 0xfff1c2, eye: 0x2be8ff, glow: 0x2be8ff, mouth: 0x7a4b00, nose: 0x5a3a00 });
+
+// The war dog's gear for each specialization (PET_SPECS), drawn over the dog in its own colors, so it shows the same
+// on the brown and on the golden dog. Ataque: red vest with spikes and a spiked collar; Resgate: white vest with red
+// crosses and a medic pack; Farejador: yellow vest, pack and head lamp; Guarda: blue armor plates and a steel helmet.
+export function petGearGeometry(spec) {
+  const vest = (color) => [
+    partS(ball(0.21, 10, 7), color, 0, 0.58, -0.18, 0.98, 0.95, 1.15), // body of the vest over the chest
+    part(box(0.36, 0.04, 0.32), color, 0, 0.7, -0.06),                  // over the back
+  ];
+  if (spec === 'attack') return mergeColored([
+    ...vest(0xc8202a),
+    part(box(0.37, 0.03, 0.05), 0x1b1b1b, 0, 0.72, -0.2), part(box(0.37, 0.03, 0.05), 0x1b1b1b, 0, 0.72, 0.04),
+    ...[-0.24, -0.12, 0, 0.12].map((z) => part(new ConeGeometry(0.03, 0.12, 4), 0xd9d9d9, 0, 0.79, z)),
+    part(new TorusGeometry(0.12, 0.03, 5, 10), 0x1b1b1b, 0, 0.7, -0.42, 0.75),
+    ...[-1, 1].map((k) => part(new ConeGeometry(0.02, 0.08, 4), 0xd9d9d9, k * 0.12, 0.72, -0.42, 0, 0, -k * 1.4)),
+  ]);
+  if (spec === 'rescue') return mergeColored([
+    ...vest(0xf4f4f4),
+    part(box(0.05, 0.02, 0.16), 0xe02424, 0, 0.73, -0.1), part(box(0.16, 0.02, 0.05), 0xe02424, 0, 0.73, -0.1),
+    part(box(0.02, 0.16, 0.05), 0xe02424, 0.215, 0.58, -0.18), part(box(0.02, 0.05, 0.16), 0xe02424, 0.215, 0.58, -0.18),
+    part(box(0.02, 0.16, 0.05), 0xe02424, -0.215, 0.58, -0.18), part(box(0.02, 0.05, 0.16), 0xe02424, -0.215, 0.58, -0.18),
+    part(box(0.22, 0.14, 0.16), 0xf4f4f4, 0, 0.8, 0.12),             // medic pack
+    part(box(0.04, 0.02, 0.1), 0xe02424, 0, 0.875, 0.12), part(box(0.1, 0.02, 0.04), 0xe02424, 0, 0.875, 0.12),
+  ]);
+  if (spec === 'sniffer') return mergeColored([
+    ...vest(0xf2c21b),
+    part(box(0.37, 0.03, 0.04), 0x3a3a3a, 0, 0.72, -0.12),
+    part(box(0.24, 0.16, 0.2), 0x6b5a2e, 0, 0.8, 0.1),               // pack
+    part(box(0.25, 0.04, 0.05), 0x4a3f20, 0, 0.9, 0.1),
+    part(tube(0.025, 0.025, 0.26, 6), 0x9a9a9a, 0.14, 0.86, 0.16, 0.3), // antenna
+    part(new TorusGeometry(0.1, 0.02, 4, 10), 0x3a3a3a, 0, 0.88, -0.52, 1.4), // head strap
+    part(tube(0.035, 0.03, 0.05, 8), 0xfff6a0, 0, 0.93, -0.6, 1.5),  // lamp
+  ]);
+  if (spec === 'guard') return mergeColored([
+    ...vest(0x2f5fd0),
+    part(box(0.3, 0.05, 0.12), 0xaeb8c6, 0, 0.75, -0.24), part(box(0.3, 0.05, 0.12), 0xaeb8c6, 0, 0.75, -0.08),
+    part(box(0.28, 0.05, 0.12), 0xaeb8c6, 0, 0.74, 0.08),
+    partS(ball(0.14, 10, 6), 0x8f9aab, 0, 0.88, -0.54, 1.05, 0.55, 1.1), // helmet
+    part(box(0.2, 0.03, 0.04), 0x2f5fd0, 0, 0.92, -0.62),
+    part(box(0.04, 0.16, 0.18), 0xaeb8c6, 0.22, 0.55, -0.2), part(box(0.04, 0.16, 0.18), 0xaeb8c6, -0.22, 0.55, -0.2),
+  ]);
+  return null;
+}

@@ -4,6 +4,7 @@ import { weekKey } from '../src/week.js';
 import { cleanName } from '../src/ranking.js';
 import { SEASON, DAILY } from '../src/config.js';
 import { dailyDay, dailyFor, dailyPot } from '../src/progress.js';
+import { champStandings, weekOf, weekDays, champPrize } from '../src/champ.js';
 import { sessionUser } from './_account.js';
 
 // Board id -> which field of a submitted score it ranks.
@@ -22,6 +23,17 @@ const keyOf = (board, now) => (board === 'week' ? `rank:s${SEASON}:week:${weekKe
 // Daily challenge board and pot: one per day (YYYY-MM-DD, Brasília date, see dailyDay), kept for a few days.
 const dailyKey = (day) => `rank:s${SEASON}:daily:${day}`;
 const potKey = (day) => `rank:s${SEASON}:pot:${day}`;
+// How long a day's board and pot are kept (the champions' history reads them), in seconds.
+const KEEP_S = 60 * 60 * 24 * 40;
+// A day that is over gets settled once (its champion, points and pot); prizes wait for their winner in a hash per account.
+const settledKey = (day) => `rank:s${SEASON}:settled:${day}`;
+const prizeKey = (id) => `prize:s${SEASON}:${id}`;
+const SETTLE_BACK = 7;
+// How many daily titles each player has won (a permanent badge on the boards).
+const TITLES = `rank:s${SEASON}:titles`;
+// A week of the championship (its Monday) that is over gets settled once: the top three get their prize.
+const champSettledKey = (monday) => `rank:s${SEASON}:champ:settled:${monday}`;
+const shiftDay = (day, k) => new Date(Date.parse(`${day}T12:00:00Z`) + k * 86400000).toISOString().slice(0, 10);
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const dayOf = (d) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
 // A day near the server's (players are in other time zones, so the day before and after are fine too).
@@ -75,7 +87,7 @@ export async function submitScore(body, redis, now = new Date()) {
   if (d && d.day === today && Number.isInteger(d.score) && d.score >= 0 && d.score <= DAILY.maxScore) {
     // Ties: whoever got there first that day stays ahead (a fraction that shrinks through the day; shown as whole soldiers).
     const early = 0.999 * (1 - (((now.getTime() - 3 * 3600_000) % 86400000) + 86400000) % 86400000 / 86400000);
-    cmds.push(['ZADD', dailyKey(d.day), 'GT', String(d.score + early), s.id], ['EXPIRE', dailyKey(d.day), String(60 * 60 * 24 * 4)]);
+    cmds.push(['ZADD', dailyKey(d.day), 'GT', String(d.score + early), s.id], ['EXPIRE', dailyKey(d.day), String(KEEP_S)]);
   }
   // Player log for the owner (tools/player-log.mjs): per Brasília day and account, when it first and last sent a
   // score, the operation then and now, and the run count then and now (`played`, the total of runs in the save).
@@ -89,12 +101,171 @@ export async function submitScore(body, redis, now = new Date()) {
     : { first: t, last: t, from: s.level, to: s.level, runs0: played === null ? null : Math.max(0, played - 1), runs1: played };
   cmds.push(['HSET', logKey, s.id, JSON.stringify(log)], ['EXPIRE', logKey, String(60 * 60 * 24 * 90)]);
   await redis(cmds);
-  // A daily win adds its pot share to the day's pot, computed here from the day's operation (at most one every potEvery s).
+  // Older games send a daily win along with the score (newer ones use addDailyWin, which answers whether it counted).
   const w = body?.dailyWin;
-  if (w && w.day === today && Number.isInteger(w.stars) && w.stars >= 1 && w.stars <= 3) {
-    const [free] = await redis([['SET', `rank:s${SEASON}:potwait:${s.id}`, '1', 'NX', 'EX', String(DAILY.potEvery)]]);
-    if (free !== null) await redis([['INCRBY', potKey(today), String(dailyPot(dailyFor(today).op, w.stars))], ['EXPIRE', potKey(today), String(60 * 60 * 24 * 8)]]);
+  if (w) await potAdd(s.id, w, redis, now);
+  return { status: 200, ok: true };
+}
+
+// Adds a daily win's pot share to today's pot (computed here from the day's operation), at most one every potEvery s
+// per player. Returns what was added (0 when too soon or the day is over) and the pot after it.
+async function potAdd(id, w, redis, now) {
+  const today = dailyDay(now);
+  if (!w || w.day !== today || !Number.isInteger(w.stars) || w.stars < 1 || w.stars > 3) return { added: 0, closed: w?.day !== today };
+  const [free] = await redis([['SET', `rank:s${SEASON}:potwait:${id}`, '1', 'NX', 'EX', String(DAILY.potEvery)]]);
+  if (free === null) return { added: 0 };
+  const share = dailyPot(dailyFor(today).op, w.stars);
+  const [pot] = await redis([['INCRBY', potKey(today), String(share)], ['EXPIRE', potKey(today), String(KEEP_S)]]);
+  return { added: share, pot: Number(pot) };
+}
+
+// A daily challenge win, sent on its own as soon as it happens: the game shows the pot share only once this says so.
+export async function addDailyWin(body, redis, now = new Date()) {
+  const user = await sessionUser(body?.token, redis);
+  if (!user) return { status: 401, ok: false };
+  const r = await potAdd(user.id, { day: String(body?.day ?? ''), stars: body?.stars }, redis, now);
+  if (r.pot === undefined) { const [pot] = await redis([['GET', potKey(dailyDay(now))]]); r.pot = Number(pot ?? 0); }
+  return { status: 200, ok: true, added: r.added, pot: r.pot, ...(r.closed && { closed: true }) };
+}
+
+// Settles the days that are over (the last SETTLE_BACK of them), each once: the 1st of the day's board gets the day's
+// pot as a prize waiting in their account. Runs on any player's request, so it needs nobody online at midnight; a
+// day's board takes no more results once it is over, so whoever settles it gets the same answer. The prize goes in
+// before the day is marked settled, and by its id, so a request cut off halfway can only redo it, never pay twice.
+// A pot already paid the old way (claimPot before the prizes, `potpaid`) is not paid again.
+export async function settleDays(redis, now = new Date()) {
+  const days = [];
+  for (let k = 1; k <= SETTLE_BACK; k++) days.push(dailyDay(new Date(now.getTime() - k * 86400000)));
+  const done = await redis(days.map((d) => ['GET', settledKey(d)]));
+  for (const [i, day] of days.entries()) {
+    if (done[i] !== null && done[i] !== undefined) continue;
+    const [top, pot, paid, players] = await redis([['ZREVRANGE', dailyKey(day), '0', '0', 'WITHSCORES'], ['GET', potKey(day)],
+      ['GET', `rank:s${SEASON}:potpaid:${day}`], ['ZCARD', dailyKey(day)]]);
+    const champion = top?.[0] ?? null, coins = Number(pot ?? 0);
+    const [[name], [badge]] = champion ? await redis([['HMGET', 'rank:names', champion], ['HMGET', BADGES, champion]]) : [[null], [null]];
+    const [merit, gold, medals] = String(badge ?? '0|0|0').split('|');
+    const d = dailyFor(day);
+    const record = { day, champion, name: name ?? null, merit: Number(merit) || 0, gold: gold === '1', medals: Number(medals) || 0,
+      score: top?.[1] === undefined ? 0 : Math.floor(Number(top[1])), pot: coins, players: Number(players ?? 0), op: d.op, theme: d.theme ?? null, boss: d.boss ?? null };
+    // Only the request that settles the day pays it and counts the title (SET NX), however many come at once.
+    const [claimed] = await redis([['SET', settledKey(day), JSON.stringify(record), 'NX', 'EX', String(KEEP_S)]]);
+    if (claimed !== 'OK' || !champion) continue;
+    const cmds = [['HINCRBY', TITLES, champion, '1']];
+    if (coins > 0 && !paid) cmds.push(['HSETNX', prizeKey(champion), `pot:${day}`, JSON.stringify({ kind: 'pot', day, coins })]);
+    await redis(cmds);
   }
+  await settleWeeks(redis, now);
+}
+
+// The championship of the week starting on `monday`, up to `upTo` (a day of it): rows best first.
+async function champOf(monday, upTo, redis) {
+  const days = weekDays(monday).filter((d) => d <= upTo);
+  const flats = await redis(days.map((d) => ['ZREVRANGE', dailyKey(d), '0', '-1', 'WITHSCORES']));
+  return champStandings(days.map((day, i) => {
+    const flat = flats[i] ?? [], board = [];
+    for (let j = 0; j + 1 < flat.length; j += 2) board.push({ id: flat[j], score: Number(flat[j + 1]) });
+    return { day, board };
+  }));
+}
+// Weeks that are over (the last two) get settled once: the top three get their prize, waiting like the pots.
+async function settleWeeks(redis, now) {
+  const thisWeek = weekOf(dailyDay(now));
+  for (const monday of [shiftDay(thisWeek, -7), shiftDay(thisWeek, -14)]) {
+    const [done] = await redis([['GET', champSettledKey(monday)]]);
+    if (done) continue;
+    const rows = await champOf(monday, shiftDay(monday, 6), redis);
+    const top = rows.slice(0, CHAMP_PAID);
+    const ops = top.length ? await redis(top.map((r) => ['ZSCORE', keyOf('level', now), r.id])) : [];
+    const record = top.map((r, i) => ({ id: r.id, place: r.place, total: r.total, coins: champPrize(i, Number(ops[i] ?? 0)) }));
+    const [claimed] = await redis([['SET', champSettledKey(monday), JSON.stringify(record), 'NX', 'EX', String(KEEP_S)]]);
+    if (claimed !== 'OK') continue;
+    const cmds = record.filter((r) => r.coins > 0).map((r) => ['HSETNX', prizeKey(r.id), `champ:${monday}`, JSON.stringify({ kind: 'champ', week: monday, place: r.place, coins: r.coins })]);
+    if (cmds.length) await redis(cmds);
+  }
+}
+const CHAMP_PAID = 3;
+
+// Names and badges of some players: [{ name, merit, gold, medals, titles }].
+async function people(ids, redis) {
+  if (!ids.length) return [];
+  const [names, badges, titles] = await redis([['HMGET', 'rank:names', ...ids], ['HMGET', BADGES, ...ids], ['HMGET', TITLES, ...ids]]);
+  return ids.map((id, i) => {
+    const [merit, gold, medals] = String(badges[i] ?? '0|0|0').split('|');
+    return { name: names[i] ?? '???', merit: Number(merit) || 0, gold: gold === '1', medals: Number(medals) || 0, titles: Number(titles[i] ?? 0) };
+  });
+}
+// Yesterday's champion (the emperor of today), or null.
+async function emperorOf(redis, now) {
+  const [rec] = await redis([['GET', settledKey(dailyDay(new Date(now.getTime() - 86400000)))]]);
+  try { return rec ? JSON.parse(rec).champion ?? null : null; } catch { return null; }
+}
+
+// The last seven days that are over: champion (with badges), points, pot, operation, scene and boss, and the asking
+// player's own place and points that day.
+export async function dailyHistory(body, redis, now = new Date()) {
+  const user = await sessionUser(body?.token, redis);
+  await settleDays(redis, now);
+  const days = [];
+  for (let k = 1; k <= 7; k++) days.push(dailyDay(new Date(now.getTime() - k * 86400000)));
+  const recs = await redis(days.map((d) => ['GET', settledKey(d)]));
+  const mine = user ? await redis(days.flatMap((d) => [['ZREVRANK', dailyKey(d), user.id], ['ZSCORE', dailyKey(d), user.id]])) : [];
+  const parsed = recs.map((r) => { try { return r ? JSON.parse(r) : null; } catch { return null; } });
+  const champs = parsed.map((r) => r?.champion).filter(Boolean);
+  const titleOf = champs.length ? Object.fromEntries((await redis([['HMGET', TITLES, ...champs]]))[0].map((t, i) => [champs[i], Number(t ?? 0)])) : {};
+  return { status: 200, ok: true, days: days.map((day, i) => {
+    const r = parsed[i] ?? { day, champion: null, score: 0, pot: 0, players: 0, ...(({ op, theme, boss }) => ({ op, theme: theme ?? null, boss: boss ?? null }))(dailyFor(day)) };
+    const rank = mine[i * 2], score = mine[i * 2 + 1];
+    const { champion, ...shown } = r;
+    return { ...shown, name: r.name ?? null, titles: champion ? titleOf[champion] ?? 0 : 0,
+      mine: rank !== null && rank !== undefined && user ? { rank: Number(rank) + 1, score: Math.floor(Number(score)) } : null };
+  }) };
+}
+
+// The championship of this week so far (today's place counts as it stands), with the asking player's own row, the
+// time left, what the top three would get (for the asking player) and last week's top three.
+export async function readChamp(body, redis, now = new Date()) {
+  const user = await sessionUser(body?.token, redis);
+  await settleDays(redis, now);
+  const today = dailyDay(now), monday = weekOf(today);
+  const rows = await champOf(monday, today, redis);
+  const shown = rows.slice(0, TOP);
+  const meIdx = user ? rows.findIndex((r) => r.id === user.id) : -1;
+  const ids = [...shown.map((r) => r.id), ...(meIdx >= TOP ? [user.id] : [])];
+  const who = await people(ids, redis);
+  const dress = (r, i) => ({ ...who[i], place: r.place, total: r.total, firsts: r.firsts, me: r.id === user?.id,
+    days: r.days.map((d) => ({ ...d, ...(d.day === today && { today: true }) })) });
+  const out = shown.map(dress);
+  const mine = meIdx < 0 ? null : meIdx < TOP ? out[meIdx] : dress(rows[meIdx], ids.length - 1);
+  const [myOp, last] = await redis([['ZSCORE', keyOf('level', now), user?.id ?? '-'], ['GET', champSettledKey(shiftDay(monday, -7))]]);
+  let lastTop = [];
+  try { lastTop = last ? JSON.parse(last) : []; } catch { lastTop = []; }
+  const lastWho = await people(lastTop.map((r) => r.id), redis);
+  const endsIn = Date.parse(`${shiftDay(monday, 7)}T03:00:00Z`) - now.getTime();
+  return { status: 200, ok: true, week: monday, rows: out, mine, endsIn,
+    prizes: [0, 1, 2].map((i) => champPrize(i, Number(myOp ?? 0))),
+    last: lastTop.map((r, i) => ({ ...lastWho[i], place: r.place, total: r.total })) };
+}
+
+// The prizes waiting for the asking player ([{ id, kind, day, coins }]). They stay until the game says it got them.
+export async function listPrizes(body, redis, now = new Date()) {
+  const user = await sessionUser(body?.token, redis);
+  if (!user) return { status: 401, ok: false, prizes: [] };
+  await settleDays(redis, now);
+  const [flat] = await redis([['HGETALL', prizeKey(user.id)]]);
+  const prizes = [];
+  for (let i = 0; i + 1 < (flat ?? []).length; i += 2) {
+    try { prizes.push({ id: flat[i], ...JSON.parse(flat[i + 1]) }); } catch { /* skip a broken one */ }
+  }
+  const [emperor, [titles]] = [await emperorOf(redis, now), await redis([['HGET', TITLES, user.id]])];
+  return { status: 200, ok: true, prizes: prizes.sort((a, b) => (a.id < b.id ? -1 : 1)), emperor: emperor === user.id ? dailyDay(now) : null, titles: Number(titles ?? 0) };
+}
+
+// The game got these prizes (and its save with them is in the cloud): they stop waiting.
+export async function ackPrizes(body, redis) {
+  const user = await sessionUser(body?.token, redis);
+  if (!user) return { status: 401, ok: false };
+  const ids = (Array.isArray(body?.ids) ? body.ids : []).filter((x) => typeof x === 'string' && x.length <= 64).slice(0, 50);
+  if (ids.length) await redis([['HDEL', prizeKey(user.id), ...ids]]);
   return { status: 200, ok: true };
 }
 
@@ -112,6 +283,34 @@ export async function playerLog(day, redis) {
     runs: r.runs0 == null || r.runs1 == null ? null : r.runs1 - r.runs0 })).sort((a, b) => b.last - a.last);
 }
 
+// Where the asking player stands on a day's daily board: place, points, the one just above, the leader, how many
+// played, the pot and the time left in that (Brasília) day. Asked once after each daily result, never per frame.
+export async function dailyStanding(body, redis, now = new Date()) {
+  const user = await sessionUser(body?.token, redis);
+  if (!user) return { status: 401, ok: false, error: 'Entre na sua conta.' };
+  const day = DAY.test(String(body?.day)) ? body.day : dailyDay(now);
+  const key = dailyKey(day);
+  const [rank, score, players, top, pot] = await redis([['ZREVRANK', key, user.id], ['ZSCORE', key, user.id], ['ZCARD', key],
+    ['ZREVRANGE', key, '0', '0', 'WITHSCORES'], ['GET', potKey(day)]]);
+  const left = 86400000 - ((((now.getTime() - 3 * 3600_000) % 86400000) + 86400000) % 86400000);
+  const out = { status: 200, ok: true, day, rank: null, score: 0, players: Number(players ?? 0), above: null, leader: null, pot: Number(pot ?? 0),
+    endsIn: day === dailyDay(now) ? left : 0 };
+  const ids = [];
+  if (top?.length) ids.push(top[0]);
+  let aboveFlat = null;
+  if (rank !== null && rank !== undefined) {
+    out.rank = Number(rank) + 1;
+    out.score = Math.floor(Number(score));
+    if (out.rank > 1) [aboveFlat] = await redis([['ZREVRANGE', key, String(out.rank - 2), String(out.rank - 2), 'WITHSCORES']]);
+    if (aboveFlat?.length) ids.push(aboveFlat[0]);
+  }
+  if (!ids.length) return out;
+  const [names] = await redis([['HMGET', 'rank:names', ...ids]]);
+  out.leader = { name: names[0] ?? '???', score: Math.floor(Number(top[1])) };
+  if (aboveFlat?.length) out.above = { name: names[1] ?? '???', score: Math.floor(Number(aboveFlat[1])) };
+  return out;
+}
+
 // Top 50 of a board, plus the asking player's own place (rank counts from 1).
 export async function readBoard(board, me, redis, now = new Date(), day = null) {
   if (!BOARDS[board] && board !== 'daily') return { status: 400, ok: false, error: 'ranking desconhecido' };
@@ -123,11 +322,9 @@ export async function readBoard(board, me, redis, now = new Date(), day = null) 
   ]);
   const ids = [], scores = [];
   for (let i = 0; i < (flat ?? []).length; i += 2) { ids.push(flat[i]); scores.push(Number(flat[i + 1])); }
-  const [names, badges] = ids.length ? await redis([['HMGET', 'rank:names', ...ids], ['HMGET', BADGES, ...ids]]) : [[], []];
-  const rows = ids.map((id, i) => {
-    const [merit, gold, medals] = String(badges[i] ?? '0|0|0').split('|');
-    return { rank: i + 1, name: names[i] ?? '???', score: scores[i], me: id === asker, merit: Number(merit) || 0, gold: gold === '1', medals: Number(medals) || 0 };
-  });
+  const who = await people(ids, redis);
+  const emperor = await emperorOf(redis, now);
+  const rows = ids.map((id, i) => ({ rank: i + 1, ...who[i], score: scores[i], me: id === asker, crown: id === emperor }));
   const mine = asker && rank !== null && rank !== undefined ? { rank: Number(rank) + 1, score: Number(score) } : null;
   if (board === 'daily') {
     for (const r of rows) r.score = Math.floor(r.score);
@@ -167,16 +364,10 @@ export function reply(res, out) {
   res.status(out.status ?? 200).json(out);
 }
 
-// The pot of a day that is over goes to the 1st of that day's board, once. Returns the coins for the asking player.
+// Older games ask for yesterday's pot here: the pot now waits as a prize (listPrizes), so this pays nothing itself.
 export async function claimPot(body, redis, now = new Date()) {
   const user = await sessionUser(body?.token, redis);
   if (!user) return { status: 401, ok: false, coins: 0 };
-  const day = String(body?.day ?? '');
-  if (!DAY.test(day) || day >= dailyDay(now)) return { status: 200, ok: true, coins: 0 };
-  const [top] = await redis([['ZREVRANGE', dailyKey(day), '0', '0']]);
-  if (!top || top[0] !== user.id) return { status: 200, ok: true, coins: 0 };
-  const [first] = await redis([['SET', `rank:s${SEASON}:potpaid:${day}`, user.id, 'NX', 'EX', String(60 * 60 * 24 * 8)]]);
-  if (first === null) return { status: 200, ok: true, coins: 0 };
-  const [pot] = await redis([['GET', potKey(day)]]);
-  return { status: 200, ok: true, coins: Number(pot ?? 0) };
+  await settleDays(redis, now);
+  return { status: 200, ok: true, coins: 0 };
 }

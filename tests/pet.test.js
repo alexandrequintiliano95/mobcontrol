@@ -32,7 +32,7 @@ test('the war dog is bought once in the barracks and can be left home', () => {
   assert.equal(buyPet(s), false);
   s.coins = PET.cost;
   assert.equal(buyPet(s), true);
-  assert.deepEqual(s.pet, { owned: true, on: true, name: '' });
+  assert.deepEqual(s.pet, { owned: true, on: true, name: '', specs: ['attack'], spec: 'attack' });
   assert.equal(s.coins, 0);
   assert.equal(buyPet(s), false, 'only once');
   togglePet(s); assert.equal(s.pet.on, false);

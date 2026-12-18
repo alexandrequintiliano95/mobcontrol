@@ -1,5 +1,5 @@
 // Coins and permanent upgrades (the barracks). Pure functions over the save object.
-import { UPGRADES, COINS, ITEMS, SKINS, MISSION_TYPES, DAILY_MISSIONS, LONG_MISSIONS, MISSION_SERIES, STREAK, TRAINING, RANKS, BONUS, ACHIEVEMENTS, ACHIEVEMENT_STATS, CHEST, WEEKEND_EVENTS, PET, ITEM_PRICE, DAILY } from './config.js';
+import { UPGRADES, COINS, ITEMS, SKINS, MISSION_TYPES, DAILY_MISSIONS, LONG_MISSIONS, MISSION_SERIES, STREAK, TRAINING, RANKS, BONUS, ACHIEVEMENTS, ACHIEVEMENT_STATS, CHEST, WEEKEND_EVENTS, PET, PET_SPECS, ITEM_PRICE, DAILY, ALL_BOSS_KINDS, MODIFIERS, MODIFIER_TWO_FROM } from './config.js';
 import { createRng } from './rng.js';
 import { cleanPetName } from './storage.js';
 
@@ -96,9 +96,9 @@ export function buyItem(save, id) {
 // Daily challenge: the same loadout for everyone, the top one (the owner asked: a player at operation 500 had much
 // more than one at 100): every upgrade at its max, no training, the full item allowance of a run (free, not taken from
 // the stock) and the war dog.
-export function dailyLoadout() {
+export function dailyLoadout(daily = null) {
   const top = Object.fromEntries(Object.entries(UPGRADES).map(([id, u]) => [id, u.max]));
-  return { perks: perksFrom(top, {}), items: Object.fromEntries(Object.entries(ITEMS).map(([id, it]) => [id, it.perRun])), pet: true };
+  return { perks: perksFrom(top, {}), items: Object.fromEntries(Object.entries(ITEMS).map(([id, it]) => [id, it.perRun])), pet: daily?.spec ?? 'attack' };
 }
 
 export const runItems = (save) => Object.fromEntries(Object.entries(ITEMS).map(([id, it]) => [id, Math.min(it.perRun, save.items?.[id] ?? 0)]));
@@ -115,6 +115,22 @@ export function buySkin(save, id) {
 export function pickSkin(save, id) {
   if (!save.skins.includes(id)) return false;
   save.skin = id;
+  if (save.emperor) save.emperor.on = false;
+  return true;
+}
+
+// The emperor (the owner asked, 2026-12-18): the champion of a day's daily challenge may wear it on the next day
+// (`day`, told by the server with the prizes). Looks only. It never replaces `save.skin`, so the uniform from before
+// is back by itself when the day is over. `titles`: how many days the player has won.
+export function grantEmperor(save, day, titles = save.titles ?? 0) {
+  save.titles = Math.max(save.titles ?? 0, titles);
+  if (save.emperor?.day !== day) save.emperor = { day, on: true };
+}
+export const emperorReady = (save, today) => save.emperor?.day === today;
+export const wornSkin = (save, today) => (emperorReady(save, today) && save.emperor.on ? 'emperor' : save.skin);
+export function toggleEmperor(save, today) {
+  if (!emperorReady(save, today)) return false;
+  save.emperor.on = !save.emperor.on;
   return true;
 }
 
@@ -321,8 +337,29 @@ export function eventFor(date = new Date()) {
 export function buyPet(save) {
   if (save.pet?.owned || (save.coins ?? 0) < PET.cost) return false;
   save.coins -= PET.cost;
-  save.pet = { owned: true, on: true, name: save.pet?.name ?? '' };
+  save.pet = { owned: true, on: true, name: save.pet?.name ?? '', specs: ['attack'], spec: 'attack' };
   return true;
+}
+// A war dog specialization: bought once (and equipped right away), then picked for free between runs.
+export function buyPetSpec(save, id) {
+  const spec = PET_SPECS[id];
+  if (!spec || !save.pet?.owned || (save.pet.specs ?? []).includes(id) || (save.coins ?? 0) < spec.cost) return false;
+  save.coins -= spec.cost;
+  save.pet = { ...save.pet, specs: [...(save.pet.specs ?? ['attack']), id], spec: id };
+  return true;
+}
+export function pickPetSpec(save, id) {
+  if (!save.pet?.owned || !(save.pet.specs ?? []).includes(id)) return false;
+  save.pet = { ...save.pet, spec: id };
+  return true;
+}
+// What the Farejador found on the road goes to the save: coins (PET_SPECS.sniffer.findCoins of a one-star win of
+// operation `op`) or one item. Returns the coins added (0 for an item).
+export function petFindReward(save, find, op) {
+  if (find?.kind === 'item' && ITEMS[find.item]) { save.items[find.item] = (save.items[find.item] ?? 0) + 1; return 0; }
+  const coins = Math.round(winCoins(op, 1) * PET_SPECS.sniffer.findCoins);
+  save.coins = (save.coins ?? 0) + coins;
+  return coins;
 }
 export function togglePet(save) {
   if (!save.pet?.owned) return false;
@@ -331,7 +368,8 @@ export function togglePet(save) {
 }
 
 // Daily challenge of a day (YYYY-MM-DD): the operation and the weapons draw (attempt) come from the date only.
-export function dailyFor(day) {
+// The hash of a day's date (the same on every device).
+function dayHash(day) {
   let h = 2166136261;
   for (const ch of String(day)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
   if (String(day) >= DAILY.mixFrom) {
@@ -339,7 +377,41 @@ export function dailyFor(day) {
     h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
     h = (h ^ (h >>> 16)) >>> 0;
   }
-  return { day, op: DAILY.minOp + (h % (DAILY.maxOp - DAILY.minOp + 1)), attempt: 1 + ((h >>> 8) % 999983) };
+  return h;
+}
+const nextDay = (day) => new Date(Date.parse(`${day}T12:00:00Z`) + 864e5).toISOString().slice(0, 10);
+// The day's own draws (scene, boss, weapons, modifiers, dog), given what the day before drew (`prev`, or null).
+function dailyDraws(day, op, prev) {
+  const rng = createRng(dayHash(`${day}#variety`));
+  const theme = rng.pick(DAILY.themes.filter((t) => t !== prev?.theme));
+  const boss = rng.pick(ALL_BOSS_KINDS.filter((b) => b !== prev?.boss));
+  const first = rng.pick(DAILY.weapons);
+  const second = rng.pick(DAILY.weapons.filter((w) => w !== first));
+  const twin = rng.chance(0.5) ? 'sniper' : 'shotgun';
+  const pool = Object.keys(MODIFIERS);
+  const modifiers = [rng.pick(pool)];
+  if (op >= MODIFIER_TWO_FROM) modifiers.push(rng.pick(pool.filter((m) => m !== modifiers[0])));
+  const spec = rng.pick(Object.keys(PET_SPECS));
+  return { theme, boss, weapons: [first, second], twin, modifiers, spec };
+}
+// Walks from the first day of the variety, so a day always knows what the day before drew (cached: one walk forward).
+let drawn = { day: null, draws: null };
+function drawsOf(day, op) {
+  if (drawn.day === day) return drawn.draws;
+  if (!(drawn.day && drawn.day < day)) drawn = { day: null, draws: null };
+  let at = drawn.day ? nextDay(drawn.day) : DAILY.varietyFrom;
+  let prev = drawn.draws;
+  for (; at < day; at = nextDay(at)) prev = dailyDraws(at, opOf(at), prev);
+  const draws = dailyDraws(day, op, prev);
+  drawn = { day, draws };
+  return draws;
+}
+const opOf = (day) => DAILY.minOp + (dayHash(day) % (DAILY.maxOp - DAILY.minOp + 1));
+export function dailyFor(day) {
+  const h = dayHash(day);
+  const base = { day, op: opOf(day), attempt: 1 + ((h >>> 8) % 999983) };
+  if (String(day) < DAILY.varietyFrom) return base;
+  return { ...base, ...drawsOf(String(day), base.op) };
 }
 export const dailyUnlocked = (save) => (save.level ?? 1) - 1 >= DAILY.from;
 // A daily challenge run: keeps the best of the day and pays the player's share of a win. Returns the coins paid.
@@ -349,9 +421,11 @@ export function dailyPoints({ kills, soldiers, bossSeconds }) {
   return Math.round(kills * P.kill + soldiers * P.soldier + Math.max(0, P.boss - bossSeconds * P.bossPerSecond));
 }
 
-export function dailyResult(save, day, { won, points, stars }) {
-  if (save.daily?.day !== day) save.daily = { day, best: 0, paid: false };
+export function dailyResult(save, day, { won, points, stars, splits = null }) {
+  if (save.daily?.day !== day) save.daily = { day, best: 0, paid: false, splits: null };
   if (!won) return 0;
+  // The best run of the day keeps its record points (see splitAt), to compare the next tries with.
+  if (points > save.daily.best && Array.isArray(splits)) save.daily.splits = splits.map((s) => s && { soldiers: s.soldiers, kills: s.kills });
   save.daily.best = Math.max(save.daily.best, points);
   // The player gets DAILY.playerShare of the win; the rest goes to the day's pot (added by the server).
   const paid = Math.round(winCoins(dailyFor(day).op, stars) * DAILY.playerShare);
@@ -366,6 +440,19 @@ export function dailyDay(date = new Date()) {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
 }
 
+// Prizes from the server (the day's pot, the championship...): each id pays its coins once. Returns the coins added.
+export function applyPrizes(save, prizes) {
+  save.prizes ??= {};
+  let added = 0;
+  for (const p of prizes ?? []) {
+    if (!p || typeof p.id !== 'string' || p.id in save.prizes || !Number.isInteger(p.coins) || p.coins < 0) continue;
+    save.prizes[p.id] = p.coins;
+    save.coins = (save.coins ?? 0) + p.coins;
+    added += p.coins;
+  }
+  return added;
+}
+
 // Names the war dog (only one you have). The name shows over it in the runs.
 export function namePet(save, name) {
   if (!save.pet?.owned) return false;
@@ -375,3 +462,44 @@ export function namePet(save, name) {
 
 // The war dog turns golden once the player has bought the golden uniform (the owner asked: only for those who bought it).
 export const petIsGold = (save) => (save.skins ?? []).includes('gold');
+
+// Record points of a daily run: 25%, 50% and 75% of the road, then the boss. The index reached, or -1.
+export const SPLITS = [0.25, 0.5, 0.75];
+export function splitAt(progress, phase) {
+  if (phase === 'boss') return SPLITS.length;
+  let k = -1;
+  SPLITS.forEach((p, i) => { if (progress >= p) k = i; });
+  return k;
+}
+// How a run stands against the record at a record point: { soldiers, kills, better } texts, or null with no record.
+export function splitNote(now, rec) {
+  if (!rec || !now) return null;
+  const ds = now.soldiers - rec.soldiers, dk = now.kills - rec.kills;
+  const sign = (v) => (v > 0 ? `+${v}` : `${v}`);
+  return {
+    soldiers: ds ? `${sign(ds)} SOLDADOS EM RELAÇÃO AO RECORDE` : 'MESMOS SOLDADOS DO RECORDE',
+    kills: `${sign(dk)} ZUMBIS ELIMINADOS`,
+    better: ds > 0 || (ds === 0 && dk > 0),
+  };
+}
+// The daily end screen's lines about the ranking. `r`: the server's standing; `before`: the place before this run.
+export function standingLines(r, before) {
+  if (!r?.rank) return [];
+  const lines = [];
+  const n = (v) => v.toLocaleString('pt-BR');
+  if (r.rank === 1 && before !== 1) lines.push('VOCÊ ASSUMIU A LIDERANÇA!');
+  else lines.push(`VOCÊ ESTÁ EM ${r.rank}º LUGAR`);
+  if (before && r.rank < before && r.rank > 1) lines.push(`VOCÊ SUBIU DA ${before}ª PARA A ${r.rank}ª POSIÇÃO`);
+  if (r.above) {
+    // A tie goes to whoever got there first: passing takes one point more than the gap.
+    const gap = r.above.score - r.score + 1;
+    lines.push(`${gap === 1 ? 'FALTA 1 PONTO' : `FALTAM ${n(gap)} PONTOS`} PARA ULTRAPASSAR ${r.above.name.toUpperCase()}`);
+  }
+  if (r.leader && r.rank > 1) lines.push(`LÍDER: ${r.leader.name.toUpperCase()} COM ${n(r.leader.score)} PONTOS`);
+  if (r.pot) lines.push(`O POTE ATUAL É DE ${n(r.pot)} MOEDAS`);
+  if (r.endsIn > 0) {
+    const h = Math.floor(r.endsIn / 3600_000), m = Math.floor((r.endsIn % 3600_000) / 60_000);
+    lines.push(`O DESAFIO FECHA EM ${h ? `${h} H ${m} MIN` : `${m} MIN`}`);
+  }
+  return lines;
+}

@@ -1,5 +1,5 @@
 // Progress and settings saved on the device. Never throws (private mode, blocked storage).
-import { UPGRADES, COINS, ITEMS, MISSION_TYPES, SKINS, SEASON, TRAINING, ACHIEVEMENTS, ACHIEVEMENT_STATS, PET } from './config.js';
+import { UPGRADES, COINS, ITEMS, MISSION_TYPES, SKINS, SEASON, TRAINING, ACHIEVEMENTS, ACHIEVEMENT_STATS, PET, PET_SPECS } from './config.js';
 
 // Sound groups that can be turned off (see SOUND_GROUPS in audio.js; kept here so the save needs no audio code).
 const SOUND_GROUP_IDS = ['weapons', 'blasts', 'creatures', 'game'];
@@ -44,6 +44,10 @@ const statsOf = (st) => Object.fromEntries(ACHIEVEMENT_STATS.map((k) => [k, coun
 // Trainings bought per upgrade (see TRAINING).
 const trainingOf = (t) => Object.fromEntries(TRAINING.ids.map((id) => [id, count(t?.[id])]));
 // Days in a row the game was opened (see claimStreak in progress.js).
+// The record points of the day's best daily run: four { soldiers, kills } (a point not reached is null), or null.
+const splitCount = (v) => Number.isInteger(v) && v >= 0 && v < 1e6;
+const splitsOf = (a) => (Array.isArray(a) && a.length === 4 && a.every((s) => s === null || (s && splitCount(s.soldiers) && splitCount(s.kills)))
+  ? a.map((s) => s && { soldiers: s.soldiers, kills: s.kills }) : null);
 const streakOf = (s) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s.day) && Number.isInteger(s.count) && s.count >= 1 && s.count <= 7
   ? { day: s.day, count: s.count } : { day: '', count: 0 });
 const DEFAULTS = Object.freeze({ level: 1, sound: true, vibe: true, seen: Object.freeze(['rifle']), coins: 0 });
@@ -65,7 +69,7 @@ export function loadSave(storage = defaultStorage()) {
 
 // Any stored or downloaded save, repaired into a valid one (defaults for anything missing or nonsense).
 export function normalizeSave(data) {
-  const fresh = () => ({ ...DEFAULTS, seen: [...DEFAULTS.seen], upgrades: noUpgrades(), ...extras(), ...ranking(), updatedAt: 0, prankSeen: 0, streak: streakOf(), training: trainingOf(), bonusDone: 0, soundsOff: [], achievements: [], medalsPaid: [], stats: statsOf(), pet: { owned: false, on: false, name: '' }, daily: { day: '', best: 0, paid: false }, potChecked: '' });
+  const fresh = () => ({ ...DEFAULTS, seen: [...DEFAULTS.seen], upgrades: noUpgrades(), ...extras(), ...ranking(), updatedAt: 0, prankSeen: 0, streak: streakOf(), training: trainingOf(), bonusDone: 0, soundsOff: [], achievements: [], medalsPaid: [], stats: statsOf(), pet: petOf(null), daily: { day: '', best: 0, paid: false, splits: null }, potChecked: '', prizes: {}, potPending: null, emperor: null, titles: 0 });
   if (!data || typeof data !== 'object' || Array.isArray(data)) return fresh();
   // A save from another season starts over; only the sound and vibration settings carry on.
   if (data.season !== SEASON) {
@@ -97,11 +101,49 @@ export function normalizeSave(data) {
     soundsOff: soundsOffOf(data.soundsOff),
     achievements: achievementsOf(data.achievements),
     medalsPaid: achievementsOf(data.medalsPaid),
-    pet: { owned: data.pet?.owned === true, on: data.pet?.owned === true && data.pet?.on !== false, name: cleanPetName(data.pet?.name) },
+    pet: petOf(data.pet),
+    emperor: data.emperor && /^\d{4}-\d{2}-\d{2}$/.test(data.emperor.day) && typeof data.emperor.on === 'boolean' ? { day: data.emperor.day, on: data.emperor.on } : null,
+    titles: Number.isInteger(data.titles) && data.titles > 0 ? data.titles : 0,
     potChecked: typeof data.potChecked === 'string' ? data.potChecked : '',
-    daily: { day: typeof data.daily?.day === 'string' ? data.daily.day : '', best: Number.isInteger(data.daily?.best) ? data.daily.best : 0, paid: data.daily?.paid === true },
+    daily: { day: typeof data.daily?.day === 'string' ? data.daily.day : '', best: Number.isInteger(data.daily?.best) ? data.daily.best : 0, paid: data.daily?.paid === true, splits: splitsOf(data.daily?.splits) },
     stats: statsOf(data.stats),
+    prizes: prizesOf(data.prizes),
+    potPending: potPendingOf(data.potPending),
   };
+}
+
+// The war dog: owned, taken along, its name, the specializations bought and the one equipped. Whoever has the dog has
+// Ataque (it comes with it; players who had the dog before the specializations get it here).
+function petOf(p) {
+  const owned = p?.owned === true;
+  const specs = owned ? ['attack', ...Object.keys(PET_SPECS).filter((id) => id !== 'attack' && Array.isArray(p.specs) && p.specs.includes(id))] : [];
+  const spec = owned ? (specs.includes(p.spec) ? p.spec : 'attack') : null;
+  return { owned, on: owned && p?.on !== false, name: cleanPetName(p?.name), specs, spec };
+}
+
+// Prizes the game got from the server (pot, championship...), by id, with their coins: each one is paid once.
+function prizesOf(p) {
+  const out = {};
+  if (!p || typeof p !== 'object' || Array.isArray(p)) return out;
+  for (const [id, coins] of Object.entries(p)) if (id.length <= 64 && Number.isInteger(coins) && coins >= 0) out[id] = coins;
+  return out;
+}
+// A daily challenge win the server has not taken into the pot yet ({ day, stars }), or null.
+function potPendingOf(p) {
+  return p && /^\d{4}-\d{2}-\d{2}$/.test(String(p.day)) && Number.isInteger(p.stars) && p.stars >= 1 && p.stars <= 3 ? { day: p.day, stars: p.stars } : null;
+}
+
+// When one device's save replaces another's, prizes only the other one got come along (with their coins), so a
+// prize is never lost nor paid twice by switching devices.
+export function mergePrizes(winner, loser) {
+  if (!winner || !loser) return winner;
+  winner.prizes ??= {};
+  for (const [id, coins] of Object.entries(loser.prizes ?? {})) {
+    if (id in winner.prizes) continue;
+    winner.prizes[id] = coins;
+    winner.coins = Math.min(MAX_COINS, (winner.coins ?? 0) + coins);
+  }
+  return winner;
 }
 
 // Of two saves of the same account (this device and the cloud), the one further ahead; on a tie, the newest.
@@ -117,7 +159,7 @@ export const saveData = (save) => ({
   season: SEASON, level: save.level, sound: save.sound, vibe: save.vibe, seen: save.seen ?? [...DEFAULTS.seen], coins: save.coins ?? 0, upgrades: save.upgrades ?? noUpgrades(),
   items: save.items, missions: save.missions, skins: save.skins, skin: save.skin, rank: save.rank, updatedAt: save.updatedAt ?? 0,
   prankSeen: save.prankSeen ?? 0, streak: save.streak ?? streakOf(),
-  training: save.training ?? trainingOf(), bonusDone: save.bonusDone ?? 0, soundsOff: save.soundsOff ?? [], achievements: save.achievements ?? [], medalsPaid: save.medalsPaid ?? [], pet: save.pet ?? { owned: false, on: false }, daily: save.daily ?? { day: '', best: 0, paid: false }, potChecked: save.potChecked ?? '', stats: save.stats ?? statsOf(),
+  training: save.training ?? trainingOf(), bonusDone: save.bonusDone ?? 0, soundsOff: save.soundsOff ?? [], achievements: save.achievements ?? [], medalsPaid: save.medalsPaid ?? [], pet: save.pet ?? petOf(null), daily: save.daily ?? { day: '', best: 0, paid: false, splits: null }, potChecked: save.potChecked ?? '', stats: save.stats ?? statsOf(), prizes: save.prizes ?? {}, potPending: save.potPending ?? null, emperor: save.emperor ?? null, titles: save.titles ?? 0,
 });
 
 // Stores the save, stamped with when (`now`), so two devices of one account can tell which is newer.

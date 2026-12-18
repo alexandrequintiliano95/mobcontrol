@@ -61,7 +61,7 @@ test('in the daily challenge everybody plays with the same, top loadout: every u
   assert.deepEqual(a.perks, perksFrom(top, {}));
   assert.deepEqual(a, b, 'the same for everyone, whatever their save');
   for (const [id, it] of Object.entries(ITEMS)) assert.equal(a.items[id], it.perRun);
-  assert.equal(a.pet, true);
+  assert.equal(a.pet, 'attack'); // the day's specialization when given the day (see daily-variety)
 });
 
 test('from DAILY.mixFrom on, days next to each other land on operations far apart (days before keep their old operation)', () => {

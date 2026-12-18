@@ -6,8 +6,9 @@ export function fakeRedis() {
   const run = ([cmd, ...a]) => {
     switch (cmd) {
       case 'ZADD': { const [k, gt, score, m] = a; const s = zset(k); if (gt !== 'GT') throw new Error('GT'); if (!s.has(m) || Number(score) > s.get(m)) s.set(m, Number(score)); return 1; }
-      case 'ZREVRANGE': return sorted(a[0]).slice(Number(a[1]), Number(a[2]) + 1).flatMap(([m, s]) => [m, String(s)]);
+      case 'ZREVRANGE': { const all = sorted(a[0]), stop = Number(a[2]) < 0 ? all.length + Number(a[2]) : Number(a[2]); return all.slice(Number(a[1]), stop + 1).flatMap(([m, s]) => [m, String(s)]); }
       case 'ZREVRANK': { const i = sorted(a[0]).findIndex(([m]) => m === a[1]); return i < 0 ? null : i; }
+      case 'ZCARD': return zset(a[0]).size;
       case 'ZSCORE': { const v = zset(a[0]).get(a[1]); return v === undefined ? null : String(v); }
       case 'HDEL': { const m = h.get(a[0]); let n = 0; for (const f of a.slice(1)) if (m?.delete(f)) n++; return n; }
       case 'HSET': { const k = a[0]; if (!h.has(k)) h.set(k, new Map()); for (let i = 1; i < a.length; i += 2) h.get(k).set(a[i], String(a[i + 1])); return 1; }
@@ -20,6 +21,7 @@ export function fakeRedis() {
       case 'GET': return kv.get(a[0]) ?? null;
       case 'DEL': { let n = 0; for (const k of a) if (kv.delete(k)) n++; return n; }
       case 'INCRBY': { const v = Number(kv.get(a[0]) ?? 0) + Number(a[1]); kv.set(a[0], String(v)); return v; }
+      case 'HINCRBY': { const k = a[0]; if (!h.has(k)) h.set(k, new Map()); const v = Number(h.get(k).get(a[1]) ?? 0) + Number(a[2]); h.get(k).set(a[1], String(v)); return v; }
       case 'INCR': { const v = Number(kv.get(a[0]) ?? 0) + 1; kv.set(a[0], String(v)); return v; }
       case 'EXPIRE': return 1;
       default: throw new Error(cmd);

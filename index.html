@@ -31,6 +31,8 @@
       </div>
       <div class="hud-chips"><div id="hud-weapon">Fuzil</div><div id="hud-mods" hidden></div></div>
       <div id="hud-buffs"></div>
+      <div id="hud-pet" hidden></div>
+      <div id="hud-split" hidden></div>
       <div id="hud-boss" hidden>
         <div class="boss-name" id="hud-boss-name">CHEFÃO</div>
         <div class="boss-bar"><div id="hud-boss-fill"></div></div>
@@ -88,6 +90,7 @@
       <p class="sub" id="won-detail"></p>
       <div class="coins earned"><span class="coin-icon" aria-hidden="true"></span><span id="won-coins">+0</span></div>
       <p id="won-pot" class="won-pot" hidden></p>
+      <div id="won-daily" class="won-daily" hidden><div id="won-daily-score" class="won-daily-score"></div><div id="won-daily-rows" class="won-daily-rows"></div><div id="won-daily-rank" class="won-daily-rank"></div></div>
       <div class="missions-done" id="won-missions"></div>
       <div id="won-chest" class="chest" hidden><div class="chest-box" aria-hidden="true"><span class="chest-lid"></span></div><div><div class="chest-title">BAÚ DAS 3 ESTRELAS</div><div id="won-chest-prize" class="chest-prize"></div></div></div>
       <div id="won-invite" class="invite" hidden>
@@ -96,6 +99,7 @@
         <button class="ghost small" data-action="invite-later">DEPOIS</button>
       </div>
       <button class="big" data-action="next" id="won-next">PRÓXIMA OPERAÇÃO</button>
+      <button class="ghost" data-action="daily-rank" id="won-daily-rank-btn" hidden>RANKING DO DESAFIO</button>
       <button class="ghost" data-action="menu">MENU</button>
     </section>
 
@@ -136,6 +140,7 @@
         <button data-action="rank-tab:coins" data-tab="coins">MOEDAS</button>
         <button data-action="rank-tab:merit" data-tab="merit">MÉRITO</button>
         <button data-action="rank-tab:daily" data-tab="daily">DESAFIO</button>
+        <button data-action="rank-tab:champ" data-tab="champ">CAMPEONATO</button>
       </div>
       <p class="rank-what" id="rank-what"></p>
       <button class="ghost" data-action="account" id="rank-login" hidden>FAZER LOGIN</button>

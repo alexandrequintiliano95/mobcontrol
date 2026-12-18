@@ -1,10 +1,13 @@
 // DOM interface: HUD, menus and toasts. Buttons carry data-action attributes.
-import { WEAPONS, UPGRADES, MODIFIERS, CARDS, COINS, ITEMS, SKINS, STREAK, BOSS_NAMES, ACHIEVEMENTS, PET } from './config.js';
-import { itemCost, upgradeCost, missionText, missionPay, upgradeLocked, streakPay, trainCost, canTrain, meritOf, rankOf } from './progress.js';
+import { WEAPONS, UPGRADES, MODIFIERS, CARDS, COINS, ITEMS, SKINS, STREAK, BOSS_NAMES, ACHIEVEMENTS, PET, PET_SPECS, DAILY } from './config.js';
+import { itemCost, upgradeCost, missionText, missionPay, upgradeLocked, streakPay, trainCost, canTrain, meritOf, rankOf, dailyDay, wornSkin, emperorReady } from './progress.js';
 import { helpSections } from './help.js';
 import { SOUND_GROUPS } from './audio.js';
 import { UPDATES } from './news.js';
 import { rankEmblem } from './emblem.js';
+
+// The two classic scenes have no rule of their own (and no entry in THEMES); the daily card still names them.
+const DAILY_SCENES = { desert: 'Deserto', city: 'Cidade em ruínas' };
 import { BOARD_INFO } from './ranking.js';
 
 const ITEM_SHORT = { grenade: 'GRANADA', airstrike: 'AÉREO', medkit: 'KIT', speed: 'VELOC.' };
@@ -29,12 +32,112 @@ const NEW_PICKUP = {
   tank: { name: 'Tanque', tip: 'Um tanque luta do seu lado, mas os zumbis correm mais' },
 };
 
+// A small drawing of the war dog in its specialization's gear (vest color and the mark of each one).
+const SPEC_LOOK = {
+  attack: { vest: '#c8202a', mark: 'spikes' }, rescue: { vest: '#f4f4f4', mark: 'cross' },
+  sniffer: { vest: '#f2c21b', mark: 'pack' }, guard: { vest: '#2f5fd0', mark: 'helmet' },
+};
+const SVG_NS = 'http://www.w3.org/2000/svg';
+function svgOf(doc, box, cls, shapes) {
+  const svg = doc.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', box); svg.setAttribute('class', cls); svg.setAttribute('aria-hidden', 'true');
+  for (const [tag, attrs] of shapes) { const e = doc.createElementNS(SVG_NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); svg.append(e); }
+  return svg;
+}
+// The emperor's crown, beside the name of yesterday's daily champion.
+const crownIcon = (doc) => svgOf(doc, '0 0 24 18', 'crown-icon', [
+  ['path', { d: 'M2 15 L3 4 L8 9 L12 2 L16 9 L21 4 L22 15 Z', fill: '#f2b705', stroke: '#7a5400', 'stroke-width': 1 }],
+  ['rect', { x: 2, y: 14, width: 20, height: 3, rx: 1, fill: '#c98a12' }],
+  ['circle', { cx: 12, cy: 10, r: 1.8, fill: '#ff3030' }]]);
+// Daily titles (days won): a small trophy with the count.
+function titlesBadge(doc, n) {
+  const wrap = doc.createElement('span');
+  wrap.className = 'titles-badge';
+  wrap.append(svgOf(doc, '0 0 16 16', 'trophy-icon', [
+    ['path', { d: 'M4 2 H12 V6 Q12 10 8 10 Q4 10 4 6 Z', fill: '#f2b705' }],
+    ['path', { d: 'M4 3 H1.5 Q1.5 7 4.5 7 M12 3 H14.5 Q14.5 7 11.5 7', stroke: '#f2b705', 'stroke-width': 1.3, fill: 'none' }],
+    ['rect', { x: 7, y: 10, width: 2, height: 3, fill: '#c98a12' }], ['rect', { x: 4.5, y: 13, width: 7, height: 2, rx: 0.5, fill: '#c98a12' }]]));
+  const t = doc.createElement('span');
+  t.textContent = `${n}`;
+  wrap.append(t);
+  wrap.title = `Venceu o desafio do dia ${n} ${n === 1 ? 'vez' : 'vezes'}`;
+  return wrap;
+}
+const SCENE_NAMES = { desert: 'Deserto', city: 'Cidade em ruínas', snow: 'Neve', forest: 'Floresta', base: 'Base militar' };
+const shortDate = (day) => { const [, m, d] = day.split('-'); return `${d}/${m}`; };
+const WEEKDAYS = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
+const weekday = (day) => WEEKDAYS[new Date(`${day}T12:00:00Z`).getUTCDay()];
+const leftText = (ms) => { const d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000), m = Math.floor((ms % 3600000) / 60000); return d ? `${d} d ${h} h` : h ? `${h} h ${m} min` : `${m} min`; };
+// The champions of the last seven days that are over, one card each.
+function historyRows(board, el) {
+  return board.days.map((d) => {
+    const card = el('hist-day', '');
+    const head = el('hist-head', `${weekday(d.day)} ${shortDate(d.day)} · Operação ${d.op}${d.theme ? ` · ${SCENE_NAMES[d.theme] ?? d.theme}` : ''}${d.boss ? ` · ${BOSS_NAMES[d.boss]?.label ?? d.boss}` : ''}`);
+    card.append(head);
+    if (!d.name) { card.append(el('hist-none', 'Ninguém venceu esse desafio.')); return card; }
+    const champ = el('hist-champ', '');
+    const who = el('hist-who', '');
+    who.append(emblemEl(card.ownerDocument, rankOf(d.merit).index), el(d.gold ? 'gold-text hist-name' : 'hist-name', d.name));
+    if (d.titles > 0) who.append(titlesBadge(card.ownerDocument, d.titles));
+    champ.append(who, el('hist-score', `${d.score.toLocaleString('pt-BR')} pts`));
+    card.append(champ, el('hist-line', `${rankOf(d.merit).label}${d.medals ? ` · ${d.medals} ${d.medals === 1 ? 'medalha' : 'medalhas'}` : ''} · Pote: ${d.pot.toLocaleString('pt-BR')} moedas · ${d.players} ${d.players === 1 ? 'jogador' : 'jogadores'}`));
+    card.append(el('hist-mine', d.mine ? `Você: ${d.mine.rank}º lugar com ${d.mine.score.toLocaleString('pt-BR')} pontos` : 'Você não venceu esse desafio.'));
+    return card;
+  });
+}
+// Championship: the time left, the prizes (for this player) and last week's podium.
+function champHead(board, el) {
+  const out = [el('champ-left', `Fecha em ${leftText(board.endsIn)} (domingo à meia-noite)`)];
+  out.push(el('champ-prizes', `Prêmios para você: 1º ${board.prizes[0].toLocaleString('pt-BR')} · 2º ${board.prizes[1].toLocaleString('pt-BR')} · 3º ${board.prizes[2].toLocaleString('pt-BR')} moedas`));
+  if (board.last?.length) out.push(el('champ-last', `Semana passada: ${board.last.map((r) => `${r.place}º ${r.name}`).join(' · ')}`));
+  if (board.mine && !board.rows.some((r) => r.me)) out.push(el('champ-mine-note', `Você: ${board.mine.place}º com ${board.mine.total} pontos`));
+  return out;
+}
+// A player's championship row: the usual row (place, emblem, name, points) and, under it, each day's result
+// (counted ones bright, the rest faded; today's still running).
+function champRow(r, row, el) {
+  const card = el('champ-card', '');
+  card.append(row({ ...r, rank: r.place, score: r.total }));
+  const days = el('champ-days', '');
+  for (const d of r.days) {
+    const chip = el(`champ-day${d.counted ? ' counted' : ''}${d.today ? ' today' : ''}`, `${weekday(d.day)} ${d.place}º +${d.points}`);
+    days.append(chip);
+  }
+  card.append(days);
+  return card;
+}
+
+export function specIcon(doc, id, gold = false) {
+  const look = SPEC_LOOK[id] ?? SPEC_LOOK.attack;
+  const coat = gold ? '#f2b705' : '#a8743f', dark = gold ? '#a87a00' : '#6b4423';
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = doc.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 64 44'); svg.setAttribute('class', 'spec-icon'); svg.setAttribute('aria-hidden', 'true');
+  const add = (tag, attrs) => { const e = doc.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); svg.append(e); };
+  // The dog: body, legs, head, ear and tail.
+  add('ellipse', { cx: 32, cy: 24, rx: 17, ry: 9, fill: coat });
+  for (const x of [20, 26, 38, 44]) add('rect', { x, y: 28, width: 4, height: 13, rx: 1.5, fill: dark });
+  add('circle', { cx: 52, cy: 15, r: 7, fill: coat });
+  add('rect', { x: 55, y: 15, width: 8, height: 5, rx: 2, fill: dark });
+  add('path', { d: 'M48 9 L50 2 L53 9 Z', fill: dark });
+  add('path', { d: 'M15 22 Q6 14 9 6', stroke: dark, 'stroke-width': 3, fill: 'none' });
+  add('circle', { cx: 54, cy: 13, r: 1.2, fill: gold ? '#38e8ff' : '#111' });
+  // The vest, and the mark of the specialization.
+  add('rect', { x: 22, y: 15, width: 22, height: 15, rx: 4, fill: look.vest, stroke: '#00000055' });
+  if (look.mark === 'cross') { add('rect', { x: 31, y: 17, width: 4, height: 11, fill: '#e02424' }); add('rect', { x: 27.5, y: 20.5, width: 11, height: 4, fill: '#e02424' }); }
+  if (look.mark === 'spikes') for (const x of [25, 31, 37]) add('path', { d: `M${x} 15 L${x + 2.5} 8 L${x + 5} 15 Z`, fill: '#d9d9d9' });
+  if (look.mark === 'pack') { add('rect', { x: 26, y: 9, width: 13, height: 8, rx: 2, fill: '#6b5a2e' }); add('circle', { cx: 57, cy: 9, r: 2.2, fill: '#fff6a0' }); }
+  if (look.mark === 'helmet') { add('path', { d: 'M45 13 Q52 3 59 12 Z', fill: '#8f9aab' }); for (const x of [25, 32, 39]) add('rect', { x, y: 16, width: 5, height: 3, fill: '#aeb8c6' }); }
+  return svg;
+}
+
 export function createUi(doc) {
   const $ = (id) => doc.getElementById(id);
   const screens = { menu: $('screen-menu'), pause: $('screen-pause'), won: $('screen-won'), lost: $('screen-lost'), shop: $('screen-shop'), help: $('screen-help'), rank: $('screen-rank'), account: $('screen-account'), sound: $('screen-sound') };
   const hud = $('hud');
   const toastEl = $('hud-toast');
-  let toastTimer = 0;
+  let toastTimer = 0, splitTimer = 0;
+  const mk = (tag, cls, text) => { const e = doc.createElement(tag); e.className = cls; e.textContent = text; return e; };
   let handler = () => {};
   const last = {};
 
@@ -117,11 +220,24 @@ export function createUi(doc) {
         // Daily challenge: play it again (as many times as you like) instead of going on to the normal operation.
         $('won-next').textContent = data.daily ? 'JOGAR DE NOVO' : 'PRÓXIMA OPERAÇÃO';
         $('won-next').dataset.action = data.daily ? 'restart' : 'next';
-        $('won-pot').hidden = !data.daily;
-        if (data.daily) $('won-pot').textContent = `+${data.daily.pot.toLocaleString('pt-BR')} NO POTE DO DIA`;
+        // The pot share shows only once the server took it (see potStatus); until then, that it is on its way.
+        $('won-pot').hidden = !data.daily?.potNote;
+        if (data.daily?.potNote) this.potStatus(data.daily.potNote);
+        $('won-daily').hidden = !data.daily;
+        $('won-daily-rank-btn').hidden = !data.daily;
         if (data.daily) {
+          const d = data.daily, P = DAILY.points, n = (v) => v.toLocaleString('pt-BR');
           $('won-title').textContent = 'DESAFIO DO DIA CONCLUÍDO!';
-          $('won-detail').textContent = `${data.daily.points.toLocaleString('pt-BR')} pontos: ${data.daily.kills} zumbis, ${data.soldiers} soldados vivos, chefão em ${data.daily.bossSeconds} s (seu melhor hoje: ${data.daily.best.toLocaleString('pt-BR')}). O 1º do ranking DESAFIO leva o pote.`;
+          $('won-detail').textContent = 'O 1º do ranking DESAFIO quando o dia acabar leva o pote.';
+          $('won-daily-score').replaceChildren(mk('div', 'won-daily-points', `${n(d.points)} PONTOS`),
+            mk('div', d.record ? 'won-daily-best record' : 'won-daily-best', d.record ? 'NOVO RECORDE PESSOAL!' : `SEU MELHOR HOJE: ${n(d.best)} PONTOS`));
+          const bonus = Math.max(0, P.boss - d.bossSeconds * P.bossPerSecond);
+          $('won-daily-rows').replaceChildren(...[
+            [`${n(d.kills)} zumbis eliminados`, d.kills * P.kill],
+            [`${n(data.soldiers)} soldados vivos`, data.soldiers * P.soldier],
+            [`Chefão em ${d.bossSeconds} s`, bonus],
+          ].map(([what, pts]) => { const r = mk('div', 'won-daily-row', ''); r.append(mk('span', '', what), mk('b', '', `+${n(Math.round(pts))}`)); return r; }));
+          this.dailyStanding(d.standLines ?? []);
         }
       }
       if (screen === 'lost') {
@@ -161,7 +277,7 @@ export function createUi(doc) {
     },
     // Ranking screen: the chosen tab, the nickname box, and either a message or the board.
     rank({ tab, name, board, message }) {
-      for (const b of doc.querySelectorAll('.rank-tabs button')) b.classList.toggle('on', b.dataset.tab === tab);
+      for (const b of doc.querySelectorAll('.rank-tabs button')) b.classList.toggle('on', b.dataset.tab === (tab === 'history' ? 'daily' : tab));
       $('rank-what').textContent = tab === 'daily' && board?.pot !== undefined ? `${BOARD_INFO[tab].what}. Pote de hoje: ${board.pot.toLocaleString('pt-BR')} moedas.` : BOARD_INFO[tab].what;
       $('rank-login').hidden = !!name;
       const mine = $('rank-mine'), list = $('rank-list');
@@ -169,13 +285,18 @@ export function createUi(doc) {
       const row = (r) => {
         const e = el(r.me ? 'rank-row me' : 'rank-row', '');
         const who = el(r.gold ? 'rank-who gold' : 'rank-who', '');
-        if (r.gold) { const frame = el('gold-name', ''); frame.append(el('gold-text', r.name)); who.append(frame); }
+        // Yesterday's daily champion: a crown and the emperor's own frame (black and gold) for the day.
+        if (r.crown) { const frame = el('emperor-name', ''); frame.append(crownIcon(doc), el('emperor-text', r.name)); who.append(frame); }
+        else if (r.gold) { const frame = el('gold-name', ''); frame.append(el('gold-text', r.name)); who.append(frame); }
         else who.append(el('rank-name', r.name));
         // The rank emblem beside every name (the row of a player outside the top 50 has no merit: no emblem there).
         const person = el('rank-person', '');
         if (r.merit !== undefined) {
           const rk = rankOf(r.merit);
-          who.append(el('rank-badge-mini', r.medals ? `${rk.label} · ${r.medals} ${r.medals === 1 ? 'medalha' : 'medalhas'}` : rk.label));
+          const badge = el('rank-badge-mini', r.medals ? `${rk.label} · ${r.medals} ${r.medals === 1 ? 'medalha' : 'medalhas'}` : rk.label);
+          // The permanent badge: how many days the player won the daily challenge.
+          if (r.titles > 0) badge.append(titlesBadge(doc, r.titles));
+          who.append(badge);
           person.append(emblemEl(doc, rk.index));
         }
         person.append(who);
@@ -183,8 +304,19 @@ export function createUi(doc) {
         return e;
       };
       if (message || !board) { mine.replaceChildren(); list.replaceChildren(el('rank-msg', message ?? 'Carregando...')); return; }
+      if (tab === 'history') { mine.replaceChildren(); list.replaceChildren(...historyRows(board, el)); return; }
+      if (tab === 'champ') {
+        mine.replaceChildren(...champHead(board, el));
+        list.replaceChildren(...(board.rows.length ? board.rows.map((r) => champRow(r, row, el)) : [el('rank-msg', 'Ninguém pontuou nesta semana ainda. Vença o desafio do dia!')]));
+        return;
+      }
       mine.replaceChildren(board.mine && !board.rows.some((r) => r.me) ? row({ ...board.mine, name: `${name} (você)`, me: true }) : el('', ''));
       list.replaceChildren(...(board.rows.length ? board.rows.map(row) : [el('rank-msg', 'Ninguém no ranking ainda. Seja o primeiro!')]));
+      if (tab === 'daily') {
+        const more = doc.createElement('button');
+        more.className = 'ghost small rank-more'; more.dataset.action = 'rank-tab:history'; more.textContent = 'CAMPEÕES DOS ÚLTIMOS 7 DIAS';
+        list.append(more);
+      }
     },
     // Account screen: signed in as `name`, or the sign-in form; `message` shows under it (`good` in green).
     account({ name, message = '', good = false, busy = false, gate = false }) {
@@ -210,10 +342,24 @@ export function createUi(doc) {
     },
     closePopup() { $('popup-box').hidden = true; },
     // Yesterday's daily challenge pot, won.
-    potWon(coins) {
-      const p = doc.createElement('p');
-      p.textContent = `Você terminou ontem em 1º no desafio do dia e levou o pote: +${coins.toLocaleString('pt-BR')} moedas.`;
-      this.popup({ tag: 'DESAFIO DO DIA', title: 'VOCÊ LEVOU O POTE!', body: [p], button: 'OK' });
+    // The daily win's pot share, as the server answered: { added, pot, closed }, or 'offline' (kept and sent later).
+    potStatus(r) {
+      const el = $('won-pot');
+      el.hidden = false;
+      if (r === 'sending') el.textContent = 'ENVIANDO SUA VITÓRIA AO POTE…';
+      else if (r === 'offline') el.textContent = 'SEM CONEXÃO: SUA VITÓRIA VAI PARA O POTE QUANDO A INTERNET VOLTAR (ATÉ 0H)';
+      else if (r.added > 0) el.textContent = `+${r.added.toLocaleString('pt-BR')} NO POTE DO DIA · POTE: ${r.pot.toLocaleString('pt-BR')}`;
+      else if (r.closed) el.textContent = 'O DESAFIO DESSE DIA JÁ FECHOU';
+      else el.textContent = `POTE DO DIA: ${(r.pot ?? 0).toLocaleString('pt-BR')}`;
+    },
+    // Prizes that were waiting: { pot: coins, champ: [{ place, coins }], emperor: true when the emperor is new }.
+    potWon(note) {
+      const lines = [];
+      if (note.pot > 0) lines.push(`Você terminou em 1º no desafio do dia e levou o pote: +${note.pot.toLocaleString('pt-BR')} moedas.`);
+      for (const c of note.champ) lines.push(`Você terminou o campeonato da semana em ${c.place}º lugar: +${c.coins.toLocaleString('pt-BR')} moedas.`);
+      if (note.emperor) lines.push('Como campeão de ontem, o uniforme IMPERADOR é seu até a meia-noite (já está vestido; dá para trocar no Quartel, aba Visual).');
+      const title = note.champ.length && !note.pot ? 'PRÊMIO DO CAMPEONATO!' : note.pot ? 'VOCÊ LEVOU O POTE!' : 'VOCÊ É O IMPERADOR!';
+      this.popup({ tag: 'DESAFIO DO DIA', title, body: lines.map((t) => { const p = doc.createElement('p'); p.textContent = t; return p; }), button: 'OK' });
     },
     // Asks an account made before sign-up wanted an e-mail for one (kept only with the account, never shown).
     askEmail(message = '') {
@@ -368,10 +514,22 @@ export function createUi(doc) {
           input.id = 'pet-name-input'; input.maxLength = PET.nameMax * 2; input.placeholder = 'Nome do cachorro'; input.value = pet.name ?? '';
           nameRow.append(input, button('pet-name', 'SALVAR NOME', false));
         }
-        rows = [el('h3', 'shop-head', 'MASCOTE'), petRow, ...(pet.owned ? [nameRow] : []), el('h3', 'shop-head', 'ITENS'), ...rows];
+        // Specializations (PET_SPECS): Ataque comes with the dog; the others are bought once, then switched for free.
+        const specRows = pet.owned ? Object.entries(PET_SPECS).map(([id, sp]) => {
+          const have = (pet.specs ?? []).includes(id), on = pet.spec === id;
+          const extra = el('div', 'spec-extra');
+          extra.append(specIcon(doc, id, golden));
+          const list = el('ul', 'spec-perks');
+          for (const t of sp.perks) list.append(el('li', '', t));
+          extra.append(list);
+          const right = have ? button(`pet-spec-pick:${id}`, on ? 'EQUIPADO' : 'EQUIPAR', on) : button(`pet-spec-buy:${id}`, String(sp.cost), coins < sp.cost);
+          return row(`${sp.label}${on ? ' · EQUIPADO' : ''}`, sp.tip, extra, right, on ? 'worn spec' : 'spec');
+        }) : [];
+        rows = [el('h3', 'shop-head', 'MASCOTE'), petRow, ...(pet.owned ? [nameRow, el('h3', 'shop-head', 'ESPECIALIZAÇÃO DO CÃO'), ...specRows] : []), el('h3', 'shop-head', 'ITENS'), ...rows];
       } else if (tab === 'skins') {
+        const today = dailyDay(), emperorOn = wornSkin(save, today) === 'emperor';
         rows = Object.entries(SKINS).map(([id, sk]) => {
-          const owned = save.skins?.includes(id), worn = save.skin === id;
+          const owned = save.skins?.includes(id), worn = save.skin === id && !emperorOn;
           const r = row(sk.label, owned ? (worn ? 'Em uso' : 'Toque para usar') : 'Uniforme do esquadrão', null,
             owned ? button(`skin-pick:${id}`, worn ? 'EM USO' : 'USAR', worn) : button(`skin-buy:${id}`, String(sk.cost), coins < sk.cost), worn ? 'worn' : '');
           const sw = el('div', 'shop-swatch');
@@ -379,6 +537,15 @@ export function createUi(doc) {
           r.prepend(sw);
           return r;
         });
+        // The emperor: only for yesterday's daily champion, today (looks only; the uniform from before comes back).
+        if (emperorReady(save, today)) {
+          const r = row('Imperador', 'Exclusivo do campeão do desafio de ontem, até a meia-noite', null,
+            button('emperor-toggle', emperorOn ? 'EM USO' : 'USAR', emperorOn), emperorOn ? 'worn emperor' : 'emperor');
+          const sw = el('div', 'shop-swatch emperor');
+          r.prepend(sw);
+          rows.unshift(r);
+        }
+        if (save.titles > 0) rows.unshift(el('p', 'shop-note', `Você já venceu o desafio do dia ${save.titles} ${save.titles === 1 ? 'vez' : 'vezes'}.`));
       } else if (tab === 'stats') {
         // Statistics: the player's totals (some started counting on 14/12/2026, see ACHIEVEMENT_STATS).
         const st = save.stats ?? {}, rk = save.rank ?? {};
@@ -466,15 +633,22 @@ export function createUi(doc) {
     // Operation rules: a chip in the HUD and, during the countdown, a card that explains them.
     // `scene`: the scenery's own rule ({ label, rule }) or null; it comes first on the card and the chip.
     // `daily`: the daily challenge, told first on the card (tries as many as you like).
+    // A daily from the variety on ({ theme, boss, spec }) also previews the day's scene, boss and war dog.
     modifiers(ids, scene = null, daily = false) {
+      const plainScene = daily?.theme && !scene ? { label: DAILY_SCENES[daily.theme] ?? daily.theme, rule: 'Sem regra especial' } : null;
+      const shown = scene ?? plainScene;
       const rows = [...(daily ? [{ label: 'Desafio do dia', tip: 'Jogue quantas vezes quiser: no ranking vale a sua melhor pontuação do dia.', daily: true }] : []),
-        ...(scene ? [{ label: scene.label, tip: scene.rule, scene: true }] : []), ...ids.map((m) => MODIFIERS[m])];
-      $('hud-mods').hidden = !rows.some((m) => !m.daily);
-      $('hud-mods').textContent = rows.filter((m) => !m.daily).map((m) => m.label).join(' · ');
+        ...(shown ? [{ label: shown.label, tip: shown.rule, scene: true }] : []),
+        ...(daily?.boss ? [{ label: `CHEFÃO: ${BOSS_NAMES[daily.boss].label}`, tip: BOSS_NAMES[daily.boss].does, boss: true }] : []),
+        ...(daily?.spec ? [{ label: `CÃO: ${PET_SPECS[daily.spec].label}`, tip: `${PET_SPECS[daily.spec].tip} Emprestado para todos hoje.`, dog: true }] : []),
+        ...ids.map((m) => MODIFIERS[m])];
+      const chips = rows.filter((m) => !m.daily && !m.boss && !m.dog);
+      $('hud-mods').hidden = !chips.length;
+      $('hud-mods').textContent = chips.map((m) => m.label).join(' · ');
       const list = $('hud-modcard-list');
       list.replaceChildren(...rows.map((m) => {
         const item = doc.createElement('div');
-        item.className = m.daily ? 'modcard-item daily' : m.scene ? 'modcard-item scene' : 'modcard-item';
+        item.className = m.daily ? 'modcard-item daily' : m.scene ? 'modcard-item scene' : m.boss ? 'modcard-item boss' : m.dog ? 'modcard-item dog' : 'modcard-item';
         const name = doc.createElement('div');
         name.className = 'modcard-name';
         name.textContent = m.scene ? `CENÁRIO: ${m.label.toUpperCase()}` : m.label.toUpperCase();
@@ -484,12 +658,26 @@ export function createUi(doc) {
         item.append(name, tip);
         return item;
       }));
-      if (ids.length) {
+      if (ids.length && !daily) { // the daily pays the same whatever its modifiers
         const bonus = doc.createElement('div');
         bonus.className = 'modcard-bonus';
         bonus.textContent = `+${Math.round(COINS.modifierBonus * ids.length * 100)}% de moedas se vencer`;
         list.append(bonus);
       }
+    },
+    // The daily win screen's ranking lines (place, the one above, the leader, the pot, the time left).
+    dailyStanding(lines) {
+      $('won-daily-rank').replaceChildren(...lines.map((t, i) => mk('div', i === 0 ? 'won-daily-place' : 'won-daily-line', t)));
+    },
+    // Daily challenge: how this try stands against the day's best try at a record point (green ahead, red behind).
+    splitNote(note, k) {
+      const box = $('hud-split');
+      box.replaceChildren(mk('div', 'split-where', ['25% DO CAMINHO', '50% DO CAMINHO', '75% DO CAMINHO', 'CHEGADA AO CHEFÃO'][k] ?? ''),
+        mk('div', 'split-line', note.soldiers), mk('div', 'split-line small', note.kills));
+      box.className = note.better ? 'better' : 'worse';
+      box.hidden = false;
+      clearTimeout(splitTimer);
+      splitTimer = setTimeout(() => { box.hidden = true; }, 3000);
     },
     // The war dog's name typed in the barracks.
     petNameTyped() { return doc.getElementById('pet-name-input')?.value ?? ''; },
@@ -505,6 +693,17 @@ export function createUi(doc) {
         el.textContent = `${CARDS[b.id].label.toUpperCase()} ${Math.ceil(b.left)}s`;
         return el;
       }));
+    },
+    // The war dog's ability: { spec, text, wait } or null (no dog).
+    petHud(info) {
+      const key = info ? `${info.spec}|${info.text}|${info.wait}` : '';
+      if (last.pet === key) return;
+      last.pet = key;
+      const el = $('hud-pet');
+      el.hidden = !info;
+      if (!info) return;
+      el.className = `${info.spec}${info.wait ? ' wait' : ''}`;
+      el.textContent = info.text;
     },
     toast(text, tone = 'info') {
       toastEl.textContent = text;

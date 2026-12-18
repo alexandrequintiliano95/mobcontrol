@@ -87,6 +87,25 @@ export function createEffects(scene, game = null) {
         burst(e.x, e.z, 6, GOO, 0.6);
         // No goo stain left on the road (the owner asked to remove it): only the quick splash above.
         break;
+      // War dog abilities (see PET_SPECS): each with its own colors.
+      case 'petRescue':
+        burst(e.x, e.z, 26, [0xffffff, 0xff3b3b, 0x7dff9a], 0.8, 1);
+        floatText(e.x, e.z, `+${e.count} RESGATADOS`, '#7dff9a');
+        break;
+      case 'petDefuse':
+        burst(e.x, e.z, 18, [0xffd23f, 0xfff4b0, 0x9a8a5a], 0.7, 0.4);
+        if (rings.length >= CAP.rings) rings.shift();
+        rings.push({ x: e.x, z: -e.z, life: 0.5 });
+        floatText(e.x, e.z, e.mine ? 'MINA DESARMADA' : 'POÇA LIMPA', '#ffd23f');
+        break;
+      case 'petFind':
+        burst(e.x, e.z, 34, [0xffd23f, 0xffffff, 0xffb000], 1, 1.2);
+        floatText(e.x, e.z, e.kind === 'coins' ? (e.coins ? `ACHOU ${e.coins} MOEDAS!` : 'ACHOU MOEDAS!') : `ACHOU ${e.label ?? 'UM ITEM'}!`, '#ffd23f');
+        break;
+      case 'petGuard':
+        burst(e.x, e.z, 22, [0x5ab0ff, 0xd8ecff, 0x9fb4c7], 0.9, 0.9);
+        floatText(e.x, e.z, e.what === 'bite' ? 'MORDIDA BLOQUEADA' : 'GUARDA!', '#5ab0ff');
+        break;
       case 'zombieExploded':
         burst(e.x, e.z, 40, FIRE, 1.2);
         blast(e.x, e.z, 1.6);

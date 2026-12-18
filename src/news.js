@@ -3,6 +3,12 @@
 // they saw (the owner asked: those who saw the earlier ones should see only the new), under the newest batch's title.
 const batch = (id, title, items) => Object.freeze({ id, title, items: Object.freeze(items.map((it) => Object.freeze(it))) });
 export const NEWS_BATCHES = Object.freeze([
+  batch('2026-12-18a', 'CÃO DE GUERRA ESPECIALIZADO E CAMPEONATO DO DESAFIO!', [
+    ['Cão de guerra', 'Quatro especializações: Ataque (já vem com o cão), Resgate, Farejador e Guarda. Veja e troque na aba Itens do quartel.'],
+    ['Desafio do dia', 'Cada dia sorteia cenário, chefão, armas, modificadores e o cão. Durante a partida você vê se está melhor ou pior que a sua melhor tentativa.'],
+    ['Campeonato da semana', 'Cada desafio dá pontos pela colocação; valem os 4 melhores dias e os três primeiros ganham moedas. Aba CAMPEONATO do ranking.'],
+    ['Imperador', 'O campeão do desafio veste o uniforme Imperador no dia seguinte e ganha a coroa no ranking.'],
+  ]),
   batch('2026-12-17a', 'CÃO DE GUERRA MORDE O CHEFÃO!', [
     ['Cão de guerra', 'Na luta, quando não tem zumbi por perto, ele morde o chefão: 0,5% da vida dele a cada mordida.'],
     ['Tanque', 'Ficou mais fraco: as bombas crescem metade do que cresciam e cada tiro no chefão tira 0,8% da vida dele (era 1,5%).'],
@@ -57,6 +63,12 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 export const UPDATES = Object.freeze([
   ['18/12/2026', [
     'Jogo mais leve quando há muita coisa na tela (batalhão grande, hordas e tiros): menos engasgos.',
+    'Cão de guerra com quatro especializações: Ataque (de graça para quem já tem o cão), Resgate, Farejador e Guarda, à venda na aba Itens do quartel.',
+    'Desafio do dia: cada dia sorteia cenário, chefão, armas, modificadores e a especialização do cão, mostrados antes do 3-2-1.',
+    'Desafio do dia: comparação com a sua melhor tentativa do dia durante a partida e tela de vitória com colocação, quem está acima e o pote.',
+    'Desafio do dia: o pote do campeão fica guardado até ele abrir o jogo, mesmo dias depois.',
+    'Ranking: campeões dos últimos 7 dias na aba DESAFIO e a aba CAMPEONATO, com o campeonato semanal do desafio e prêmios para os três primeiros.',
+    'Uniforme Imperador para o campeão do desafio no dia seguinte, coroa no ranking e troféu com o número de vitórias no desafio.',
   ]],
   ['17/12/2026', [
     'Botão do desafio do dia alinhado com o JOGAR também no navegador do computador.',

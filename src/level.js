@@ -66,7 +66,9 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 // `attempt` only changes which weapons show up (a new draw on every try). The road, hordes and barrels are always
 // tuned for the default draw (attempt 0), so a lucky or unlucky draw makes that try easier or harder.
-export function generateLevel(n, attempt = 0, { plain = false } = {}) {
+// `daily`: the daily challenge's own draws (see dailyFor): its scene, boss, modifiers and weapons replace the operation's.
+// The road is still laid out for the operation's own weapons, as with any try's draw.
+export function generateLevel(n, attempt = 0, { plain = false, daily = null } = {}) {
   const D = DIFFICULTY;
   // From operation 50 on: softer barrels and a boss sized to what the squad can beat (lower operations keep their tuning).
   const late = n >= D.lateFrom;
@@ -82,7 +84,7 @@ export function generateLevel(n, attempt = 0, { plain = false } = {}) {
   const length = D.baseLength + D.lengthPerLevel * Math.min(n - 1, D.maxLengthSteps);
   // From operation 9 the squad starts bigger, so the opening is not a death trap.
   const startSoldiers = Math.min(8, 1 + Math.floor(Math.max(0, n - 10) / 4));
-  const modifiers = plain ? [] : pickModifiers(n);
+  const modifiers = plain ? [] : daily ? [...daily.modifiers] : pickModifiers(n);
   const mod = (id) => modifiers.includes(id);
   const pressure = pressureOf(n);
   const level = { number: n, length, startSoldiers, modifiers, pressure, barrels: [], gates: [], zombies: [], cards: [], boss: { hp: 0 } };
@@ -209,6 +211,7 @@ export function generateLevel(n, attempt = 0, { plain = false } = {}) {
       drawnTiers.push(drawTier);
       // From operation 30 the last pickup is the tank instead of a weapon.
       const reward = n >= TANK.fromLevel && k === weaponSlots.length - 1 ? { kind: 'tank' } : { kind: 'weapon', weapon: WEAPON_ORDER[drawTier] };
+      if (daily && reward.kind === 'weapon') reward.weapon = daily.weapons[k] ?? reward.weapon;
       if (reward.kind === 'weapon') drawWeapon = reward.weapon;
       z = spaced('barrel', slotZ);
       const hp = Math.max(4, Math.round(expDps() * D.weaponHpSeconds * (n >= D.lateFrom ? D.lateWeaponHp : 1)));
@@ -220,9 +223,9 @@ export function generateLevel(n, attempt = 0, { plain = false } = {}) {
       // From SNIPER_FROM_LEVEL each try draws which of the two it is (the default draw keeps the even/odd rule).
       const twin = n >= SNIPER_FROM_LEVEL && drawRng !== weaponRng ? (twinRng.chance(0.5) ? 'sniper' : 'shotgun')
         : n % 2 === 0 ? (n >= SHOTGUN_FROM_LEVEL ? 'shotgun' : null) : (n >= SNIPER_FROM_LEVEL ? 'sniper' : null);
-      if (k === 0 && twin) {
+      if (k === 0 && (daily ? daily.twin : twin)) {
         addBarrel(side, z, hp, reward);
-        addBarrel(-side, z, hp, { kind: 'weapon', weapon: twin });
+        addBarrel(-side, z, hp, { kind: 'weapon', weapon: daily ? daily.twin : twin });
         level.barrels.at(-1).choice = level.barrels.at(-2).choice = level.barrels.at(-1).id;
       } else addBarrel(side, z, hp, reward);
       if (reward.kind === 'weapon') expWeapon = weapon;
@@ -321,7 +324,7 @@ export function generateLevel(n, attempt = 0, { plain = false } = {}) {
 
   // Military base: mines along the road (own random stream, so nothing else on the road changes), clear of the
   // barrels, gates and cards so a mine never sits right where the squad has to be.
-  level.theme = themeOf(n);
+  level.theme = daily?.theme ?? themeOf(n);
   level.mines = [];
   const M = THEMES[level.theme]?.mines;
   if (M) {
@@ -337,7 +340,7 @@ export function generateLevel(n, attempt = 0, { plain = false } = {}) {
   addGate(Math.min(spaced('gate', length - 16), length - 2), true, true);
 
   const kinds = n >= NEW_BOSSES_FROM ? ALL_BOSS_KINDS : BOSS_KINDS;
-  level.boss.kind = kinds[Math.floor((n - 1) / 5) % kinds.length];
+  level.boss.kind = daily?.boss ?? kinds[Math.floor((n - 1) / 5) % kinds.length];
   // Some bosses bring zombie dogs to the fight (own random stream, so nothing else on the road changes).
   const bossDogRng = createRng(n * 1931 + 3);
   if (n >= DOG.bossFrom && bossDogRng.chance(DOG.bossChance)) {

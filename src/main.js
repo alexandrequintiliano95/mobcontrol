@@ -5,15 +5,15 @@ import { autopilot } from './autopilot.js';
 import { createView } from './render/view.js';
 import { createUi } from './ui.js';
 import { createInput } from './input.js';
-import { loadSave, saveSave, normalizeSave, pickSave, saveData, MAX_LEVEL } from './storage.js';
+import { loadSave, saveSave, normalizeSave, pickSave, saveData, mergePrizes, MAX_LEVEL } from './storage.js';
 import { OLD_HOSTS, NEW_ORIGIN, packMove, unpackMove } from './move.js';
 import { loadAuth, saveAuth, signUp, logIn, logOut, pushSave, pullSave, emailStatus, setEmail, renameUser } from './account.js';
 import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
-import { WEAPONS, CARDS, THEMES, WEEKEND_EVENTS } from './config.js';
-import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked, dailyDay, dailyPot, dailyPoints, dailyLoadout, petIsGold, namePet } from './progress.js';
+import { WEAPONS, CARDS, THEMES, WEEKEND_EVENTS, ITEMS, PET_SPECS } from './config.js';
+import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked, dailyDay, dailyPoints, dailyLoadout, petIsGold, namePet, applyPrizes, buyPetSpec, pickPetSpec, petFindReward, splitAt, splitNote, standingLines, grantEmperor, wornSkin, toggleEmperor } from './progress.js';
 import { newsFor, markNewsSeen } from './news.js';
-import { sendScore, loadBoard, claimPot } from './ranking.js';
+import { sendScore, loadBoard, sendDailyWin, fetchStanding, fetchHistory, fetchChamp, fetchPrizes, ackPrizes } from './ranking.js';
 import { weekKey } from './week.js';
 import { needsUpdate, applyUpdate } from './update.js';
 import { prankFor, PRANK } from './prank.js';
@@ -43,6 +43,7 @@ if (OLD_HOSTS.includes(location.hostname) && navigator.onLine !== false) {
     history.replaceState(null, '', location.pathname + location.search);
     const incoming = normalizeSave(moved.save);
     if (pickSave(save, incoming) === incoming) {
+      mergePrizes(incoming, save);
       for (const k of Object.keys(save)) delete save[k];
       Object.assign(save, incoming);
       saveSave(save);
@@ -170,23 +171,75 @@ const inviteLogin = (n) => !auth && !testRun() && n % LOGIN_INVITE_EVERY === 0;
 // the development computer, which has no account server, nor in the demo). `gate`: the login screen is the required one.
 const mustLogIn = () => !auth && !flags.local && !DEMO;
 let gate = false;
-// A daily challenge win waiting to be sent: it adds its coins to the day's pot (once).
-let potWin = null;
+// Sends the totals for the boards. The server takes one every 5 s per player: a send that hits that limit is tried
+// again a moment later, so a daily result right after another send is not dropped.
+let shareRetry = 0;
+// Answers the status of the send that counted (after the retry, if one was needed).
 const shareScore = () => {
-  if (!auth || testRun()) return;
-  sendScore({ ...rankingScore(save, weekKey()), ...(potWin && { dailyWin: potWin }), token: auth.token });
-  potWin = null;
+  if (!auth || testRun()) return Promise.resolve(0);
+  return sendScore({ ...rankingScore(save, weekKey()), token: auth.token }).then((status) => {
+    if (status !== 429 || shareRetry) return status;
+    return new Promise((done) => { shareRetry = setTimeout(() => { shareRetry = 0; done(shareScore()); }, 6000); });
+  });
 };
-// Yesterday's pot: paid to this player if they ended 1st on yesterday's daily challenge (asked once per day).
-let potPrize = 0;
-async function checkPot() {
-  const yesterday = dailyDay(new Date(Date.now() - 86400000));
-  if (!auth || save.potChecked === yesterday || save.daily?.day !== yesterday || !(save.daily.best > 0)) return;
-  const r = await claimPot(auth.token, yesterday);
-  if (!r) return;
-  save.potChecked = yesterday;
-  if (r.coins > 0) { save.coins += r.coins; potPrize = r.coins; }
-  persist();
+// Daily challenge rivalry: the place before this try (for "you went up from 5th to 2nd") and the record points of
+// this try (see splitAt), compared with the best try of the day as they are passed.
+let standBefore = null, splits = [null, null, null, null], splitNext = 0;
+async function askStanding(day) {
+  if (!auth || testRun()) return null;
+  const r = await fetchStanding(auth.token, day);
+  return r?.ok ? r : null;
+}
+// After a daily win: the ranking lines on the win screen, once the score is in.
+async function showStanding(day, sent) {
+  const before = standBefore;
+  standLines = auth && !testRun() ? ['CONSULTANDO O RANKING…'] : null;
+  if (!standLines) return;
+  const status = await sent;
+  const r = status === 200 ? await askStanding(day) : null;
+  if (r?.rank) standBefore = r.rank;
+  standLines = r ? standingLines(r, before) : ['SEM CONEXÃO: SUA PONTUAÇÃO SOBE QUANDO A INTERNET VOLTAR.'];
+  if (state === 'won' && dailyRun) ui.dailyStanding(standLines);
+}
+let standLines = null;
+// A daily challenge win waiting for the day's pot (kept in the save until the server answers, so a lost connection
+// only delays it, until that day ends). `show`: the win screen is up and shows the answer.
+// `potNote`: what the win screen says about it ('sending', 'offline' or the server's answer; null: nothing).
+let potNote = null;
+async function sendPot(show = false) {
+  const w = save.potPending;
+  if (!auth || !w) { if (show) potNote = null; return; }
+  if (show) potNote = 'sending';
+  const r = await sendDailyWin(auth.token, w.day, w.stars);
+  if (r) {
+    if (save.potPending?.day === w.day && save.potPending.stars === w.stars) save.potPending = null;
+    persist();
+  }
+  if (!show) return;
+  potNote = r ?? 'offline';
+  if (state === 'won' && dailyRun) ui.potStatus(potNote);
+}
+// Prizes waiting on the server (the pot of a day this player won, however long ago): each one is added once (by its
+// id, kept in the save), and the server is told only once the save with them is in the cloud, so a cut connection or
+// another device can neither lose nor double one.
+// Prizes the server had waiting, shown once on the menu: pots, championship places and the emperor.
+let prizeNote = { pot: 0, champ: [], emperor: false };
+async function checkPrizes() {
+  if (!auth) return;
+  const r = await fetchPrizes(auth.token);
+  if (!r?.ok) return;
+  // Yesterday's daily champion: the emperor for today (and the count of titles, for the barracks).
+  if (r.emperor) { const fresh = save.emperor?.day !== r.emperor; grantEmperor(save, r.emperor, r.titles); if (fresh) prizeNote.emperor = true; persist(); }
+  else if (r.titles > (save.titles ?? 0)) { save.titles = r.titles; persist(); }
+  if (!r.prizes?.length) return;
+  const fresh = r.prizes.filter((p) => !save.prizes?.[p.id]);
+  const added = applyPrizes(save, r.prizes);
+  if (added > 0) {
+    for (const p of fresh) if (p.kind === 'champ') prizeNote.champ.push(p); else prizeNote.pot += p.coins;
+    saveSave(save);
+  }
+  const up = await pushSave(auth.token, saveData(save));
+  if (up.ok) await ackPrizes(auth.token, r.prizes.map((p) => p.id));
 }
 
 // Saves on this device and, signed in, sends the save to the account a moment later (several changes, one upload).
@@ -207,6 +260,8 @@ async function syncFromCloud() {
   if (!r.ok) return;
   const remote = r.save ? normalizeSave(r.save) : null;
   if (remote && pickSave(save, remote) === remote) {
+    // Prizes only this device got come along (see mergePrizes).
+    mergePrizes(remote, save);
     // The prize for days in a row goes by the newest day either save has.
     const streak = save.streak?.day > (remote.streak?.day ?? '') ? save.streak : remote.streak;
     for (const k of Object.keys(save)) delete save[k];
@@ -216,7 +271,10 @@ async function syncFromCloud() {
     applySettings(save);
     ui.setToggles(save);
     if (state === 'menu') { newGame(); setState('menu'); }
-  } else pushSave(auth.token, saveData(save));
+  } else {
+    if (remote) { mergePrizes(save, remote); saveSave(save); }
+    pushSave(auth.token, saveData(save));
+  }
 }
 
 async function accountAction(kind) {
@@ -241,7 +299,9 @@ async function showRank(tab = rankTab) {
   if (!auth) { ui.rank({ tab, name: null, message: 'Faça login para aparecer no ranking.' }); }
   else ui.rank({ tab, name: userName() });
   try {
-    const board = await loadBoard(tab, auth?.user.id, tab === 'daily' ? dailyDay() : '');
+    const board = tab === 'history' ? (auth ? await fetchHistory(auth.token) : null) : tab === 'champ' ? (auth ? await fetchChamp(auth.token) : null)
+      : await loadBoard(tab, auth?.user.id, tab === 'daily' ? dailyDay() : '');
+    if ((tab === 'history' || tab === 'champ') && !board?.ok) throw new Error('offline');
     if (ask === rankAsked && state === 'rank') ui.rank({ tab, name: userName(), board });
   } catch {
     if (ask === rankAsked && state === 'rank') ui.rank({ tab, name: userName(), message: 'Ranking indisponível agora. Tente de novo mais tarde.' });
@@ -264,20 +324,24 @@ let dailyScore = null;
 function newGame() {
   // Every try draws new weapons (the demo keeps the default draw).
   // The daily challenge: the same top loadout for everyone (items free, not from the stock).
-  const loadout = !DEMO && dailyRun ? dailyLoadout() : null;
+  const loadout = !DEMO && dailyRun ? dailyLoadout(dailyRun) : null;
   carried = DEMO ? {} : loadout ? loadout.items : runItems(save);
   const attempt = DEMO ? 0 : 1 + Math.floor(Math.random() * 1e6);
-  const ev = weekendEvent();
+  // Weekend events stay out of the daily challenge: everyone plays it the same, any day of the week.
+  const ev = dailyRun ? null : weekendEvent();
   const perks = DEMO ? undefined : loadout ? loadout.perks : perksFrom(save.upgrades, save.training);
   if (perks && ev?.cardTime) perks.cardTime *= ev.cardTime;
-  const lvl = bonusOp ? generateBonus(bonusOp, attempt) : dailyRun ? generateLevel(dailyRun.op, dailyRun.attempt) : generateLevel(levelNumber, attempt);
-  game = createGame(lvl, { perks, items: carried, pet: loadout ? loadout.pet : !DEMO && !!save.pet?.on });
+  const lvl = bonusOp ? generateBonus(bonusOp, attempt) : dailyRun ? generateLevel(dailyRun.op, dailyRun.attempt, { daily: dailyRun.theme ? dailyRun : null }) : generateLevel(levelNumber, attempt);
+  // The war dog goes with its specialization (the daily challenge brings its own); the Farejador's finds vary per try.
+  game = createGame(lvl, { perks, items: carried, pet: loadout ? loadout.pet : !DEMO && save.pet?.on ? save.pet.spec ?? 'attack' : false, petSeed: dailyRun ? dailyRun.attempt : attempt });
   if (ev?.soldiers) addSoldiers(game, ev.soldiers);
-  game.skin = save.skin;
+  game.skin = wornSkin(save, dailyDay());
   // The war dog's look and name (render only): golden once the golden uniform was bought.
   game.petGold = petIsGold(save);
   game.petName = save.pet?.owned ? save.pet.name ?? '' : '';
   tally = freshTally();
+  splits = [null, null, null, null];
+  splitNext = 0;
   const extra = flags.soldiers - 1;
   if (extra > 0) addSoldiers(game, extra);
   input.reset(0);
@@ -289,7 +353,7 @@ function newGame() {
   peak = 1;
   endTimer = 0;
   view.load(game);
-  ui.modifiers(game.level.modifiers ?? [], THEMES[game.level.theme] ?? null, !!dailyRun);
+  ui.modifiers(game.level.modifiers ?? [], THEMES[game.level.theme] ?? null, dailyRun ? (dailyRun.theme ? { theme: game.level.theme, boss: game.level.boss.kind, spec: game.pet?.spec } : true) : false);
   ui.showModCard(false);
   ui.buffs([]);
   if (DEBUG) window.__game = game;
@@ -319,7 +383,7 @@ function menuPopups() {
   const coinsBefore = save.coins;
   checkAchievements(save, null);
   if (save.coins !== coinsBefore) { persist(); ui.show('menu', menuData()); }
-  if (potPrize > 0) { const coins = potPrize; potPrize = 0; popupOpen = true; ui.potWon(coins); ui.show('menu', menuData()); return; }
+  if (prizeNote.pot > 0 || prizeNote.champ.length || prizeNote.emperor) { const note = prizeNote; prizeNote = { pot: 0, champ: [], emperor: false }; popupOpen = true; ui.potWon(note); ui.show('menu', menuData()); return; }
   if (auth && emailAsk && !emailAskedNow) { emailAskedNow = true; popupOpen = true; popupKind = 'email'; ui.askEmail(); return; }
   const got = claimStreak(save, today());
   if (got) {
@@ -353,7 +417,7 @@ function setState(next) {
   else if (next === 'rank') showRank();
   else if (next === 'playing') ui.show(null);
   else if (next === 'paused') ui.show('pause');
-  else if (next === 'won') ui.show('won', { level: game.level.number, soldiers: game.soldiers.length, stars, coins: earned, missions: missionsDone, medals: medalsDone, chest, invite: !bonusOp && !dailyRun && inviteLogin(game.level.number), bonus: bonusOp, daily: dailyRun && { best: save.daily?.best ?? 0, pot: dailyPot(dailyRun.op, stars), ...dailyScore }, nextBonus: bonusOp || DEMO ? null : bonusFor(save) });
+  else if (next === 'won') ui.show('won', { level: game.level.number, soldiers: game.soldiers.length, stars, coins: earned, missions: missionsDone, medals: medalsDone, chest, invite: !bonusOp && !dailyRun && inviteLogin(game.level.number), bonus: bonusOp, daily: dailyRun && { best: save.daily?.best ?? 0, potNote, standLines, ...dailyScore }, nextBonus: bonusOp || DEMO ? null : bonusFor(save) });
   else if (next === 'lost') ui.show('lost', { level: game.level.number, coins: earned, missions: missionsDone, medals: medalsDone, closeCall, bonus: bonusOp, daily: !!dailyRun, progress: game.squad.z / game.level.length });
   if (next === 'won' || next === 'lost' || next === 'menu') ui.showModCard(false);
   if (next === 'playing') hooks.onStart();
@@ -362,6 +426,8 @@ function setState(next) {
 
 function play(bonus = null, daily = null) {
   bonusOp = bonus;
+  // Entering the daily challenge (not a replay of it): where the player stood before trying.
+  if (daily && dailyRun?.day !== daily.day) { standBefore = null; askStanding(daily.day).then((r) => { if (r?.rank) standBefore = r.rank; }); }
   dailyRun = daily;
   newGame();
   countdown = DEMO ? 0 : 3.6;
@@ -389,6 +455,7 @@ ui.onAction((action) => {
     case 'help': helpFrom = state; setState('help'); break;
     case 'sound': setState('sound'); break;
     case 'rank': setState('rank'); break;
+    case 'daily-rank': rankTab = 'daily'; setState('rank'); break;
     case 'account': setState('account'); break;
     case 'acc-login': accountAction('login'); break;
     case 'acc-signup': accountAction('signup'); break;
@@ -462,7 +529,7 @@ ui.onAction((action) => {
         return;
       }
       if (kind === 'rank-tab') { showRank(id); return; }
-      const buy = { buy: buyUpgrade, 'item-buy': buyItem, 'skin-buy': buySkin, 'skin-pick': pickSkin, 'pet-buy': buyPet, 'pet-toggle': togglePet }[kind];
+      const buy = { buy: buyUpgrade, 'item-buy': buyItem, 'skin-buy': buySkin, 'skin-pick': pickSkin, 'pet-buy': buyPet, 'pet-toggle': togglePet, 'pet-spec-buy': buyPetSpec, 'pet-spec-pick': pickPetSpec, 'emperor-toggle': (sv) => toggleEmperor(sv, dailyDay()) }[kind];
       if (kind === 'tab') { shopTab = id; ui.show('shop', { save, tab: shopTab }); }
       else if (kind === 'train') {
         const before = rankOf(meritOf(save));
@@ -533,6 +600,12 @@ function afterSteps(events) {
     if (e.type === 'card') ui.toast(`${CARDS[e.card].label.toUpperCase()}!`, 'good');
     if (e.type === 'medkit') ui.toast(`+${e.count} SOLDADOS`, 'good');
     if (e.type === 'speed') ui.toast('VELOCIDADE!', 'info');
+    // The Farejador's find goes straight to the save (not in the daily challenge nor in test runs); the effect shows it.
+    if (e.type === 'petFind') {
+      if (dailyRun || testRun()) { e.coins = 0; e.label = 'ALGO (NÃO VALE NO DESAFIO)'; }
+      else { e.coins = petFindReward(save, e, game.level.number); e.label = e.kind === 'item' ? ITEMS[e.item].label.toUpperCase() : null; persist(); }
+      ui.toast(e.kind === 'coins' && e.coins ? `O CÃO ACHOU ${e.coins} MOEDAS!` : `O CÃO ACHOU ${e.label ?? 'ALGO'}!`, 'good');
+    }
     // The current is explained once, when it first pulls; after that the squad's sway shows it.
     if (e.type === 'current' && !tally.current) { tally.current = true; ui.toast('CORRENTEZA! ARRASTE CONTRA ELA', 'info'); }
     if (e.type === 'card') tally.cards++;
@@ -562,11 +635,16 @@ function afterSteps(events) {
       stars = won ? starsFor(game.soldiers.length, peak) : 0;
       const bossSeconds = Math.round(game.time - (game.bossAt ?? game.time));
       dailyScore = { points: dailyPoints({ kills: game.kills, soldiers: game.soldiers.length, bossSeconds }), kills: game.kills, bossSeconds };
-      earned = testRun() ? 0 : dailyResult(save, dailyRun.day, { won, points: dailyScore.points, stars });
-      if (won && !testRun()) potWin = { day: dailyRun.day, stars };
+      const prevBest = save.daily?.day === dailyRun.day ? save.daily.best : 0;
+      dailyScore.record = won && dailyScore.points > prevBest;
+      dailyScore.prevBest = prevBest;
+      earned = testRun() ? 0 : dailyResult(save, dailyRun.day, { won, points: dailyScore.points, stars, splits });
+      potNote = null;
+      if (won && !testRun()) save.potPending = { day: dailyRun.day, stars };
       missionsDone = []; medalsDone = [];
       persist();
-      shareScore();
+      const sent = shareScore();
+      if (won && !testRun()) { sendPot(true); showStanding(dailyRun.day, sent); }
       endTimer = won ? 1.2 : 1;
       return;
     }
@@ -625,7 +703,35 @@ function updateHud() {
     boss: { kind: game.boss.kind, dogs: (game.level.boss.dogs ?? 0) > 0 },
   });
   ui.items(game.itemsLeft, carried, state === 'playing' && countdown <= 0 && game.phase !== 'won' && game.phase !== 'lost');
+  ui.petHud(petInfo(game));
+  if (dailyRun && (game.phase === 'run' || game.phase === 'boss')) checkSplits();
   ui.buffs(Object.keys(game.buffs).map((id) => ({ id, left: buffLeft(game, id) })).filter((b) => b.left > 0));
+}
+
+// Daily challenge: records each record point as it is passed and compares it with the day's best try.
+function checkSplits() {
+  const reached = splitAt(game.squad.z / game.level.length, game.phase);
+  while (splitNext <= reached) {
+    splits[splitNext] = { soldiers: game.soldiers.length, kills: game.kills };
+    const rec = save.daily?.day === dailyRun.day ? save.daily.splits?.[splitNext] : null;
+    const note = splitNote(splits[splitNext], rec);
+    if (note) ui.splitNote(note, splitNext);
+    splitNext++;
+  }
+}
+
+// The war dog's chip on the HUD: its specialization and, where it has one, the recharge.
+function petInfo(g) {
+  const p = g.pet;
+  if (!p?.spec) return null;
+  const S = PET_SPECS[p.spec];
+  if (p.spec === 'rescue') return { spec: p.spec, text: `RESGATE ${g.casualties % S.every}/${S.every} PERDIDOS`, wait: true };
+  if (p.spec === 'sniffer') return p.sniffIn > 0 ? { spec: p.spec, text: `FAREJADOR ${Math.ceil(p.sniffIn)}s`, wait: true } : { spec: p.spec, text: 'FAREJADOR PRONTO', wait: false };
+  if (p.spec === 'guard') {
+    const bites = p.guardBites > 0 ? ` · ${p.guardBites} ${p.guardBites === 1 ? 'MORDIDA' : 'MORDIDAS'}` : '';
+    return p.guardIn > 0 ? { spec: p.spec, text: `GUARDA ${Math.ceil(p.guardIn)}s${bites}`, wait: true } : { spec: p.spec, text: `GUARDA PRONTA${bites}`, wait: false };
+  }
+  return { spec: p.spec, text: 'CÃO: ATAQUE', wait: false };
 }
 
 let last = performance.now();
@@ -671,7 +777,7 @@ function frame(now) {
 
 newGame();
 // Signed in: bring in the cloud save if it is ahead, and keep this device's place on the boards current.
-ready = syncFromCloud().catch(() => {}).then(() => checkEmail().catch(() => {})).then(() => checkPot().catch(() => {}));
+ready = syncFromCloud().catch(() => {}).then(() => checkEmail().catch(() => {})).then(() => sendPot().catch(() => {})).then(() => checkPrizes().catch(() => {}));
 ready.then(shareScore);
 setState('menu');
 // New versions: checked now, whenever the game comes back to the screen, and every 5 minutes while it is open.

@@ -3,7 +3,7 @@ import {
   ROAD_HALF, SQUAD_SPEED, STEER_SPEED, SOLDIER_RADIUS, SOLDIER_FOLLOW, MAX_SOLDIERS,
   BULLET_SPEED, BULLET_RANGE, KILL_REWARD, BARREL_RADIUS, RECRUIT_SPEED, WEAPONS, bossDps, BOSS_GAP,
   GATE_PER_DAMAGE, GATE_MAX, GATE_FULL_SQUAD, TANK, ZOMBIES, ZOMBIE_ACTIVATE_DIST, ZOMBIE_HOMING, BOSS, BOSS_LATE, BOSS_HIGH,
-  CARDS, MODIFIERS, UPGRADE_TOUGHNESS, PLATOON, DOG, ITEMS, WEAPON_BARREL, BOSS_MINIONS, BOSS_SPECIALS, THEMES, PET, weaponDps,
+  CARDS, MODIFIERS, UPGRADE_TOUGHNESS, PLATOON, DOG, ITEMS, WEAPON_BARREL, BOSS_MINIONS, BOSS_SPECIALS, THEMES, PET, PET_SPECS, weaponDps,
 } from './config.js';
 import { formationOffsets, formationHalfWidth, formationRadius, platoonOf, platoonCount } from './formation.js';
 import { createRng } from './rng.js';
@@ -25,6 +25,18 @@ function makeZombie(id, kind, x, z, hp, active) {
   const spec = ZOMBIES[kind];
   const scale = hp / spec.hp;
   return { id, kind, x, z, hp, maxHp: hp, shield: (spec.shield ?? 0) * scale, active, alive: true };
+}
+
+function makePet(level, options) {
+  const spec = PET_SPECS[options.pet] ? options.pet : null;
+  const pet = { x: 0, z: 0, biteIn: 0, target: null, spec, rescued: 0, rescueSteps: 0, sniffIn: 0, marked: [], guardIn: 0, guardBites: spec === 'guard' ? PET_SPECS.guard.bites : 0, findAt: null, rng: null };
+  if (spec === 'sniffer') {
+    // Its own dice, so a find never changes anything else in the run.
+    const S = PET_SPECS.sniffer;
+    pet.rng = createRng(options.petSeed ?? level.number * 104729 + 17);
+    if (pet.rng.chance(S.findChance)) pet.findAt = level.length * pet.rng.range(S.findFrom, S.findTo);
+  }
+  return pet;
 }
 
 export function createGame(level, options = {}) {
@@ -57,8 +69,9 @@ export function createGame(level, options = {}) {
     zombies: [],
     boss: { x: 0, z: level.length + BOSS_GAP, hp: level.boss.hp, maxHp: level.boss.hp, active: false, alive: !level.bonus, biteTimer: 0, kind: level.boss.kind ?? 'brute', summonTimer: 0, dogsLeft: level.boss.dogs ?? 0, dogHp: level.boss.dogHp ?? ZOMBIES.dog.hp, dogTimer: 0 },
     tank: null,
-    // The war dog (PET), when the player has it and it is not the river stage.
-    pet: options.pet ? { x: 0, z: 0, biteIn: 0, target: null } : null,
+    // The war dog (PET), when the player has it; `options.pet` is its specialization (PET_SPECS) or true for none.
+    pet: options.pet ? makePet(level, options) : null,
+    finds: [], // what the Farejador found on the road ({ kind: 'coins' } or { kind: 'item', item })
     tankShots: 0,
     kills: 0,
     events: [],
@@ -506,7 +519,11 @@ function moveZombies(game, dt) {
     if (zb.rush && zb.kind === 'dog' && !buffOn(game, 'shield') && game.soldiers.some(touches)) {
       // A boss dog does not die on contact: it bites, and keeps biting every so often until it is shot down.
       if (zb.biteIn <= 0) {
-        killNearest(game, zb.x, zb.z, BOSS_MINIONS.dogBite, 'zombie');
+        // Guarda stops the first bites of the boss dogs.
+        if (game.pet?.guardBites > 0) {
+          game.pet.guardBites--;
+          game.events.push({ type: 'petGuard', what: 'bite', x: zb.x, z: zb.z });
+        } else killNearest(game, zb.x, zb.z, BOSS_MINIONS.dogBite, 'zombie');
         zb.bitten = true;
         zb.biteIn = BOSS_MINIONS.biteEvery;
         game.events.push({ type: 'dogBite', x: zb.x, z: zb.z });
@@ -552,13 +569,14 @@ function stepOnPuddles(game) {
     const reach = p.r + SOLDIER_RADIUS;
     if (Math.abs(p.z - squad.z) > 12 || !game.soldiers.some((s) => Math.hypot(s.x - p.x, s.z - p.z) < reach)) continue;
     p.alive = false;
+    const guarded = !buffOn(game, 'shield') && guardStops(game, p.mine ? 'mine' : 'puddle', p.x, p.z);
     if (p.mine) {
-      const blown = buffOn(game, 'shield') ? 0 : Math.min(THEMES.base.mines.kills, game.soldiers.length);
+      const blown = buffOn(game, 'shield') || guarded ? 0 : Math.min(THEMES.base.mines.kills, game.soldiers.length);
       killNearest(game, p.x, p.z, blown, 'mine');
       game.events.push({ type: 'mineBlast', x: p.x, z: p.z, killed: blown });
       continue;
     }
-    const killed = buffOn(game, 'shield') ? 0 : Math.min(DOG.puddleKills, game.soldiers.length);
+    const killed = buffOn(game, 'shield') || guarded ? 0 : Math.min(DOG.puddleKills, game.soldiers.length);
     killNearest(game, p.x, p.z, killed, 'pee');
     game.events.push({ type: 'puddleBurn', x: p.x, z: p.z, killed });
   }
@@ -689,7 +707,8 @@ function movePet(game, dt) {
     if (!zb.alive || !zb.active && zb.z - squad.z > PET.range) continue;
     const ahead = zb.z - squad.z;
     if (ahead < -1 || ahead > PET.range) continue;
-    const d = ahead + Math.abs(zb.x - squad.x) * 0.5;
+    // Ataque goes for the special zombies first (see PET_SPECS.attack.prefers).
+    const d = ahead + Math.abs(zb.x - squad.x) * 0.5 - (pet.spec === 'attack' && PET_SPECS.attack.prefers.includes(zb.kind) ? 1000 : 0);
     if (d < bestD) { bestD = d; best = zb; }
   }
   // The boss fight: with no zombie around, it goes for the boss.
@@ -704,14 +723,61 @@ function movePet(game, dt) {
   if (onBoss && pet.biteIn <= 0) {
     pet.biteIn = PET.every;
     game.events.push({ type: 'petBite', x: boss.x, z: boss.z });
-    damageBoss(game, boss, PET.bossShare * boss.maxHp);
+    damageBoss(game, boss, (pet.spec === 'attack' ? PET_SPECS.attack.bossShare : PET.bossShare) * boss.maxHp);
   }
   if (best && pet.biteIn <= 0) {
     pet.biteIn = PET.every;
-    const bite = PET.soldiers * weaponDps(WEAPONS[squad.weapon]) * fireDamage(game) * PET.every;
+    const bite = PET.soldiers * weaponDps(WEAPONS[squad.weapon]) * fireDamage(game) * PET.every * (pet.spec === 'attack' ? PET_SPECS.attack.damage : 1);
     game.events.push({ type: 'petBite', x: best.x, z: best.z });
     damageZombie(game, best, bite);
   }
+  if (pet.spec === 'rescue') petRescue(game, pet);
+  if (pet.spec === 'sniffer') petSniff(game, pet, dt);
+  if (pet.spec === 'guard') pet.guardIn = Math.max(0, pet.guardIn - dt);
+}
+
+// Resgate: every PET_SPECS.rescue.every soldiers lost bring PET_SPECS.rescue.back back (up to the cap: what does not
+// fit is not owed later). The ones it brings back count as lost again when they die, so it gives back at most a quarter.
+function petRescue(game, pet) {
+  const R = PET_SPECS.rescue;
+  const steps = Math.floor(game.casualties / R.every);
+  if (steps <= pet.rescueSteps || game.soldiers.length === 0) return;
+  const added = addSoldiers(game, R.back * (steps - pet.rescueSteps));
+  pet.rescueSteps = steps;
+  pet.rescued += added;
+  if (added > 0) game.events.push({ type: 'petRescue', x: game.squad.x, z: game.squad.z, count: added });
+}
+
+// Farejador: marks the mines and puddles ahead; every PET_SPECS.sniffer.every s it makes the nearest one within reach
+// harmless; and the find of the run, if any, turns up when the squad gets to it.
+function petSniff(game, pet, dt) {
+  const S = PET_SPECS.sniffer, { squad } = game;
+  pet.marked = game.puddles.filter((p) => p.alive && p.z > squad.z - 2 && p.z - squad.z < S.mark).map((p) => p.id);
+  pet.sniffIn = Math.max(0, pet.sniffIn - dt);
+  if (pet.sniffIn <= 0) {
+    let near = null;
+    for (const p of game.puddles) if (p.alive && p.z - squad.z > -1 && p.z - squad.z <= S.reach && (!near || p.z < near.z)) near = p;
+    if (near) {
+      near.alive = false;
+      pet.sniffIn = S.every;
+      game.events.push({ type: 'petDefuse', x: near.x, z: near.z, mine: !!near.mine });
+    }
+  }
+  if (pet.findAt !== null && squad.z >= pet.findAt) {
+    pet.findAt = null;
+    const find = pet.rng.chance(0.5) ? { kind: 'coins' } : { kind: 'item', item: pet.rng.pick(Object.keys(ITEMS)) };
+    game.finds.push(find);
+    game.events.push({ type: 'petFind', x: pet.x, z: pet.z, ...find });
+  }
+}
+
+// Guarda: its guard, when ready, stops one loss (`what`: blast, mine or puddle) and recharges.
+function guardStops(game, what, x, z) {
+  const pet = game.pet;
+  if (!pet || pet.spec !== 'guard' || pet.guardIn > 0) return false;
+  pet.guardIn = PET_SPECS.guard.every;
+  game.events.push({ type: 'petGuard', what, x, z });
+  return true;
 }
 
 function damageTank(game, amount) {
@@ -890,6 +956,7 @@ function explode(game, zb) {
   if (buffOn(game, 'shield')) return;
   // A platoon right where it goes off is wiped out; one near the edge of the blast loses only a soldier or two.
   const dist = (s) => Math.hypot(s.x - zb.x, s.z - zb.z);
+  if (game.soldiers.some((s) => dist(s) < r) && guardStops(game, 'blast', zb.x, zb.z)) return;
   killInArea(game, (s) => dist(s) < r, 'zombie', (s) => Math.max(1, Math.ceil(PLATOON.size * (1 - dist(s) / r))));
 }
 

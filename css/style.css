@@ -160,6 +160,15 @@ button.big { max-width: calc(100% - 16px); font-size: clamp(17px, 5.5vw, 22px); 
 #hud-buffs { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 6px; }
 .buff { padding: 3px 10px; border-radius: 8px; font-size: 13px; font-weight: 900; color: #1b1d2a; background: #7cf29a; border: 2px solid #1b1d2a; }
 .buff.low { animation: new-blink 0.4s steps(2) infinite; }
+/* The war dog's ability and its recharge (one small chip under the cards). */
+#hud-pet { display: inline-block; margin-top: 4px; padding: 2px 9px; border-radius: 8px; font-size: 12px; font-weight: 900; color: #1b1d2a; border: 2px solid #1b1d2a; background: #d9d9d9; }
+#hud-pet.attack { background: #ff7a7a; } #hud-pet.rescue { background: #f4f4f4; } #hud-pet.sniffer { background: #ffd23f; } #hud-pet.guard { background: #8cc4ff; }
+#hud-pet.wait { opacity: 0.65; }
+/* War dog specializations in the barracks: a drawing of the dog in its gear and what it does. */
+.spec-extra { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.spec-icon { width: 64px; height: 44px; flex: none; }
+.spec-perks { margin: 0; padding-left: 16px; font-size: 12px; opacity: 0.9; }
+.spec-perks li { margin: 1px 0; }
 #hud-modcard { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: auto; width: min(88%, 340px); padding: 12px 14px; text-align: center;
   border-radius: 16px; background: rgba(20, 24, 40, 0.88); border: 2px solid rgba(255, 107, 107, 0.7); }
 .modcard-item { margin-top: 8px; }
@@ -343,6 +352,9 @@ button.toggle.small-toggle.off { opacity: 0.55; text-decoration: line-through; }
 .boss-tip { margin-top: 3px; font-size: 12px; font-weight: 800; color: #ffd0d0; text-shadow: 0 1px 2px #000a; letter-spacing: 0.5px; }
 .boss-tip:empty { display: none; }
 .modcard-item.scene .modcard-name { color: #7cc4ff; }
+.modcard-item.boss .modcard-name { color: #ff8a8a; font-size: 18px; }
+.modcard-item.dog .modcard-name { color: #9be89b; font-size: 18px; }
+.modcard-item.scene, .modcard-item.boss, .modcard-item.dog { margin-top: 6px; }
 .modcard-item.daily .modcard-name { color: #c9a2ff; }
 
 /* Achievements: a golden row on the end screens, a banner on the barracks after a purchase unlocks one. */
@@ -413,3 +425,47 @@ button.big.daily-btn { padding: 6px 12px; }
 /* Only JOGAR pulses: the daily button shows up after the menu, so its pulse ran out of step with JOGAR's and the two
    looked misaligned. */
 #screen-menu button.big.daily-btn { animation: none; }
+
+/* Daily challenge: the record comparison on the HUD and the win screen's score and ranking. */
+#hud-split { position: absolute; left: 50%; bottom: 13%; transform: translateX(-50%); padding: 4px 12px; border-radius: 10px; text-align: center; pointer-events: none;
+  background: rgba(20, 24, 40, 0.72); font-weight: 900; animation: split-in 0.25s ease-out; }
+#hud-split.better { color: #6ee36e; border: 2px solid rgba(110, 227, 110, 0.6); }
+#hud-split.worse { color: #ff7a7a; border: 2px solid rgba(255, 122, 122, 0.6); }
+.split-where { font-size: 10px; letter-spacing: 1px; color: #d9dbe6; }
+.split-line { font-size: 14px; }
+.split-line.small { font-size: 11px; opacity: 0.9; }
+@keyframes split-in { from { opacity: 0; transform: translate(-50%, -6px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.won-daily { width: min(92%, 360px); margin: 4px auto; padding: 8px 12px; border-radius: 14px; background: rgba(20, 24, 40, 0.75); border: 2px solid rgba(178, 122, 255, 0.6); }
+.won-daily-points { font-size: 26px; font-weight: 900; color: #d9b8ff; }
+.won-daily-best { font-size: 12px; font-weight: 800; opacity: 0.85; }
+.won-daily-best.record { font-size: 15px; color: #6ee36e; opacity: 1; animation: pulse 1.4s ease-in-out infinite; }
+.won-daily-rows { margin: 6px 0; font-size: 13px; }
+.won-daily-row { display: flex; justify-content: space-between; gap: 8px; padding: 1px 0; }
+.won-daily-row b { color: #ffd23f; }
+.won-daily-rank { border-top: 1px solid rgba(255, 255, 255, 0.15); padding-top: 6px; font-size: 12px; font-weight: 800; }
+.won-daily-place { font-size: 16px; color: #ffd23f; }
+.won-daily-line { margin-top: 2px; opacity: 0.92; }
+.shop-swatch.emperor { background: linear-gradient(135deg, #15161a 0 45%, #f2b705 45% 55%, #15161a 55%); box-shadow: 0 0 8px #ff3030; }
+/* Daily champions: the emperor's frame on the boards, the titles badge, the history cards and the championship. */
+.emperor-name { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px 1px 4px; border-radius: 8px; background: linear-gradient(135deg, #111216, #2a2b31 60%, #111216);
+  border: 2px solid #f2b705; box-shadow: 0 0 8px rgba(242, 183, 5, 0.55), inset 0 0 6px rgba(255, 48, 48, 0.35); }
+.emperor-text { font-weight: 900; color: #ffd23f; text-shadow: 0 0 6px rgba(255, 60, 60, 0.8); }
+.crown-icon { width: 20px; height: 15px; flex: none; }
+.titles-badge { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; color: #ffd23f; font-weight: 900; }
+.trophy-icon { width: 13px; height: 13px; }
+.rank-more { display: block; margin: 10px auto 0; }
+.hist-day { margin: 0 0 8px; padding: 8px 10px; border-radius: 12px; background: rgba(20, 24, 40, 0.72); text-align: left; }
+.hist-head { font-size: 11px; font-weight: 800; color: #d9b8ff; }
+.hist-champ { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+.hist-who { display: flex; align-items: center; gap: 6px; }
+.hist-name { font-size: 16px; font-weight: 900; }
+.hist-score { font-weight: 900; color: #ffd23f; }
+.hist-line, .hist-mine, .hist-none { font-size: 11px; opacity: 0.85; margin-top: 2px; }
+.hist-mine { color: #9be89b; opacity: 1; }
+.champ-left, .champ-prizes, .champ-last, .champ-mine-note { font-size: 12px; font-weight: 800; margin: 2px 0; }
+.champ-prizes { color: #ffd23f; }
+.champ-card { margin-bottom: 6px; }
+.champ-days { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 0 34px; }
+.champ-day { font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 6px; background: rgba(255, 255, 255, 0.08); opacity: 0.55; }
+.champ-day.counted { background: rgba(110, 227, 110, 0.22); color: #9be89b; opacity: 1; }
+.champ-day.today { border: 1px dashed #d9b8ff; }

@@ -14,24 +14,39 @@ export const BOARD_INFO = {
   stars: { tab: 'ESTRELAS', what: 'Estrelas ganhas' },
   coins: { tab: 'MOEDAS', what: 'Moedas ganhas no total' },
   merit: { tab: 'MÉRITO', what: 'Mérito: treinos comprados no quartel (define a patente)' },
+  champ: { tab: 'CAMPEONATO', what: 'Campeonato da semana do desafio do dia: pontos pela colocação final de cada dia (1º 100, 2º 85, 3º 70, 4º 60, 5º 50, 6º a 10º 40, 11º a 20º 25, os outros que venceram 10). Valem os 4 melhores dias; fecha domingo à meia-noite' },
+  history: { tab: 'DESAFIO', what: 'Campeões dos últimos 7 dias do desafio' },
   daily: { tab: 'DESAFIO', what: 'Desafio do dia: mais pontos (zumbis mortos, soldados vivos x10 e bônus por matar o chefão rápido). Cada vitória de qualquer jogador vai para o pote, e o 1º do dia leva tudo' },
 };
 
-// Fire and forget: a failed send is simply retried with the next run.
+// Sends the totals. Returns the HTTP status (0 offline); a failed send is retried with the next one.
 export async function sendScore(score) {
   try {
-    await fetch('/api/score', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(score), keepalive: true });
-  } catch { /* offline: next time */ }
+    const res = await fetch('/api/score', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(score), keepalive: true });
+    return res.status;
+  } catch { return 0; /* offline: next time */ }
 }
 
-// Asks for the pot of a day that is over (paid only to that day's 1st). Null when offline.
-export async function claimPot(token, day) {
+async function post(body) {
   try {
-    const res = await fetch('/api/score', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'claimPot', token, day }), cache: 'no-store' });
+    const res = await fetch('/api/score', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' });
     const data = await res.json().catch(() => null);
     return res.ok && data?.ok ? data : null;
   } catch { return null; }
 }
+
+// A daily challenge win for the day's pot: { added, pot, closed? }, or null when offline (the game keeps it and retries).
+export const sendDailyWin = (token, day, stars) => post({ action: 'dailyWin', token, day, stars });
+// Where the player stands on a day's daily board (see dailyStanding in api/_rank.js), or null when offline.
+export const fetchStanding = (token, day) => post({ action: 'standing', token, day });
+// The last seven days of the daily challenge that are over ({ days }), or null when offline.
+export const fetchHistory = (token) => post({ action: 'history', token });
+// This week's championship of the daily challenge ({ rows, mine, endsIn, prizes, last }), or null when offline.
+export const fetchChamp = (token) => post({ action: 'champ', token });
+// Prizes waiting for this account ({ prizes: [{ id, kind, day, coins }] }), or null when offline.
+export const fetchPrizes = (token) => post({ action: 'prizes', token });
+// Tells the server the game got these prizes (its save with them is in the cloud).
+export const ackPrizes = (token, ids) => post({ action: 'ackPrizes', token, ids });
 
 export async function loadBoard(board, me, day = '') {
   const res = await fetch(`/api/top?board=${encodeURIComponent(board)}&me=${encodeURIComponent(me ?? '')}${day ? `&day=${encodeURIComponent(day)}` : ''}`, { cache: 'no-store' });
