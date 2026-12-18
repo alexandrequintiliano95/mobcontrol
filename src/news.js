@@ -62,6 +62,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 
 export const UPDATES = Object.freeze([
   ['18/12/2026', [
+    'Farejador: o cão demora mais para desarmar cada mina ou poça (a cada 20 s, era 8 s).',
     'Jogo mais leve quando há muita coisa na tela (batalhão grande, hordas e tiros): menos engasgos.',
     'Cão de guerra com quatro especializações: Ataque (de graça para quem já tem o cão), Resgate, Farejador e Guarda, à venda na aba Itens do quartel.',
     'Desafio do dia: cada dia sorteia cenário, chefão, armas, modificadores e a especialização do cão, mostrados antes do 3-2-1.',

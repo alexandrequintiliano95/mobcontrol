@@ -330,8 +330,8 @@ export const PET_SPECS = deepFreeze({
     tip: 'Morde mais forte e vai primeiro nos zumbis especiais.', perks: ['+50% de dano nos zumbis', 'Prioriza cachorros zumbis, zumbis-bomba, cuspidores e outros especiais', 'Cada mordida no chefão tira 0,75% da vida dele'] },
   rescue: { label: 'Resgate', cost: 5000, every: 20, back: 5,
     tip: 'Traz soldados feridos de volta para o batalhão.', perks: ['A cada 20 soldados perdidos, 5 voltam', 'Nunca passa de 300 soldados', 'Continua mordendo zumbis e chefão'] },
-  sniffer: { label: 'Farejador', cost: 5000, mark: 30, reach: 12, every: 8, findChance: 0.5, findFrom: 0.2, findTo: 0.85, findCoins: 0.2,
-    tip: 'Fareja minas e poças e acha recompensas pelo caminho.', perks: ['Marca minas e poças radioativas antes de você chegar', 'Desarma uma mina ou poça a cada 8 s', 'Em metade das operações acha moedas ou um item (não vale no desafio do dia)'] },
+  sniffer: { label: 'Farejador', cost: 5000, mark: 30, reach: 12, every: 20, findChance: 0.5, findFrom: 0.2, findTo: 0.85, findCoins: 0.2,
+    tip: 'Fareja minas e poças e acha recompensas pelo caminho.', perks: ['Marca minas e poças radioativas antes de você chegar', 'Desarma uma mina ou poça a cada 20 s', 'Em metade das operações acha moedas ou um item (não vale no desafio do dia)'] },
   guard: { label: 'Guarda', cost: 5000, bites: 3, every: 15,
     tip: 'Protege o batalhão de mordidas e explosões.', perks: ['Bloqueia as 3 primeiras mordidas dos cachorros do chefão', 'A cada 15 s, segura uma explosão, mina ou poça', 'O escudo azul em volta dele mostra quando está pronto'] },
 });
