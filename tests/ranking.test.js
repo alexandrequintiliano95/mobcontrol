@@ -219,3 +219,18 @@ test('player log: opening the game counts too, even without playing', async () =
   assert.equal(row.opens, 2);
   assert.equal(row.last - row.first, 120_000);
 });
+
+test('player log: it keeps the time played that day (from the save total), and an older save sent later never lowers the day', async () => {
+  const { playerLog } = await import('../api/_rank.js');
+  const { dailyDay } = await import('../src/progress.js');
+  const redis = fakeRedis();
+  const { token, user } = await signUp({ username: 'Cris', password: 'segredo1', email: 'c@x.com' }, redis);
+  const send = async (level, played, seconds, ms) => { await redis([['DEL', `rank:wait:${user.id}`]]); return submitScore(score({ token, level, stars: 0, played, seconds }), redis, new Date(NOW.getTime() + ms)); };
+  await send(40, 100, 6000, 0); // 100 runs, 6000 s: the run that sent it counts as an average one (60 s)
+  await send(42, 103, 6200, 60_000);
+  await send(43, 101, 6100, 120_000); // another phone with an older save
+  const [row] = await playerLog(dailyDay(NOW), redis);
+  assert.equal(row.runs, 4);
+  assert.equal(row.seconds, 260);
+  assert.equal(row.to, 43);
+});

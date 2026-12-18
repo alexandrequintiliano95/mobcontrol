@@ -12,11 +12,13 @@ const hour = (t) => new Date(t).toLocaleTimeString('pt-BR', { timeZone: 'America
 for (let k = 0; k < days; k++) {
   const day = dailyDay(new Date(Date.now() - k * 86400000));
   const rows = await playerLog(day, redis);
+  // Time in runs that day: "45 min" or "1h20".
+  const played = (sec) => (sec < 3600 ? `${Math.round(sec / 60)} min` : `${Math.floor(sec / 3600)}h${String(Math.round((sec % 3600) / 60)).padStart(2, '0')}`);
   console.log(`\n${day.split('-').reverse().join('/')}: ${rows.length ? `${rows.length} jogador(es)` : 'ninguém'}`);
   for (const r of rows) {
     const opens = r.opens ? ` · abriu ${r.opens} vez(es)` : '';
     if (r.from === null) { console.log(`  ${r.name}: ${hour(r.first)} a ${hour(r.last)} · só abriu, não jogou${opens}`); continue; }
     const ops = r.to - r.from;
-    console.log(`  ${r.name}: ${hour(r.first)} a ${hour(r.last)} · operação ${r.from + 1} → ${r.to + 1} (${ops} a mais)${r.runs === null ? '' : ` · ${r.runs} partida(s)`}${opens}`);
+    console.log(`  ${r.name}: ${hour(r.first)} a ${hour(r.last)} · operação ${r.from + 1} → ${r.to + 1} (${ops} a mais)${r.runs === null ? '' : ` · ${r.runs} partida(s)`}${r.seconds == null ? '' : ` · ${played(r.seconds)} jogando`}${opens}`);
   }
 }

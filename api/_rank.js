@@ -92,13 +92,19 @@ export async function submitScore(body, redis, now = new Date()) {
   // Player log for the owner (tools/player-log.mjs): per Brasília day and account, when it first and last sent a
   // score, the operation then and now, and the run count then and now (`played`, the total of runs in the save).
   const played = Number.isInteger(body?.played) && body.played >= 0 ? body.played : null;
+  // Time in runs (`seconds`, the save's total); the run that sent the first score of the day counts as an average one.
+  const seconds = Number.isInteger(body?.seconds) && body.seconds >= 0 ? body.seconds : null;
+  const firstSecs = seconds === null ? null : Math.max(0, seconds - (played ? Math.round(seconds / played) : 0));
+  // A phone with an older save never lowers the day's totals (it used to make a day's run count drop).
+  const top = (old, now) => (now === null ? old ?? null : old == null ? now : Math.max(old, now));
   const logKey = `log:s${SEASON}:${today}`;
   const [oldLog] = await redis([['HGET', logKey, s.id]]);
   let log = null;
   try { log = oldLog ? JSON.parse(oldLog) : null; } catch { log = null; }
   const t = now.getTime();
-  log = log ? { ...log, last: t, from: log.from ?? s.level, to: s.level, runs0: log.runs0 ?? (played === null ? null : Math.max(0, played - 1)), runs1: played ?? log.runs1 }
-    : { first: t, last: t, from: s.level, to: s.level, runs0: played === null ? null : Math.max(0, played - 1), runs1: played };
+  log = log ? { ...log, last: t, from: log.from ?? s.level, to: s.level, runs0: log.runs0 ?? (played === null ? null : Math.max(0, played - 1)), runs1: top(log.runs1, played),
+    secs0: log.secs0 ?? firstSecs, secs1: top(log.secs1, seconds) }
+    : { first: t, last: t, from: s.level, to: s.level, runs0: played === null ? null : Math.max(0, played - 1), runs1: played, secs0: firstSecs, secs1: seconds };
   cmds.push(['HSET', logKey, s.id, JSON.stringify(log)], ['EXPIRE', logKey, String(60 * 60 * 24 * 90)]);
   await redis(cmds);
   // Older games send a daily win along with the score (newer ones use addDailyWin, which answers whether it counted).
@@ -268,7 +274,7 @@ export async function ackPrizes(body, redis) {
   return { status: 200, ok: true };
 }
 
-// The player log of a day (YYYY-MM-DD, Brasília): [{ id, name, first, last, from, to, runs }], latest first.
+// The player log of a day (YYYY-MM-DD, Brasília): [{ id, name, first, last, from, to, runs, seconds }], latest first.
 export async function playerLog(day, redis) {
   const [flat] = await redis([['HGETALL', `log:s${SEASON}:${day}`]]);
   const ids = [], rows = [];
@@ -279,7 +285,8 @@ export async function playerLog(day, redis) {
   const [rn, an] = ids.length ? await redis([['HMGET', 'rank:names', ...ids], ['HMGET', 'account:names', ...ids]]) : [[], []];
   const names = ids.map((_, i) => rn[i] ?? an[i] ?? null);
   return rows.map((r, i) => ({ id: r.id, name: names[i] ?? r.id, first: r.first, last: r.last, from: r.from ?? null, to: r.to ?? null, opens: r.opens ?? 0,
-    runs: r.runs0 == null || r.runs1 == null ? null : r.runs1 - r.runs0 })).sort((a, b) => b.last - a.last);
+    runs: r.runs0 == null || r.runs1 == null ? null : r.runs1 - r.runs0,
+    seconds: r.secs0 == null || r.secs1 == null ? null : Math.max(0, r.secs1 - r.secs0) })).sort((a, b) => b.last - a.last);
 }
 
 // Where the asking player stands on a day's daily board: place, points, the one just above, the leader, how many
