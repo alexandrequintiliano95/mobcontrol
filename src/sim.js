@@ -893,7 +893,8 @@ function hitTargets(game, b, targets) {
       // With a TUNING, a gate that started red goes only up to its redGateCap.
       const T = TUNING[game.level.tuning];
       const top = T && t.ref.start < 0 ? Math.min(GATE_MAX, tuningAt(T.redGateCap, game.level.number)) : GATE_MAX;
-      t.ref.value = Math.max(t.ref.value, Math.min(top, t.ref.value + (b.gateDamage ?? b.damage) * GATE_PER_DAMAGE * scale)); // shots raise a gate up to GATE_MAX, never lower it
+      const rate = T && t.ref.start < 0 ? tuningAt(T.redGateRate ?? 1, game.level.number) : 1;
+      t.ref.value = Math.max(t.ref.value, Math.min(top, t.ref.value + (b.gateDamage ?? b.damage) * GATE_PER_DAMAGE * scale * rate)); // shots raise a gate up to GATE_MAX, never lower it
       return true;
     }
     if (!t.ref.alive) continue;

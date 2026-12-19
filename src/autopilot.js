@@ -27,7 +27,8 @@ export function gateAtArrival(game, g) {
   // A tuning may cap the gates that started red (TUNING.redGateCap).
   const T = TUNING[game.level.tuning];
   const top = T && g.start < 0 ? Math.min(GATE_MAX, tuningAt(T.redGateCap, game.level.number)) : GATE_MAX;
-  return Math.min(top, Math.max(g.value, g.value + perSecond * shootFor));
+  const rate = T && g.start < 0 ? tuningAt(T.redGateRate ?? 1, game.level.number) : 1;
+  return Math.min(top, Math.max(g.value, g.value + perSecond * rate * shootFor));
 }
 const gateTop = (game, g) => (TUNING[game.level.tuning] && g.start < 0 ? Math.min(GATE_MAX, tuningAt(TUNING[game.level.tuning].redGateCap, game.level.number)) : GATE_MAX);
 const worthPumping = (game, g) => g.value < gateTop(game, g) - 0.5 && gateAtArrival(game, g) >= (committed.get(game) === g.id ? GATE_AIM.keepValue : GATE_AIM.minValue);

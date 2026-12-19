@@ -15,22 +15,16 @@ test('a tuning (only for the test account) leaves the road as it is but makes zo
   assert.equal(generateBonus(35, 2, { tuning: 'next' }).tuning, 'next');
 });
 
-test('with the tuning, shooting a gate that started red raises it only up to TUNING.redGateCap', () => {
-  const lvl = generateLevel(40, 0, { tuning: 'next' });
-  lvl.gates = [{ id: 1, side: 1, z: 30, value: -20 }];
-  lvl.zombies = []; lvl.barrels = []; lvl.cards = [];
-  const g = createGame(lvl);
-  for (let i = 0; i < 60 * 3.8; i++) { stepGame(g, 1 / 60, { targetX: 2 }); g.events.length = 0; }
-  const red = g.gates.find((x) => x.id === 1);
-  assert.ok(red.value <= tuningAt(TUNING.next.redGateCap, 40) + 1e-9, `red ${red.value}`);
-  const bl = generateLevel(20, 0, { tuning: 'next' });
-  bl.gates = [{ id: 2, side: 1, z: 30, value: 5 }]; bl.zombies = []; bl.barrels = []; bl.cards = [];
-  const b = createGame(bl);
-  for (let i = 0; i < 60 * 3.8; i++) { stepGame(b, 1 / 60, { targetX: 2 }); b.events.length = 0; }
-  assert.ok(b.gates[0].value > 5, 'a gate that started blue still grows');
-  const plain = generateLevel(40, 0);
-  plain.gates = [{ id: 1, side: 1, z: 30, value: -20 }]; plain.zombies = []; plain.barrels = []; plain.cards = [];
-  const p = createGame(plain);
-  for (let i = 0; i < 60 * 3.8; i++) { stepGame(p, 1 / 60, { targetX: 2 }); p.events.length = 0; }
-  assert.ok(p.gates[0].value > red.value, `without the tuning it goes on growing (${p.gates[0].value})`);
+test('with the tuning, a gate that started red takes TUNING.redGateRate of each shot (more shots to turn it)', () => {
+  const run = (tuning, value) => {
+    const l = generateLevel(40, 0, { tuning });
+    l.gates = [{ id: 1, side: 1, z: 30, value }]; l.zombies = []; l.barrels = []; l.cards = [];
+    const g = createGame(l);
+    for (let i = 0; i < 60 * 3.8; i++) { stepGame(g, 1 / 60, { targetX: 2 }); g.events.length = 0; }
+    return g.gates[0].value;
+  };
+  const rate = tuningAt(TUNING.next.redGateRate, 40);
+  const plainRise = run(null, -60) + 60, tunedRise = run('next', -60) + 60;
+  assert.ok(Math.abs(tunedRise - plainRise * rate) < 1, `rise ${tunedRise} vs ${plainRise} x ${rate}`);
+  assert.ok(Math.abs((run('next', 5) - 5) - (run(null, 5) - 5)) < 1e-6, 'a gate that started blue grows as usual');
 });
