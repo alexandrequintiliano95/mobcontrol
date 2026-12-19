@@ -298,6 +298,11 @@ export const ACHIEVEMENT_STATS = deepFreeze(['kills', 'dogs', 'cards', 'river', 
 // whoever has reached Operation `fromLevel` (every account that already played is past it; new ones wait until there);
 // it cannot be closed without a choice. Up to `earlyUntil` it adds the owner's note that the start is meant to be easy.
 // `textMax`: the optional suggestion.
+// Run recorder (src/recorder.js, tools/replay.mjs; the owner asked in 2026-12-19, to calibrate the autopilot on how he
+// really plays): only these account ids record their runs (his test account "Charmander"); the server keeps the last
+// `keep` of each.
+export const RECORD = deepFreeze({ users: ['f7b99ee6-08a8-4d91-bf3f-a82a6dca1487'], keep: 100, maxBytes: 900000 });
+
 export const SURVEY = deepFreeze({ id: '2026-12-19', fromLevel: 5, earlyUntil: 10, textMax: 500,
   choices: [['easy', 'ESTÁ FÁCIL'], ['ok', 'ESTÁ BOM'], ['hard', 'ESTÁ DIFÍCIL']] });
 

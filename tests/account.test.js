@@ -182,3 +182,19 @@ test('feedback: a logged-in player answers the survey once (easy, ok or hard, an
   assert.equal((await readFeedback('s1', redis)).length, 1, 'answering again keeps one answer per player (the latest)');
   assert.equal(user.id.length > 0, true);
 });
+
+test('recorded runs: only the accounts in RECORD.users may send them, and the newest RECORD.keep stay', async () => {
+  const { saveRecord, readRecords } = await import('../api/_account.js');
+  const { RECORD } = await import('../src/config.js');
+  const redis = fakeRedis();
+  const other = await signUp({ username: 'Bia', password: 'segredo1', email: 'b@x.com' }, redis);
+  assert.equal((await saveRecord({ token: other.token, record: { inputs: [] } }, redis)).status, 403, 'not the test account');
+  const { token, user } = await signUp({ username: 'Charmander', password: 'segredo1', email: 'c@x.com' }, redis);
+  await redis([['HSET', 'account:charmander', 'id', RECORD.users[0]], ['SET', `session:${token}`, JSON.stringify({ id: RECORD.users[0], name: 'Charmander' })]]);
+  assert.equal((await saveRecord({ token, record: { inputs: [], steps: 1, meta: { op: 3 } } }, redis)).ok, true);
+  assert.equal((await saveRecord({ token, record: 'nope' }, redis)).ok, false);
+  const recs = await readRecords(RECORD.users[0], redis);
+  assert.equal(recs.length, 1);
+  assert.equal(recs[0].meta.op, 3);
+  assert.ok(user.id);
+});

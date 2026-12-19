@@ -1,6 +1,6 @@
 // A tiny in-memory stand-in for the Redis commands the server uses (sorted sets, hashes, plain keys).
 export function fakeRedis() {
-  const z = new Map(), h = new Map(), kv = new Map();
+  const z = new Map(), h = new Map(), kv = new Map(), lists = new Map();
   const zset = (k) => (z.has(k) ? z.get(k) : (z.set(k, new Map()), z.get(k)));
   const sorted = (k) => [...zset(k).entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
   const run = ([cmd, ...a]) => {
@@ -24,6 +24,9 @@ export function fakeRedis() {
       case 'HINCRBY': { const k = a[0]; if (!h.has(k)) h.set(k, new Map()); const v = Number(h.get(k).get(a[1]) ?? 0) + Number(a[2]); h.get(k).set(a[1], String(v)); return v; }
       case 'INCR': { const v = Number(kv.get(a[0]) ?? 0) + 1; kv.set(a[0], String(v)); return v; }
       case 'EXPIRE': return 1;
+      case 'LPUSH': { const l = lists.get(a[0]) ?? []; for (const v of a.slice(1)) l.unshift(String(v)); lists.set(a[0], l); return l.length; }
+      case 'LTRIM': { const l = lists.get(a[0]) ?? []; const stop = Number(a[2]) < 0 ? l.length + Number(a[2]) : Number(a[2]); lists.set(a[0], l.slice(Number(a[1]), stop + 1)); return 'OK'; }
+      case 'LRANGE': { const l = lists.get(a[0]) ?? []; const stop = Number(a[2]) < 0 ? l.length + Number(a[2]) : Number(a[2]); return l.slice(Number(a[1]), stop + 1); }
       default: throw new Error(cmd);
     }
   };

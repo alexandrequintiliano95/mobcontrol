@@ -4,7 +4,7 @@
 // older season's saves stay untouched).
 import { scrypt, randomBytes, randomUUID, timingSafeEqual, createHash } from 'node:crypto';
 import { promisify } from 'node:util';
-import { SEASON } from '../src/config.js';
+import { SEASON, RECORD } from '../src/config.js';
 import { dailyDay } from '../src/progress.js';
 
 const hashOf = promisify(scrypt);
@@ -149,6 +149,23 @@ export async function setEmail({ token, email } = {}, redis) {
   if (!mail) return { status: 400, ok: false, error: 'Informe um e-mail válido.' };
   await redis([['HSET', keyOf(user.name), 'email', mail]]);
   return { status: 200, ok: true };
+}
+
+// Recorded runs (see RECORD): only the accounts in RECORD.users may send them; the last RECORD.keep are kept, newest
+// first, in rec:s<season>:<id>.
+export async function saveRecord({ token, record } = {}, redis) {
+  const user = await sessionUser(token, redis);
+  if (!user) return { status: 401, ok: false, error: 'Entre de novo na sua conta.' };
+  if (!RECORD.users.includes(user.id)) return { status: 403, ok: false, error: 'gravação desligada' };
+  const json = JSON.stringify(record ?? null);
+  if (!record || typeof record !== 'object' || !Array.isArray(record.inputs) || json.length > RECORD.maxBytes) return { status: 400, ok: false, error: 'gravação inválida' };
+  const key = `rec:s${SEASON}:${user.id}`;
+  await redis([['LPUSH', key, json], ['LTRIM', key, '0', String(RECORD.keep - 1)]]);
+  return { status: 200, ok: true };
+}
+export async function readRecords(id, redis, count = RECORD.keep) {
+  const [list] = await redis([['LRANGE', `rec:s${SEASON}:${id}`, '0', String(count - 1)]]);
+  return (list ?? []).map((j) => { try { return JSON.parse(j); } catch { return null; } }).filter(Boolean);
 }
 
 // The survey on the menu (the owner asked in 2026-12-19): how the game feels (easy, ok or hard) and an optional

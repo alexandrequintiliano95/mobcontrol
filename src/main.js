@@ -7,10 +7,11 @@ import { createUi } from './ui.js';
 import { createInput } from './input.js';
 import { loadSave, saveSave, normalizeSave, pickSave, saveData, mergePrizes, MAX_LEVEL, loadOwner, saveOwner, isOwnSave, freshSaveFor } from './storage.js';
 import { OLD_HOSTS, NEW_ORIGIN, packMove, unpackMove } from './move.js';
-import { loadAuth, saveAuth, signUp, logIn, logOut, pushSave, pullSave, emailStatus, setEmail, renameUser, sendFeedback } from './account.js';
+import { loadAuth, saveAuth, signUp, logIn, logOut, pushSave, pullSave, emailStatus, setEmail, renameUser, sendFeedback, sendRecord } from './account.js';
+import { startRecord, recordStep, recordItem, finishRecord } from './recorder.js';
 import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
-import { WEAPONS, CARDS, THEMES, WEEKEND_EVENTS, ITEMS, PET_SPECS, SURVEY } from './config.js';
+import { WEAPONS, CARDS, THEMES, WEEKEND_EVENTS, ITEMS, PET_SPECS, SURVEY, RECORD } from './config.js';
 import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked, dailyDay, dailyPoints, dailyLoadout, petIsGold, namePet, applyPrizes, buyPetSpec, pickPetSpec, petFindReward, splitAt, splitNote, standingLines, grantEmperor, wornSkin, toggleEmperor } from './progress.js';
 import { newsFor, markNewsSeen } from './news.js';
 import { sendScore, loadBoard, sendDailyWin, fetchStanding, fetchHistory, fetchChamp, fetchPrizes, ackPrizes } from './ranking.js';
@@ -26,6 +27,8 @@ const flags = readFlags();
 const DEBUG = flags.debug;
 const DEMO = flags.demo;
 const STEP = 1 / 60;
+// The run being recorded (only the accounts in RECORD, see recorder.js), or null.
+let recording = null;
 
 const stageEl = document.getElementById('stage');
 const appEl = document.getElementById('app');
@@ -349,8 +352,16 @@ function newGame() {
   if (perks && ev?.cardTime) perks.cardTime *= ev.cardTime;
   const lvl = bonusOp ? generateBonus(bonusOp, attempt) : dailyRun ? generateLevel(dailyRun.op, dailyRun.attempt, { daily: dailyRun.theme ? dailyRun : null }) : generateLevel(levelNumber, attempt);
   // The war dog goes with its specialization (the daily challenge brings its own); the Farejador's finds vary per try.
-  game = createGame(lvl, { perks, items: carried, pet: loadout ? loadout.pet : !DEMO && save.pet?.on ? save.pet.spec ?? 'attack' : false, petSeed: dailyRun ? dailyRun.attempt : attempt });
+  const petOption = loadout ? loadout.pet : !DEMO && save.pet?.on ? save.pet.spec ?? 'attack' : false;
+  game = createGame(lvl, { perks, items: carried, pet: petOption, petSeed: dailyRun ? dailyRun.attempt : attempt });
   if (ev?.soldiers) addSoldiers(game, ev.soldiers);
+  // The owner's test account records the run (see RECORD), to replay it exactly and calibrate the autopilot.
+  const extraAdd = Math.max(0, flags.soldiers - 1);
+  recording = !DEMO && auth && RECORD.users.includes(auth.user.id) ? startRecord({
+    kind: bonusOp ? 'bonus' : dailyRun ? 'daily' : 'normal', op: bonusOp ?? (dailyRun ? dailyRun.op : levelNumber),
+    attempt: dailyRun ? dailyRun.attempt : attempt, daily: dailyRun?.theme ? dailyRun : null, at: Date.now(),
+    options: { perks, items: carried, pet: petOption, petSeed: dailyRun ? dailyRun.attempt : attempt }, adds: [ev?.soldiers ?? 0, extraAdd],
+  }) : null;
   game.skin = wornSkin(save, dailyDay());
   // The war dog's look and name (render only): golden once the golden uniform was bought.
   game.petGold = petIsGold(save);
@@ -553,6 +564,7 @@ ui.onAction((action) => {
         // Items only work while the run is going (not during the countdown or a notice).
         const id = action.slice(4);
         if (state === 'playing' && countdown <= 0 && announce === null && useItem(game, id)) {
+          if (recording) recordItem(recording, id);
           if (!dailyRun) save.items[id] = Math.max(0, (save.items[id] ?? 0) - 1);
           persist();
         }
@@ -617,7 +629,9 @@ addEventListener('keydown', (e) => {
 });
 
 function step(dt) {
-  stepGame(game, dt, DEMO ? autopilot(game) : { targetX: input.update(dt), targetDz: input.forward() });
+  const move = DEMO ? autopilot(game) : { targetX: input.update(dt), targetDz: input.forward() };
+  if (recording) recordStep(recording, move);
+  stepGame(game, dt, move);
 }
 
 function afterSteps(events) {
@@ -659,6 +673,7 @@ function afterSteps(events) {
   if (fresh) { save.seen.push(fresh); persist(); ui.announce(fresh); announce = 0.7; hooks.onEvents([{ type: 'newPickup' }], game); }
   hooks.onEvents(events, game);
   if ((game.phase === 'won' || game.phase === 'lost') && !endTimer) {
+    if (recording && auth) { sendRecord(auth.token, finishRecord(recording, game)); recording = null; }
     const n = game.level.number;
     const tallyRun = (won, extra) => (testRun() ? [] : checkAchievements(save, {
       won, kills: game.kills, dogKills: tally.dogKills, cards: tally.cards, bossLosses: tally.bossLosses, atBoss: tally.atBoss,

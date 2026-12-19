@@ -14,6 +14,7 @@ const ASSETS = [
   './icons/icon-maskable-512.png',
   './icons/menu-bg.jpg',
   './src/account.js',
+  './src/recorder.js',
   './src/audio.js',
   './src/autopilot.js',
   './src/clock.js',
