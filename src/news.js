@@ -62,6 +62,9 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 
 export const UPDATES = Object.freeze([
   ['19/12/2026', [
+    'Portão vermelho: para virar positivo, o batalhão precisa acertar todos os tiros desde que o portão entra no alcance. Da Operação 31 em diante, ele vira no máximo um quarto do tamanho (um -60 vai até +15).',
+    'Zumbis mais resistentes da Operação 31 em diante e chefão mais forte da 51 em diante.',
+    'Barril de arma com uma horda na frente ficou mais fácil de quebrar.',
     'Pesquisa rápida no menu: conte o que está achando do jogo e mande sugestões.',
     'A Sniper só aparece da Operação 30 em diante (antes vinha no começo e deixava fácil demais).',
     'A AK-47 voltou a aparecer nas operações altas.',

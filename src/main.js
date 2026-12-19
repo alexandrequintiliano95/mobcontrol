@@ -354,8 +354,8 @@ function newGame() {
   const ev = dailyRun ? null : weekendEvent();
   const perks = DEMO ? undefined : loadout ? loadout.perks : perksFrom(save.upgrades, save.training);
   if (perks && ev?.cardTime) perks.cardTime *= ev.cardTime;
-  // The difficulty being recalibrated (TUNING) is on only for the test account (RECORD.users), never in the daily challenge.
-  const tuning = !DEMO && auth && RECORD.users.includes(auth.user.id) ? 'next' : null;
+  // The recalibration tried first on the owner's test account, for everyone since 2026-12-19 (never in the daily).
+  const tuning = !DEMO ? 'next' : null;
   const lvl = bonusOp ? generateBonus(bonusOp, attempt, { tuning }) : dailyRun ? generateLevel(dailyRun.op, dailyRun.attempt, { daily: dailyRun.theme ? dailyRun : null }) : generateLevel(levelNumber, attempt, { tuning });
   // The war dog goes with its specialization (the daily challenge brings its own); the Farejador's finds vary per try.
   const petOption = loadout ? loadout.pet : !DEMO && save.pet?.on ? save.pet.spec ?? 'attack' : false;
