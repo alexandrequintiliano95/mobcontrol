@@ -101,3 +101,14 @@ test('the save on a device remembers whose it is: another account never takes it
   assert.equal(fresh.coins, 0);
   assert.deepEqual([fresh.sound, fresh.vibe, fresh.soundsOff], [false, false, ['weapons']], 'only the sound settings of the device stay');
 });
+
+test('a save set back by hand in the database (newer reset) wins over a more advanced one, and keeps its mark', async () => {
+  const phone = { level: 153, updatedAt: 200 };
+  const cloud = { level: 90, updatedAt: 100, reset: 150 };
+  assert.equal(pickSave(phone, cloud), cloud);
+  assert.equal(pickSave(cloud, phone), cloud);
+  const later = { level: 91, updatedAt: 300, reset: 150 };
+  assert.equal(pickSave(cloud, later), later, 'with the same mark, the more advanced wins as before');
+  const { SEASON } = await import('../src/config.js');
+  assert.equal(normalizeSave({ season: SEASON, level: 90, reset: 150 }).reset, 150, 'the mark is kept');
+});

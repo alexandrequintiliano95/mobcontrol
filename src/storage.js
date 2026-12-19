@@ -108,6 +108,8 @@ export function normalizeSave(data) {
     ...extras(data),
     ...ranking(data, coins),
     updatedAt: count(data.updatedAt),
+    // When the owner set this save back by hand in the database (see pickSave).
+    ...(count(data.reset) ? { reset: count(data.reset) } : {}),
     prankSeen: count(data.prankSeen),
     streak: streakOf(data.streak),
     training: trainingOf(data.training),
@@ -167,6 +169,9 @@ export function mergePrizes(winner, loser) {
 export function pickSave(a, b) {
   if (!b) return a;
   if (!a) return b;
+  // A save the owner set back by hand in the database (a newer `reset`) wins even over a more advanced one, or the
+  // device would send its old progress right back (it happened with the test account in 2026-12-19).
+  if ((a.reset ?? 0) !== (b.reset ?? 0)) return (a.reset ?? 0) > (b.reset ?? 0) ? a : b;
   if (a.level !== b.level) return a.level > b.level ? a : b;
   return (b.updatedAt ?? 0) > (a.updatedAt ?? 0) ? b : a;
 }
@@ -174,7 +179,7 @@ export function pickSave(a, b) {
 // The save as it is stored (and uploaded to the account).
 export const saveData = (save) => ({
   season: SEASON, level: save.level, sound: save.sound, vibe: save.vibe, seen: save.seen ?? [...DEFAULTS.seen], coins: save.coins ?? 0, upgrades: save.upgrades ?? noUpgrades(),
-  items: save.items, missions: save.missions, skins: save.skins, skin: save.skin, rank: save.rank, updatedAt: save.updatedAt ?? 0,
+  items: save.items, missions: save.missions, skins: save.skins, skin: save.skin, rank: save.rank, updatedAt: save.updatedAt ?? 0, ...(save.reset ? { reset: save.reset } : {}),
   prankSeen: save.prankSeen ?? 0, streak: save.streak ?? streakOf(),
   training: save.training ?? trainingOf(), bonusDone: save.bonusDone ?? 0, soundsOff: save.soundsOff ?? [], achievements: save.achievements ?? [], medalsPaid: save.medalsPaid ?? [], pet: save.pet ?? petOf(null), daily: save.daily ?? { day: '', best: 0, paid: false, splits: null }, potChecked: save.potChecked ?? '', stats: save.stats ?? statsOf(), prizes: save.prizes ?? {}, potPending: save.potPending ?? null, emperor: save.emperor ?? null, titles: save.titles ?? 0, feedback: save.feedback ?? null,
 });
