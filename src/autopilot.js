@@ -3,7 +3,7 @@
 // learned from the owner's recorded runs), aims at barrels it can break, swerves around the others, avoids red gates
 // it cannot turn, shoots bombers
 // early and steps aside from close ones, shoots the dog and keeps off its puddles, picks the card that fits the moment and backs off from the boss's fists.
-import { ROAD_HALF, BARREL_RADIUS, SOLDIER_RADIUS, SQUAD_SPEED, BULLET_RANGE, WEAPONS, weaponDps, ZOMBIES, BOSS, CARDS, GATE_MAX, GATE_PER_DAMAGE, GATE_FULL_SQUAD, ITEMS, TUNING, tuningAt } from './config.js';
+import { ROAD_HALF, BARREL_RADIUS, SOLDIER_RADIUS, SQUAD_SPEED, BULLET_RANGE, WEAPONS, weaponDps, ZOMBIES, BOSS, CARDS, GATE_MAX, GATE_PER_DAMAGE, GATE_FULL_SQUAD, ITEMS, TUNING, tuningAt, gateTopOf } from './config.js';
 import { formationHalfWidth, formationRadius } from './formation.js';
 
 const clamp = (v) => Math.max(-ROAD_HALF, Math.min(ROAD_HALF, v));
@@ -26,7 +26,7 @@ export function gateAtArrival(game, g) {
   const shootFor = Math.max(0, Math.min(g.z - squad.z, range) - 1) / SQUAD_SPEED;
   // A tuning may cap the gates that started red (TUNING.redGateCap).
   const T = TUNING[game.level.tuning];
-  const top = T && g.start < 0 ? Math.min(GATE_MAX, tuningAt(T.redGateCap, game.level.number)) : GATE_MAX;
+  const top = gateTopOf(game.level.tuning, game.level.number, g);
   // Under a tuning, a red gate reaches its top only with every shot landing over the whole time it is in reach
   // (fullFireRate in the sim): the pilot, landing `hitShare` of them, gets that share of what is missing.
   if (T && g.start < 0) {
@@ -36,7 +36,7 @@ export function gateAtArrival(game, g) {
   }
   return Math.min(top, Math.max(g.value, g.value + perSecond * shootFor));
 }
-const gateTop = (game, g) => (TUNING[game.level.tuning] && g.start < 0 ? Math.min(GATE_MAX, tuningAt(TUNING[game.level.tuning].redGateCap, game.level.number)) : GATE_MAX);
+const gateTop = (game, g) => gateTopOf(game.level.tuning, game.level.number, g);
 const worthPumping = (game, g) => g.value < gateTop(game, g) - 0.5 && gateAtArrival(game, g) >= (committed.get(game) === g.id ? GATE_AIM.keepValue : GATE_AIM.minValue);
 
 export function autopilot(game) {

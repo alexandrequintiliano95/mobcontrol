@@ -3,7 +3,7 @@ import {
   ROAD_HALF, SQUAD_SPEED, STEER_SPEED, SOLDIER_RADIUS, SOLDIER_FOLLOW, MAX_SOLDIERS,
   BULLET_SPEED, BULLET_RANGE, KILL_REWARD, BARREL_RADIUS, RECRUIT_SPEED, WEAPONS, bossDps, BOSS_GAP,
   GATE_PER_DAMAGE, GATE_MAX, GATE_FULL_SQUAD, TANK, ZOMBIES, ZOMBIE_ACTIVATE_DIST, ZOMBIE_HOMING, BOSS, BOSS_LATE, BOSS_HIGH,
-  CARDS, MODIFIERS, UPGRADE_TOUGHNESS, PLATOON, DOG, ITEMS, WEAPON_BARREL, BOSS_MINIONS, BOSS_SPECIALS, THEMES, PET, PET_SPECS, weaponDps, TUNING, tuningAt,
+  CARDS, MODIFIERS, UPGRADE_TOUGHNESS, PLATOON, DOG, ITEMS, WEAPON_BARREL, BOSS_MINIONS, BOSS_SPECIALS, THEMES, PET, PET_SPECS, weaponDps, TUNING, tuningAt, gateTopOf,
 } from './config.js';
 import { formationOffsets, formationHalfWidth, formationRadius, platoonOf, platoonCount } from './formation.js';
 import { createRng } from './rng.js';
@@ -813,7 +813,7 @@ function fixRedGates(game) {
   const range = (w.range ?? BULLET_RANGE) * (THEMES[game.level.theme]?.range ?? 1);
   for (const g of game.gates) {
     if (g.passed || g.start >= 0 || g.rate != null || g.z - game.squad.z > range + BULLET_SPAWN_AHEAD) continue;
-    const top = Math.min(GATE_MAX, tuningAt(T.redGateCap, game.level.number));
+    const top = gateTopOf(game.level.tuning, game.level.number, g);
     const speed = SQUAD_SPEED * (game.time < (game.sprintUntil ?? 0) ? ITEMS.speed.speed : 1);
     const behind = game.soldiers.reduce((sum, s) => sum + Math.max(0, game.squad.z - s.z), 0) / game.soldiers.length;
     const perSecond = Math.min(game.soldiers.length, GATE_FULL_SQUAD) * w.damage * (w.gateBoost ?? 1) * GATE_PER_DAMAGE * fireRate(game, w);
@@ -913,7 +913,7 @@ function hitTargets(game, b, targets) {
       const scale = Math.min(1, GATE_FULL_SQUAD / Math.max(1, game.soldiers.length));
       // With a TUNING, a gate that started red goes only up to its redGateCap.
       const T = TUNING[game.level.tuning];
-      const top = T && t.ref.start < 0 ? Math.min(GATE_MAX, tuningAt(T.redGateCap, game.level.number)) : GATE_MAX;
+      const top = gateTopOf(game.level.tuning, game.level.number, t.ref);
       const rate = T && t.ref.start < 0 ? (t.ref.rate ?? 1) : 1;
       t.ref.value = Math.max(t.ref.value, Math.min(top, t.ref.value + (b.gateDamage ?? b.damage) * GATE_PER_DAMAGE * scale * rate)); // shots raise a gate up to GATE_MAX, never lower it
       return true;
