@@ -596,7 +596,15 @@ function sizeBarrels(game) {
     // A huge squad cannot bring all its guns onto one barrel, so the tank barrel counts at most `tankSquad` soldiers.
     if (b.reward.kind === 'tank') b.hp = b.maxHp = Math.max(1, (dps * Math.min(game.soldiers.length, WEAPON_BARREL.tankSquad)) / Math.max(1, game.soldiers.length) * WEAPON_BARREL.tankHold);
     else if (b.reward.kind === 'weapon') {
-      const hp = dps * (late ? WEAPON_BARREL.lateHold : WEAPON_BARREL.holdSeconds);
+      let hp = dps * (late ? WEAPON_BARREL.lateHold : WEAPON_BARREL.holdSeconds);
+      // With a TUNING (tougher zombies), the zombies standing in front of the barrel eat that fire first: their life
+      // comes off the barrel, down to `hordeFloor` seconds of fire (the owner, Operation 149: a horde of 1.800 in front
+      // of every weapon barrel, and none could be broken).
+      const T = TUNING[game.level.tuning];
+      if (T?.barrelHorde) {
+        const front = game.zombies.reduce((sum, z) => (z.alive && z.z > game.squad.z && z.z < b.z && Math.abs(z.x - b.x) < T.barrelHorde.lane ? sum + z.hp + (z.shield ?? 0) : sum), 0);
+        hp = Math.max(dps * T.barrelHorde.floor, hp - front);
+      }
       if (late || hp > b.hp) b.hp = b.maxHp = Math.max(1, hp);
     } else if (late && b.hp > dps * WEAPON_BARREL.lateSoldier) b.hp = b.maxHp = Math.max(1, dps * WEAPON_BARREL.lateSoldier);
   }
