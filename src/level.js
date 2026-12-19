@@ -205,9 +205,17 @@ export function generateLevel(n, attempt = 0, { plain = false, daily = null } = 
         const low = Math.min(maxTier, Math.max(1, maxTier - 2));
         const options = [];
         for (let t = low; t <= maxTier; t++) if (!drawnTiers.includes(t)) options.push(t);
+        // The AK-47 stays in the draw from operation 20 on, also where the three strongest are past it (the owner missed
+        // it in the high operations).
+        const ak = WEAPON_ORDER.indexOf('ak47');
+        if (n >= 20 && ak < low && !drawnTiers.includes(ak)) options.push(ak);
         drawTier = options.length ? drawRng.pick(options) : drawRng.int(low, maxTier);
         if (drawnTiers.length === 1 && repeatRng.chance(WEAPON_BARREL.repeatChance)) drawTier = drawnTiers[0];
       } else drawTier = tier;
+      // Before SNIPER_FROM_LEVEL the sniper is no weapon barrel (the owner found the start too easy with it): the bazooka
+      // takes its place, or the submachine gun where the bazooka is still too strong for the slot. The road was laid out
+      // for the tier, so it does not change.
+      if (n < SNIPER_FROM_LEVEL && WEAPON_ORDER[drawTier] === 'sniper') drawTier = WEAPON_ORDER.indexOf(maxTier >= WEAPON_ORDER.indexOf('bazooka') ? 'bazooka' : 'smg');
       drawnTiers.push(drawTier);
       // From operation 30 the last pickup is the tank instead of a weapon.
       const reward = n >= TANK.fromLevel && k === weaponSlots.length - 1 ? { kind: 'tank' } : { kind: 'weapon', weapon: WEAPON_ORDER[drawTier] };

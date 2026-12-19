@@ -63,8 +63,11 @@ test('heavier weapons only show up from operation 20', () => {
 });
 test('weapon pickups vary between operations of the same stage', () => {
   const kinds = (a, b) => new Set(Array.from({ length: b - a + 1 }, (_, i) => generateLevel(a + i).barrels.filter((x) => x.reward.kind === 'weapon').map((x) => x.reward.weapon).join()));
-  assert.ok(kinds(4, 19).size >= 3);
   assert.ok(kinds(30, 45).size >= 3);
+  // Before 30 (no sniper barrel any more) the default road of operations 4-19 is always SMG then bazooka; real tries
+  // still draw their own weapons.
+  const tries = (n) => new Set(Array.from({ length: 20 }, (_, a) => generateLevel(n, a + 1).barrels.filter((x) => x.reward.kind === 'weapon').map((x) => x.reward.weapon).join()));
+  for (const n of [5, 12, 19]) assert.ok(tries(n).size >= 2, `op ${n}`);
 });
 test('from operation 25 the first weapon shows up at 30% of the road', () => {
   const first = (n) => { const l = generateLevel(n); return Math.min(...l.barrels.filter((b) => b.reward.kind === 'weapon').map((b) => b.z)) / l.length; };
@@ -115,4 +118,16 @@ test('from operation 50 no road carries more zombie hp (shields included) than D
   }
   // Below DIFFICULTY.roadHp.from nothing changes.
   assert.equal(roadHpCap(DIFFICULTY.roadHp.from - 1), Infinity);
+});
+
+test('before SNIPER_FROM_LEVEL the sniper never comes as a weapon barrel; from 20 on the AK-47 stays in the draw, even in the high operations', async () => {
+  const { SNIPER_FROM_LEVEL } = await import('../src/config.js');
+  for (let n = 1; n < SNIPER_FROM_LEVEL; n++) for (let a = 0; a <= 20; a++) {
+    for (const b of generateLevel(n, a).barrels) assert.notEqual(b.reward.weapon, 'sniper', `op ${n} try ${a}`);
+  }
+  for (const n of [100, 300, 600]) {
+    let ak = 0;
+    for (let a = 1; a <= 60; a++) ak += generateLevel(n, a).barrels.filter((b) => b.reward.weapon === 'ak47').length;
+    assert.ok(ak >= 10, `op ${n}: AK-47 in ${ak} barrels of 60 tries`);
+  }
 });
