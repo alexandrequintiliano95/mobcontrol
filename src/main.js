@@ -5,7 +5,7 @@ import { autopilot } from './autopilot.js';
 import { createView } from './render/view.js';
 import { createUi } from './ui.js';
 import { createInput } from './input.js';
-import { loadSave, saveSave, normalizeSave, pickSave, saveData, mergePrizes, MAX_LEVEL } from './storage.js';
+import { loadSave, saveSave, normalizeSave, pickSave, saveData, mergePrizes, MAX_LEVEL, loadOwner, saveOwner, isOwnSave, freshSaveFor } from './storage.js';
 import { OLD_HOSTS, NEW_ORIGIN, packMove, unpackMove } from './move.js';
 import { loadAuth, saveAuth, signUp, logIn, logOut, pushSave, pullSave, emailStatus, setEmail, renameUser } from './account.js';
 import { newPickupAhead } from './discovery.js';
@@ -259,6 +259,22 @@ async function syncFromCloud() {
   if (r.status === 401) { signedOut(); return; }
   if (!r.ok) return;
   const remote = r.save ? normalizeSave(r.save) : null;
+  // This device's save is someone else's (another account was here): the account's own save, or a fresh start, takes
+  // its place, so a new or different account never gets that progress (see isOwnSave in storage.js).
+  const own = isOwnSave(loadOwner(), auth.user.id);
+  saveOwner(auth.user.id);
+  if (!own) {
+    const next = remote ?? freshSaveFor(save);
+    for (const k of Object.keys(save)) delete save[k];
+    Object.assign(save, next);
+    saveSave(save, undefined, next.updatedAt || Date.now());
+    levelNumber = flags.level !== null ? levelNumber : save.level;
+    applySettings(save);
+    ui.setToggles(save);
+    if (!remote) pushSave(auth.token, saveData(save));
+    if (state === 'menu') { newGame(); setState('menu'); }
+    return;
+  }
   if (remote && pickSave(save, remote) === remote) {
     // Prizes only this device got come along (see mergePrizes).
     mergePrizes(remote, save);
@@ -479,7 +495,8 @@ ui.onAction((action) => {
       break;
     }
     case 'acc-logout':
-      if (auth) logOut(auth.token);
+      // The progress stays on the device, and stays this account's (whoever comes in next does not get it).
+      if (auth) { saveOwner(auth.user.id); logOut(auth.token); }
       auth = null; saveAuth(null); emailAsk = null;
       gate = mustLogIn();
       ui.account({ name: null, gate, good: true, message: 'Você saiu. O progresso continua neste aparelho.' });

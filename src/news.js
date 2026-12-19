@@ -61,6 +61,9 @@ export function newsFor(storage, isNewPlayer) {
 export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id); } catch { /* ignore */ } }
 
 export const UPDATES = Object.freeze([
+  ['19/12/2026', [
+    'Criar uma conta ou entrar com outro login no mesmo aparelho não leva mais o progresso de quem estava antes: a conta nova começa do zero.',
+  ]],
   ['18/12/2026', [
     'Farejador: a poça que ele limpa some na hora, sem o aviso "POÇA LIMPA".',
     'Ranking: as abas Estrelas e Moedas saíram.',

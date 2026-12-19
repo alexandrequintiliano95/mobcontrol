@@ -61,6 +61,20 @@ function defaultStorage() {
 // The war dog's name: letters (accents too), digits and single spaces, at most PET.nameMax characters.
 export const cleanPetName = (v) => (typeof v === 'string' ? v.replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim().slice(0, PET.nameMax).trim() : '');
 
+// Whose save this device holds (the account id), kept apart from the save: signing up or logging in with another
+// account must not hand it this progress (it did: a new account got the owner's Operation 610). A save nobody owned
+// yet, played before any login, still goes to the first account that comes in.
+export const OWNER_KEY = 'esquadrao-z/save-owner/v1';
+export function loadOwner(storage = defaultStorage()) {
+  try { return storage?.getItem(OWNER_KEY) || null; } catch { return null; }
+}
+export function saveOwner(id, storage = defaultStorage()) {
+  try { if (id) storage?.setItem(OWNER_KEY, id); else storage?.removeItem(OWNER_KEY); } catch { /* ignore */ }
+}
+export const isOwnSave = (owner, userId) => !owner || owner === userId;
+// A new account's start on a device that held someone else's progress: everything fresh but the sound settings.
+export const freshSaveFor = (save) => normalizeSave({ season: SEASON, sound: save.sound, vibe: save.vibe, soundsOff: save.soundsOff });
+
 export function loadSave(storage = defaultStorage()) {
   let data = null;
   try { data = JSON.parse(storage?.getItem(SAVE_KEY) ?? 'null'); } catch { data = null; }

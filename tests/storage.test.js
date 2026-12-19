@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadSave, saveSave, SAVE_KEY, normalizeSave, pickSave } from '../src/storage.js';
+import { SEASON } from '../src/config.js';
 
 const UP = { damage: 0, rate: 0, squad: 0, tank: 0, arsenal: 0, cardTime: 0, cardChoice: 0, rareCard: 0 };
 const EXTRA = { items: { grenade: 0, airstrike: 0, medkit: 0, speed: 0 }, missions: null, skins: ['blue'], skin: 'blue', rank: { stars: 0, missions: 0, coins: 0, week: '', weekWins: 0 }, updatedAt: 0, prankSeen: 0, streak: { day: '', count: 0 }, training: { damage: 0, rate: 0, tank: 0, cardTime: 0 }, bonusDone: 0, soundsOff: [], achievements: [], medalsPaid: [], stats: { kills: 0, dogs: 0, cards: 0, river: 0, stars3: 0, runs: 0, wins: 0, bosses: 0, lost: 0, items: 0, best: 0, seconds: 0 }, pet: { owned: false, on: false, name: '', specs: [], spec: null }, daily: { day: '', best: 0, paid: false, splits: null }, potChecked: '', prizes: {}, potPending: null, emperor: null, titles: 0 };
@@ -83,4 +84,20 @@ test('sound groups turned off are saved and repaired', async () => {
   assert.deepEqual(s.soundsOff, ['weapons']);
   assert.deepEqual(normalizeSave(null).soundsOff, []);
   assert.deepEqual(normalizeSave({ season: 1, soundsOff: ['blasts'] }).soundsOff, ['blasts'], 'kept across seasons, like sound and vibration');
+});
+
+test('the save on a device remembers whose it is: another account never takes it over', async () => {
+  const { saveOwner, loadOwner, isOwnSave, freshSaveFor } = await import('../src/storage.js');
+  const mem = new Map(), storage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
+  assert.equal(loadOwner(storage), null);
+  assert.equal(isOwnSave(null, 'ana-id'), true, 'a save nobody owned yet (played before any login) goes to the first account');
+  saveOwner('ana-id', storage);
+  assert.equal(loadOwner(storage), 'ana-id');
+  assert.equal(isOwnSave(loadOwner(storage), 'ana-id'), true);
+  assert.equal(isOwnSave(loadOwner(storage), 'bia-id'), false, "a new or other account does not take the progress of Ana");
+  const ana = normalizeSave({ season: SEASON, level: 610, coins: 9000, sound: false, vibe: false, soundsOff: ['weapons'] });
+  const fresh = freshSaveFor(ana);
+  assert.equal(fresh.level, 1);
+  assert.equal(fresh.coins, 0);
+  assert.deepEqual([fresh.sound, fresh.vibe, fresh.soundsOff], [false, false, ['weapons']], 'only the sound settings of the device stay');
 });
