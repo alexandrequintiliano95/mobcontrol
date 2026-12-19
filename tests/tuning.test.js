@@ -39,4 +39,5 @@ test('with the tuning, a red gate reaches +30 only if every shot lands the whole
   assert.equal(run('next', 40, 30, 'minigun', 5, 0.6), 30, 'a gate that started blue grows as usual');
   assert.equal(run('next', 40, 30, 'minigun', -60), 15, 'a red gate goes up to a quarter of its size');
   assert.equal(run('next', 40, 30, 'minigun', -20), 5);
+  assert.equal(run('next', 20, 30, 'minigun', -24), 30, 'up to Operation 30 every shot still gives +30');
 });

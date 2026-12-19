@@ -311,15 +311,16 @@ export const RECORD = deepFreeze({ users: ['f7b99ee6-08a8-4d91-bf3f-a82a6dca1487
 // `bossHp` times. Everyone else plays without it.
 // Each value can also be a list of [from operation, value] steps (see tuningAt).
 // A red gate turned this way goes up to at most `redGateShare` of its own size (a -60 up to +15, a -120 up to +30): the
-// bigger the risk, the bigger the prize, never for free (the owner chose this in 2026-12-19).
-export const TUNING = deepFreeze({ next: { redGateCap: 30, redGateShare: 0.25, redGateFull: 0.97, zombieHp: [[1, 1], [31, 1.1], [51, 1.3]], bossHp: [[1, 1], [51, 1.6]] } });
+// bigger the risk, the bigger the prize, never for free (the owner chose this in 2026-12-19). Only from Operation 31:
+// up to 30 every shot landing still gives +30 (with the share there the pilot won half of Operations 16-30).
+export const TUNING = deepFreeze({ next: { redGateCap: 30, redGateShare: [[1, Infinity], [31, 0.25]], redGateFull: 0.97, zombieHp: [[1, 1], [31, 1.1], [51, 1.3]], bossHp: [[1, 1], [51, 1.6]] } });
 // A TUNING value for operation n: a plain number, or the last [from, value] step reached.
 export const tuningAt = (v, n) => (Array.isArray(v) ? v.reduce((cur, [from, x]) => (n >= from ? x : cur), v[0][1]) : v);
 // How far a gate can be shot up: GATE_MAX, or, under a tuning, a gate that started red up to its cap and its share.
 export function gateTopOf(tuning, n, gate) {
   const T = TUNING[tuning];
   if (!T || gate.start >= 0) return GATE_MAX;
-  return Math.min(GATE_MAX, tuningAt(T.redGateCap, n), -gate.start * (T.redGateShare ?? Infinity));
+  return Math.min(GATE_MAX, tuningAt(T.redGateCap, n), -gate.start * tuningAt(T.redGateShare ?? Infinity, n));
 }
 
 export const SURVEY = deepFreeze({ id: '2026-12-19', fromLevel: 5, earlyUntil: 10, textMax: 500,
