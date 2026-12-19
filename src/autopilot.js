@@ -3,7 +3,7 @@
 // learned from the owner's recorded runs), aims at barrels it can break, swerves around the others, avoids red gates
 // it cannot turn, shoots bombers
 // early and steps aside from close ones, shoots the dog and keeps off its puddles, picks the card that fits the moment and backs off from the boss's fists.
-import { ROAD_HALF, BARREL_RADIUS, SOLDIER_RADIUS, SQUAD_SPEED, BULLET_RANGE, WEAPONS, weaponDps, ZOMBIES, BOSS, CARDS, GATE_MAX, GATE_PER_DAMAGE, GATE_FULL_SQUAD } from './config.js';
+import { ROAD_HALF, BARREL_RADIUS, SOLDIER_RADIUS, SQUAD_SPEED, BULLET_RANGE, WEAPONS, weaponDps, ZOMBIES, BOSS, CARDS, GATE_MAX, GATE_PER_DAMAGE, GATE_FULL_SQUAD, ITEMS } from './config.js';
 import { formationHalfWidth, formationRadius } from './formation.js';
 
 const clamp = (v) => Math.max(-ROAD_HALF, Math.min(ROAD_HALF, v));
@@ -61,23 +61,43 @@ export function autopilot(game) {
   return { targetX: clamp(pick ?? wanted) - (game.drift ?? 0), targetDz: bossStep(game) };
 }
 
-// Boss fight: keep shooting from a distance and step back when its fists get close (it buys a few free seconds).
+// Boss fight, as the owner fights it (his recorded runs): step all the way back as soon as it shows up and keep shooting
+// from there, so it takes longer to reach the squad (he backed off 64% of the fight and kept it about 11 away; the old
+// bot held its ground and only stepped back when the fists were 2.5 away). Short-range guns still walk in to reach it.
 function bossStep(game) {
   const { squad, boss } = game;
   if (game.phase !== 'boss' || !boss.alive) return 0;
   const end = game.level.length;
   const gap = boss.z - BOSS.radius - (squad.z + formationRadius(game.soldiers.length));
   const range = WEAPONS[squad.weapon].range ?? BULLET_RANGE;
-  if (gap < 2.5) return -BOSS.retreat;
-  // Close enough to keep hitting it (short-range guns walk in), otherwise hold where we are.
   if (gap > range - 3) return Math.min(BOSS.advance, squad.z - end + 2);
-  return squad.z - end;
+  return -BOSS.retreat;
+}
+
+// Items, used as the owner uses them (his recorded runs): Velocidade near the end of the road (81-95%), so the card
+// still runs at the boss; the air strike and the grenades (one after another) on the boss; the medkit late in the fight,
+// to bring the losses back. Returns the item to use now, or null; whoever drives the game calls useItem with it.
+const lastThrow = new WeakMap();
+export function autopilotItem(game) {
+  const left = game.itemsLeft ?? {}, { squad, boss } = game;
+  if (game.phase === 'run') return left.speed > 0 && squad.z / game.level.length >= 0.85 && !(game.sprintUntil > game.time) ? 'speed' : null;
+  if (game.phase !== 'boss' || !boss.alive || !boss.active) return null;
+  if (left.airstrike > 0) return 'airstrike';
+  if (left.grenade > 0 && boss.z - squad.z <= ITEMS.grenade.bossReach && game.time - (lastThrow.get(game) ?? -1) >= 0.3) { lastThrow.set(game, game.time); return 'grenade'; }
+  if (left.medkit > 0 && game.casualties >= 10 && boss.hp / boss.maxHp <= 0.15) return 'medkit';
+  return null;
 }
 
 // Shoot these first: bombers while they are far, and the dog before it pees all over the road.
 const priority = (z) => (ZOMBIES[z.kind].blast ? 8 : z.kind === 'dog' ? 12 : 0);
 
-// How much a card is worth right now, in soldiers (roughly).
+// Cards as the owner picks them (his recorded runs, 145 picks, Operations 16 to 142): almost always this order, wherever
+// on the road: Elite, then Fury (taken every time it showed up without the Elite), Dano extra, Reforços, Escudo,
+// Bombardeio and Perfurante (never taken). The old bot weighed each card by the moment and took the shield a lot.
+export const CARD_ORDER = ['elite', 'fury', 'fire', 'reinforce', 'shield', 'airstrike', 'pierce'];
+export const pickCard = (options) => [...options].sort((a, b) => CARD_ORDER.indexOf(a) - CARD_ORDER.indexOf(b))[0];
+
+// How much a card is worth right now, in soldiers (roughly). (No longer used to pick; kept for reference.)
 function cardValue(game, id) {
   const { squad } = game;
   const n = game.soldiers.length, spec = CARDS[id];
@@ -121,10 +141,10 @@ function choose(game, red) {
     && Math.abs(z.x - squad.x) < halfW + ZOMBIES[z.kind].blast + 0.6);
   if (bomber) return clamp(bomber.x + (bomber.x > squad.x || (bomber.x === squad.x && squad.x < 0) ? -1 : 1) * (halfW + ZOMBIES[bomber.kind].blast + 1.2));
 
-  // 2b. Run through the card that is worth most right now.
+  // 2b. Run through the card it likes best (the owner's own order, below).
   const card = game.cards?.find((c) => !c.passed && ahead(c.z, 10));
   if (card) {
-    const best = [...card.options].sort((a, b) => cardValue(game, b) - cardValue(game, a))[0];
+    const best = pickCard(card.options);
     const k = card.options.length, lane = card.options.indexOf(best);
     return clamp(-ROAD_HALF + (lane + 0.5) * (2 * ROAD_HALF) / k);
   }
