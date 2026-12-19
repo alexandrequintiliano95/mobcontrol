@@ -1,16 +1,38 @@
 // Bot that plays the game like a careful player: used by the balance tests and the ?demo mode.
-// It aims at barrels it can break, swerves around the others, avoids red gates, takes blue gates, shoots bombers
+// It shoots gates up and walks through them as people do (red ones too, when there is time to turn them positive;
+// learned from the owner's recorded runs), aims at barrels it can break, swerves around the others, avoids red gates
+// it cannot turn, shoots bombers
 // early and steps aside from close ones, shoots the dog and keeps off its puddles, picks the card that fits the moment and backs off from the boss's fists.
-import { ROAD_HALF, BARREL_RADIUS, SOLDIER_RADIUS, SQUAD_SPEED, BULLET_RANGE, WEAPONS, weaponDps, ZOMBIES, BOSS, CARDS } from './config.js';
+import { ROAD_HALF, BARREL_RADIUS, SOLDIER_RADIUS, SQUAD_SPEED, BULLET_RANGE, WEAPONS, weaponDps, ZOMBIES, BOSS, CARDS, GATE_MAX, GATE_PER_DAMAGE, GATE_FULL_SQUAD } from './config.js';
 import { formationHalfWidth, formationRadius } from './formation.js';
 
 const clamp = (v) => Math.max(-ROAD_HALF, Math.min(ROAD_HALF, v));
 const onSide = (gate, x) => (gate.side === 1 ? x >= 0 : x < 0);
 
+// Shooting gates, as a person does (the owner's recorded runs: every red gate shot up to +30 and walked through): what a
+// gate will be worth when the squad gets there if it lines up with it from now on. Each shot raises a gate by its gate
+// damage, scaled down past GATE_FULL_SQUAD soldiers, so a lined-up squad adds about min(n, 6) x damage x rate x boost a
+// second while the gate is in range (`hitShare` of the shots land).
+const GATE_AIM = { hitShare: 0.9, minValue: 1, keepValue: -4, lookAhead: 10 };
+// The gate it has started on (per game, outside the simulation's state): it keeps at it unless it is clearly lost,
+// instead of flipping between the gate and a barrel and wasting the shots (the owner lines up early and stays).
+const committed = new WeakMap();
+export function gateAtArrival(game, g) {
+  const { squad } = game;
+  const w = WEAPONS[squad.weapon];
+  const n = game.soldiers.length;
+  const perSecond = Math.min(n, GATE_FULL_SQUAD) * w.damage * w.rate * (w.gateBoost ?? 1) * GATE_PER_DAMAGE * GATE_AIM.hitShare;
+  const range = w.range ?? BULLET_RANGE;
+  const shootFor = Math.max(0, Math.min(g.z - squad.z, range) - 1) / SQUAD_SPEED;
+  return Math.min(GATE_MAX, g.value + perSecond * shootFor);
+}
+const worthPumping = (game, g) => g.value < GATE_MAX - 0.5 && gateAtArrival(game, g) >= (committed.get(game) === g.id ? GATE_AIM.keepValue : GATE_AIM.minValue);
+
 export function autopilot(game) {
   const { squad } = game;
+  // A red gate it cannot shoot positive in time is one to keep away from.
   const red = game.gates
-    .filter((g) => !g.passed && Math.round(g.value) < 0 && g.z > squad.z && g.z <= squad.z + 16)
+    .filter((g) => !g.passed && Math.round(g.value) < 0 && g.z > squad.z && g.z <= squad.z + 16 && !worthPumping(game, g))
     .sort((a, b) => a.z - b.z)[0];
   const wanted = clamp(choose(game, red));
   const n = game.soldiers.length;
@@ -106,6 +128,13 @@ function choose(game, red) {
     const k = card.options.length, lane = card.options.indexOf(best);
     return clamp(-ROAD_HALF + (lane + 0.5) * (2 * ROAD_HALF) / k);
   }
+
+  // 2c. A gate in range that shooting turns (or keeps) positive: line up with it, shoot it up and walk through.
+  const range = WEAPONS[squad.weapon]?.range ?? BULLET_RANGE;
+  // (A gate already at its top counts too: it walks through it rather than leaving it for a barrel.)
+  const pump = game.gates.filter((g) => !g.passed && ahead(g.z, range + GATE_AIM.lookAhead) && (worthPumping(game, g) || Math.round(g.value) > 0)).sort((a, b) => a.z - b.z)[0];
+  committed.set(game, pump ? pump.id : null);
+  if (pump) return clamp(pump.side * ROAD_HALF * 0.5);
 
   // 3. Aim at the nearest barrel we can break.
   const target = game.barrels

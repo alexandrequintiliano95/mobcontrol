@@ -48,5 +48,7 @@ export function replayRecord(rec, onStep = null) {
     onStep?.(game, s, input);
     game.events.length = 0;
   }
+  // An item used after the last step (a grenade that ended the boss fight) still counts.
+  while (it < rec.items.length) { useItem(game, rec.items[it][1]); it++; }
   return game;
 }
