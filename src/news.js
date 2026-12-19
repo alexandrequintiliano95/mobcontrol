@@ -62,6 +62,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 
 export const UPDATES = Object.freeze([
   ['19/12/2026', [
+    'Pesquisa rápida no menu: conte o que está achando do jogo e mande sugestões.',
     'A Sniper só aparece da Operação 30 em diante (antes vinha no começo e deixava fácil demais).',
     'A AK-47 voltou a aparecer nas operações altas.',
     'Criar uma conta ou entrar com outro login no mesmo aparelho não leva mais o progresso de quem estava antes: a conta nova começa do zero.',

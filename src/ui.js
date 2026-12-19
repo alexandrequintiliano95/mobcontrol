@@ -1,5 +1,5 @@
 // DOM interface: HUD, menus and toasts. Buttons carry data-action attributes.
-import { WEAPONS, UPGRADES, MODIFIERS, CARDS, COINS, ITEMS, SKINS, STREAK, BOSS_NAMES, ACHIEVEMENTS, PET, PET_SPECS, DAILY } from './config.js';
+import { WEAPONS, UPGRADES, MODIFIERS, CARDS, COINS, ITEMS, SKINS, STREAK, BOSS_NAMES, ACHIEVEMENTS, PET, PET_SPECS, DAILY, SURVEY } from './config.js';
 import { itemCost, upgradeCost, missionText, missionPay, upgradeLocked, streakPay, trainCost, canTrain, meritOf, rankOf, dailyDay, wornSkin, emperorReady } from './progress.js';
 import { helpSections } from './help.js';
 import { SOUND_GROUPS } from './audio.js';
@@ -377,6 +377,33 @@ export function createUi(doc) {
       this.popup({ tag: 'LOGIN', title: 'CADASTRE SEU E-MAIL', body: [p, input, msg, later], button: 'SALVAR' });
     },
     emailTyped() { return doc.getElementById('popup-email')?.value.trim() ?? ''; },
+    // The survey: how the game feels (one of SURVEY.choices, required) and an optional suggestion. No way to close it
+    // without answering (the owner asked for that).
+    feedback(chosen = null, message = '', early = false) {
+      const p = doc.createElement('p');
+      p.textContent = 'O que você está achando do Peteco? Sua resposta ajuda a deixar o jogo melhor.';
+      // Early on (the owner's own words): the start is easy on purpose.
+      const note = doc.createElement('p');
+      note.className = 'fb-note';
+      note.textContent = early ? 'Tá fácil porque tá no começo, mas espera só pra tu ver aí, paizão!' : '';
+      const row = doc.createElement('div');
+      row.className = 'fb-choices';
+      for (const [id, label] of SURVEY.choices) {
+        const b = doc.createElement('button');
+        b.className = chosen === id ? 'fb-choice on' : 'fb-choice';
+        b.dataset.action = `fb:${id}`; b.textContent = label;
+        row.append(b);
+      }
+      const old = doc.getElementById('popup-fb-text');
+      const area = doc.createElement('textarea');
+      area.id = 'popup-fb-text'; area.className = 'popup-input fb-text'; area.maxLength = SURVEY.textMax; area.rows = 4;
+      area.placeholder = 'Sugestão de melhoria (opcional)';
+      if (old) area.value = old.value;
+      const msg = doc.createElement('p');
+      msg.className = 'acc-msg'; msg.textContent = message;
+      this.popup({ tag: 'SUA OPINIÃO', title: 'COMO ESTÁ O JOGO?', body: early ? [p, note, row, area, msg] : [p, row, area, msg], button: 'ENVIAR' });
+    },
+    feedbackTyped() { return doc.getElementById('popup-fb-text')?.value.trim() ?? ''; },
     accountEmail() { return $('acc-email-new').value.trim(); },
     accountRename() { return $('acc-rename').value.trim(); },
     // The prize for days in a row: the 7 days, today's highlighted (`got` is what today paid).

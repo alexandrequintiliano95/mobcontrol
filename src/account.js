@@ -32,3 +32,4 @@ export const pullSave = (token) => call({ action: 'load', token });
 export const emailStatus = (token) => call({ action: 'emailStatus', token });
 export const setEmail = (token, email) => call({ action: 'setEmail', token, email });
 export const renameUser = (token, username) => call({ action: 'rename', token, username });
+export const sendFeedback = (token, survey, choice, text, level) => call({ action: 'feedback', token, survey, choice, text, level });

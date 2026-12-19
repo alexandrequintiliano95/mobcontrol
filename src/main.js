@@ -7,10 +7,10 @@ import { createUi } from './ui.js';
 import { createInput } from './input.js';
 import { loadSave, saveSave, normalizeSave, pickSave, saveData, mergePrizes, MAX_LEVEL, loadOwner, saveOwner, isOwnSave, freshSaveFor } from './storage.js';
 import { OLD_HOSTS, NEW_ORIGIN, packMove, unpackMove } from './move.js';
-import { loadAuth, saveAuth, signUp, logIn, logOut, pushSave, pullSave, emailStatus, setEmail, renameUser } from './account.js';
+import { loadAuth, saveAuth, signUp, logIn, logOut, pushSave, pullSave, emailStatus, setEmail, renameUser, sendFeedback } from './account.js';
 import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
-import { WEAPONS, CARDS, THEMES, WEEKEND_EVENTS, ITEMS, PET_SPECS } from './config.js';
+import { WEAPONS, CARDS, THEMES, WEEKEND_EVENTS, ITEMS, PET_SPECS, SURVEY } from './config.js';
 import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked, dailyDay, dailyPoints, dailyLoadout, petIsGold, namePet, applyPrizes, buyPetSpec, pickPetSpec, petFindReward, splitAt, splitNote, standingLines, grantEmperor, wornSkin, toggleEmperor } from './progress.js';
 import { newsFor, markNewsSeen } from './news.js';
 import { sendScore, loadBoard, sendDailyWin, fetchStanding, fetchHistory, fetchChamp, fetchPrizes, ackPrizes } from './ranking.js';
@@ -382,6 +382,15 @@ let popupOpen = false;
 // Accounts made before sign-up asked for an e-mail are asked for one on the menu (once per opening of the game, with a
 // "later" option). `emailAsk`: null before the check, true while the account still has none.
 let emailAsk = null, emailAskedNow = false, popupKind = null;
+// The survey: asked to logged-in players from Operation SURVEY.fromLevel on who have not answered this
+// SURVEY.id yet. The answer is kept in the save at once, so it is never asked twice, and sent (again later if offline).
+let fbChoice = null;
+const needsFeedback = () => !!auth && save.level >= SURVEY.fromLevel && save.feedback?.id !== SURVEY.id;
+function sendPendingFeedback() {
+  const f = save.feedback;
+  if (!auth || !f || f.sent || f.id !== SURVEY.id) return;
+  sendFeedback(auth.token, f.id, f.choice, f.text, save.level).then((r) => { if (r.ok && save.feedback === f) { f.sent = true; persist(); } });
+}
 async function checkEmail() {
   if (!auth) { emailAsk = null; return; }
   const r = await emailStatus(auth.token);
@@ -395,6 +404,8 @@ function menuPopups() {
   if (state !== 'menu' || popupOpen || DEMO) return;
   const news = newsFor(storageOrNull(), save.level <= 1 && !auth);
   if (news) { popupOpen = true; ui.news(news); return; }
+  // The survey (SURVEY): once per account, for whoever has played a few runs; it only closes with an answer.
+  if (needsFeedback()) { popupOpen = true; popupKind = 'feedback'; fbChoice = null; ui.feedback(null, '', save.level <= SURVEY.earlyUntil); return; }
   // Medals won before they paid prizes: paid once here (after the cloud save, so never twice).
   const coinsBefore = save.coins;
   checkAchievements(save, null);
@@ -506,6 +517,16 @@ ui.onAction((action) => {
       break;
     case 'popup-close':
       if (!popupOpen) break;
+      if (popupKind === 'feedback') {
+        if (!fbChoice) { ui.feedback(null, 'Escolha uma das opções para continuar.', save.level <= SURVEY.earlyUntil); break; }
+        save.feedback = { id: SURVEY.id, choice: fbChoice, text: ui.feedbackTyped().slice(0, SURVEY.textMax), sent: false };
+        persist();
+        sendPendingFeedback();
+        popupKind = null; popupOpen = false; ui.closePopup();
+        ui.toast('OBRIGADO PELA SUA OPINIÃO!', 'good');
+        menuPopups();
+        break;
+      }
       if (popupKind === 'email') {
         const typed = ui.emailTyped();
         if (!typed) break;
@@ -538,6 +559,7 @@ ui.onAction((action) => {
         return;
       }
       const [kind, id] = action.split(':');
+      if (kind === 'fb') { if (popupKind === 'feedback') { fbChoice = id; ui.feedback(fbChoice, '', save.level <= SURVEY.earlyUntil); } return; }
       if (kind === 'toggle-group') {
         const off = new Set(save.soundsOff ?? []);
         if (off.has(id)) off.delete(id); else off.add(id);
@@ -794,7 +816,7 @@ function frame(now) {
 
 newGame();
 // Signed in: bring in the cloud save if it is ahead, and keep this device's place on the boards current.
-ready = syncFromCloud().catch(() => {}).then(() => checkEmail().catch(() => {})).then(() => sendPot().catch(() => {})).then(() => checkPrizes().catch(() => {}));
+ready = syncFromCloud().catch(() => {}).then(() => sendPendingFeedback()).then(() => checkEmail().catch(() => {})).then(() => sendPot().catch(() => {})).then(() => checkPrizes().catch(() => {}));
 ready.then(shareScore);
 setState('menu');
 // New versions: checked now, whenever the game comes back to the screen, and every 5 minutes while it is open.

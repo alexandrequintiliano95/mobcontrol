@@ -490,3 +490,9 @@ button.big.daily-btn { padding: 6px 12px; }
 .emperor-text { font-size: 0.7em; letter-spacing: -0.2px; }
 .emperor-name { gap: 2px; padding: 1px 5px 1px 3px; }
 .emperor-name .crown-icon { width: 13px; height: 10px; }
+/* The survey on the menu: three big choices (the chosen one lights up) and the suggestion box. */
+.fb-choices { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.fb-choice { min-height: 46px; border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.3); background: rgba(255, 255, 255, 0.08); font-weight: 900; font-size: 16px; }
+.fb-choice.on { background: linear-gradient(180deg, #ffd23f, #f2b705); color: #1b1d2a; border-color: #1b1d2a; }
+.popup-input.fb-text { min-height: 84px; padding: 10px 12px; resize: none; font: inherit; font-size: 14px; line-height: 1.3; }
+.fb-note { color: #ffd23f; font-weight: 800; }

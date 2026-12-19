@@ -162,3 +162,23 @@ test('a signed-in player can change their user name; progress, ranking and every
   assert.equal(shown, 'Ana Paula');
   assert.equal((await renameUser({ token: ana.token, username: 'Ana P' }, r)).status, 429, 'one change at a time');
 });
+
+test('feedback: a logged-in player answers the survey once (easy, ok or hard, and an optional suggestion), kept for the owner', async () => {
+  const { sendFeedback, readFeedback } = await import('../api/_account.js');
+  const redis = fakeRedis();
+  const { token, user } = await signUp({ username: 'Ana', password: 'segredo1', email: 'a@x.com' }, redis);
+  assert.equal((await sendFeedback({ token: 'nope', survey: 's1', choice: 'easy' }, redis)).status, 401);
+  assert.equal((await sendFeedback({ token, survey: 's1', choice: 'meh' }, redis)).ok, false, 'only easy, ok or hard');
+  assert.equal((await sendFeedback({ token, survey: 'bad survey!', choice: 'ok' }, redis)).ok, false);
+  const r = await sendFeedback({ token, survey: 's1', choice: 'easy', text: '  mais zumbis  '.padEnd(900, 'x'), level: 42 }, redis, new Date('2026-12-19T15:00:00Z'));
+  assert.equal(r.ok, true);
+  const rows = await readFeedback('s1', redis);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].name, 'Ana');
+  assert.equal(rows[0].choice, 'easy');
+  assert.equal(rows[0].level, 42);
+  assert.ok(rows[0].text.startsWith('mais zumbis') && rows[0].text.length <= 500);
+  await sendFeedback({ token, survey: 's1', choice: 'hard', text: '' }, redis);
+  assert.equal((await readFeedback('s1', redis)).length, 1, 'answering again keeps one answer per player (the latest)');
+  assert.equal(user.id.length > 0, true);
+});

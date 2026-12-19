@@ -294,6 +294,13 @@ export const ACHIEVEMENT_STATS = deepFreeze(['kills', 'dogs', 'cards', 'river', 
 // The server refuses scores above `maxScore`.
 // `mixFrom`: from that day on the day's hash is scrambled before picking the operation (before it, days next to each
 // other fell on nearly the same operation: 117, 116, 115, 114...); earlier days keep the operation they had.
+// The survey on the menu (the owner asked in 2026-12-19): asked once per account (a new `id` asks everyone again), to
+// whoever has reached Operation `fromLevel` (every account that already played is past it; new ones wait until there);
+// it cannot be closed without a choice. Up to `earlyUntil` it adds the owner's note that the start is meant to be easy.
+// `textMax`: the optional suggestion.
+export const SURVEY = deepFreeze({ id: '2026-12-19', fromLevel: 5, earlyUntil: 10, textMax: 500,
+  choices: [['easy', 'ESTÁ FÁCIL'], ['ok', 'ESTÁ BOM'], ['hard', 'ESTÁ DIFÍCIL']] });
+
 export const DAILY = deepFreeze({ from: 30, minOp: 40, maxOp: 160, mixFrom: '2026-12-18', potEvery: 30, playerShare: 0.3,
   points: { kill: 1, soldier: 10, boss: 600, bossPerSecond: 10 }, maxScore: 50000,
   // From `varietyFrom` on (the owner asked, 2026-12-18) each day also draws, apart from the operation: the scene (any

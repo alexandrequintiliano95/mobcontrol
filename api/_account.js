@@ -151,6 +151,28 @@ export async function setEmail({ token, email } = {}, redis) {
   return { status: 200, ok: true };
 }
 
+// The survey on the menu (the owner asked in 2026-12-19): how the game feels (easy, ok or hard) and an optional
+// suggestion, one answer per player and survey (the latest), kept in feedback:s<season>:<survey> for the owner
+// (tools/feedback.mjs). Never shown to other players.
+const FEEDBACK_CHOICES = ['easy', 'ok', 'hard'];
+export async function sendFeedback({ token, survey, choice, text, level } = {}, redis, now = new Date()) {
+  const user = await sessionUser(token, redis);
+  if (!user) return { status: 401, ok: false, error: 'Entre de novo na sua conta.' };
+  if (typeof survey !== 'string' || !/^[a-z0-9-]{1,20}$/.test(survey)) return { status: 400, ok: false, error: 'pesquisa desconhecida' };
+  if (!FEEDBACK_CHOICES.includes(choice)) return { status: 400, ok: false, error: 'Escolha uma opção.' };
+  const note = typeof text === 'string' ? text.replace(/\s+/g, ' ').trim().slice(0, 500) : '';
+  const answer = { name: user.name, choice, text: note, level: Number.isInteger(level) && level > 0 ? level : null, at: now.toISOString() };
+  await redis([['HSET', `feedback:s${SEASON}:${survey}`, user.id, JSON.stringify(answer)]]);
+  return { status: 200, ok: true };
+}
+// All the answers to a survey, newest first.
+export async function readFeedback(survey, redis) {
+  const [flat] = await redis([['HGETALL', `feedback:s${SEASON}:${survey}`]]);
+  const rows = [];
+  for (let i = 0; i + 1 < (flat ?? []).length; i += 2) { try { rows.push({ id: flat[i], ...JSON.parse(flat[i + 1]) }); } catch { /* skip */ } }
+  return rows.sort((a, b) => (a.at < b.at ? 1 : -1));
+}
+
 // Changing the user name (the owner asked for a button in the game): same id, progress, ranking places and password.
 // At most one change an hour, so names in the ranking do not keep flipping.
 export async function renameUser({ token, username } = {}, redis) {
