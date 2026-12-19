@@ -382,10 +382,10 @@ export function createUi(doc) {
     feedback(chosen = null, message = '', early = false) {
       const p = doc.createElement('p');
       p.textContent = 'O que você está achando do Peteco? Sua resposta ajuda a deixar o jogo melhor.';
-      // Early on (the owner's own words): the start is easy on purpose.
+      // Early on: the start is easy on purpose, and it gets harder (the owner's idea, in the game's own words).
       const note = doc.createElement('p');
       note.className = 'fb-note';
-      note.textContent = early ? 'Tá fácil porque tá no começo, mas espera só pra tu ver aí, paizão!' : '';
+      note.textContent = early ? 'O começo é mais tranquilo de propósito. Daqui pra frente o jogo vai apertando, então se prepara!' : '';
       const row = doc.createElement('div');
       row.className = 'fb-choices';
       for (const [id, label] of SURVEY.choices) {
