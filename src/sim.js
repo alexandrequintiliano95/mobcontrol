@@ -3,7 +3,7 @@ import {
   ROAD_HALF, SQUAD_SPEED, STEER_SPEED, SOLDIER_RADIUS, SOLDIER_FOLLOW, MAX_SOLDIERS,
   BULLET_SPEED, BULLET_RANGE, KILL_REWARD, BARREL_RADIUS, RECRUIT_SPEED, WEAPONS, bossDps, BOSS_GAP,
   GATE_PER_DAMAGE, GATE_MAX, GATE_FULL_SQUAD, TANK, ZOMBIES, ZOMBIE_ACTIVATE_DIST, ZOMBIE_HOMING, BOSS, BOSS_LATE, BOSS_HIGH,
-  CARDS, MODIFIERS, UPGRADE_TOUGHNESS, PLATOON, DOG, ITEMS, WEAPON_BARREL, BOSS_MINIONS, BOSS_SPECIALS, THEMES, PET, PET_SPECS, weaponDps,
+  CARDS, MODIFIERS, UPGRADE_TOUGHNESS, PLATOON, DOG, ITEMS, WEAPON_BARREL, BOSS_MINIONS, BOSS_SPECIALS, THEMES, PET, PET_SPECS, weaponDps, TUNING, tuningAt,
 } from './config.js';
 import { formationOffsets, formationHalfWidth, formationRadius, platoonOf, platoonCount } from './formation.js';
 import { createRng } from './rng.js';
@@ -54,7 +54,7 @@ export function createGame(level, options = {}) {
     recruits: [],
     bullets: [],
     barrels: [],
-    gates: level.gates.map((g) => ({ id: g.id, side: g.side, z: g.z, value: g.value, passed: false })),
+    gates: level.gates.map((g) => ({ id: g.id, side: g.side, z: g.z, value: g.value, start: g.value, passed: false })),
     cards: (level.cards ?? []).map((c) => ({ id: c.id, z: c.z, options: [...c.options], passed: false, picked: null, pickedAt: null })),
     buffs: {},
     // Radioactive puddles (dogs) and, at the military base, mines (they never dry up).
@@ -639,7 +639,7 @@ function moveSquad(game, dt, input) {
         minHp = Math.max(minHp, B.efficiency * n * bossDps(w) * (walkIn + (B.lossShare * n) / B.killRate));
       }
       if (game.boss.hp < minHp) game.boss.hp = game.boss.maxHp = Math.round(minHp);
-      const scale = game.toughness * (isGiant(game) ? MODIFIERS.giantBoss.bossHp : 1) * (1 + ((game.level.pressure ?? 1) - 1) * PRESSURE_BOSS);
+      const scale = game.toughness * (isGiant(game) ? MODIFIERS.giantBoss.bossHp : 1) * (1 + ((game.level.pressure ?? 1) - 1) * PRESSURE_BOSS) * (TUNING[game.level.tuning] ? tuningAt(TUNING[game.level.tuning].bossHp, game.level.number) : 1);
       game.boss.hp = game.boss.maxHp = Math.round(game.boss.hp * scale);
       game.events.push({ type: 'bossSpawn' });
     }
@@ -890,7 +890,10 @@ function hitTargets(game, b, targets) {
       game.hits++;
       // Big squads fire many more shots, so each shot counts less (full point up to GATE_FULL_SQUAD soldiers).
       const scale = Math.min(1, GATE_FULL_SQUAD / Math.max(1, game.soldiers.length));
-      t.ref.value = Math.max(t.ref.value, Math.min(GATE_MAX, t.ref.value + (b.gateDamage ?? b.damage) * GATE_PER_DAMAGE * scale)); // shots raise a gate up to GATE_MAX, never lower it
+      // With a TUNING, a gate that started red goes only up to its redGateCap.
+      const T = TUNING[game.level.tuning];
+      const top = T && t.ref.start < 0 ? Math.min(GATE_MAX, tuningAt(T.redGateCap, game.level.number)) : GATE_MAX;
+      t.ref.value = Math.max(t.ref.value, Math.min(top, t.ref.value + (b.gateDamage ?? b.damage) * GATE_PER_DAMAGE * scale)); // shots raise a gate up to GATE_MAX, never lower it
       return true;
     }
     if (!t.ref.alive) continue;

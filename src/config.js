@@ -303,6 +303,15 @@ export const ACHIEVEMENT_STATS = deepFreeze(['kills', 'dogs', 'cards', 'river', 
 // `keep` of each.
 export const RECORD = deepFreeze({ users: ['f7b99ee6-08a8-4d91-bf3f-a82a6dca1487'], keep: 100, maxBytes: 900000 });
 
+// Difficulty being recalibrated with the autopilot that now plays like the owner (2026-12-19), first tried only on his
+// test account (RECORD.users; `tuning` of generateLevel/generateBonus, `level.tuning`): a gate that started red can be
+// shot up only to `redGateCap` (he turned every red gate into +30), zombies get `zombieHp` times their life and the boss
+// `bossHp` times. Everyone else plays without it.
+// Each value can also be a list of [from operation, value] steps (see tuningAt).
+export const TUNING = deepFreeze({ next: { redGateCap: [[1, 10], [31, 0]], zombieHp: [[1, 1], [31, 1.1], [51, 1.3]], bossHp: [[1, 1], [51, 1.6]] } });
+// A TUNING value for operation n: a plain number, or the last [from, value] step reached.
+export const tuningAt = (v, n) => (Array.isArray(v) ? v.reduce((cur, [from, x]) => (n >= from ? x : cur), v[0][1]) : v);
+
 export const SURVEY = deepFreeze({ id: '2026-12-19', fromLevel: 5, earlyUntil: 10, textMax: 500,
   choices: [['easy', 'ESTÁ FÁCIL'], ['ok', 'ESTÁ BOM'], ['hard', 'ESTÁ DIFÍCIL']] });
 

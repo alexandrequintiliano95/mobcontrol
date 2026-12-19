@@ -2,7 +2,7 @@
 import { createRng } from './rng.js';
 import { BLUE_GATE_MAX, RED_GATE_MAX, FINAL_GATE_MAX, FINAL_GATE_LATE, WEAPON_BARREL, WEAPON_FROM, ROAD_HALF, WEAPONS, WEAPON_ORDER, ZOMBIES, MAX_SOLDIERS, BOSS_KINDS, TANK, SQUAD_SPEED, BOSS_GAP, BOSS, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL,
   MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, CARDS, CARD_FROM_LEVEL, DOG, BONUS, SPITTER_FROM, BAT_FROM, NEW_BOSSES_FROM, ALL_BOSS_KINDS,
-  THEME_BLOCK, THEME_CYCLE, THEMES } from './config.js';
+  THEME_BLOCK, THEME_CYCLE, THEMES, TUNING, tuningAt } from './config.js';
 
 // Difficulty knobs, grouped for tuning.
 export const DIFFICULTY = {
@@ -68,7 +68,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 // tuned for the default draw (attempt 0), so a lucky or unlucky draw makes that try easier or harder.
 // `daily`: the daily challenge's own draws (see dailyFor): its scene, boss, modifiers and weapons replace the operation's.
 // The road is still laid out for the operation's own weapons, as with any try's draw.
-export function generateLevel(n, attempt = 0, { plain = false, daily = null } = {}) {
+export function generateLevel(n, attempt = 0, { plain = false, daily = null, tuning = null } = {}) {
   const D = DIFFICULTY;
   // From operation 50 on: softer barrels and a boss sized to what the squad can beat (lower operations keep their tuning).
   const late = n >= D.lateFrom;
@@ -362,13 +362,24 @@ export function generateLevel(n, attempt = 0, { plain = false, daily = null } = 
     // this is only the floor for a small squad.
     level.boss.hp = D.lateBossPerLevel * n;
   }
+  return tune(level, tuning);
+}
+
+// A difficulty being tried on the test account (TUNING): the same road, tougher zombies (the boss and the red gates are
+// handled at play time, in sim.js).
+function tune(level, tuning) {
+  const T = TUNING[tuning];
+  if (!T) return level;
+  level.tuning = tuning;
+  const mul = tuningAt(T.zombieHp, level.number);
+  for (const z of level.zombies) z.hp *= mul;
   return level;
 }
 
 // River stage of operation n (see BONUS): that operation's road with no rules, cards, dogs nor tank, softer hordes and a
 // current; no boss (the end of the road is the finish).
-export function generateBonus(n, attempt = 0) {
-  const level = generateLevel(n, attempt, { plain: true });
+export function generateBonus(n, attempt = 0, { tuning = null } = {}) {
+  const level = generateLevel(n, attempt, { plain: true, tuning });
   level.bonus = true;
   level.theme = 'river';
   level.mines = [];

@@ -354,7 +354,9 @@ function newGame() {
   const ev = dailyRun ? null : weekendEvent();
   const perks = DEMO ? undefined : loadout ? loadout.perks : perksFrom(save.upgrades, save.training);
   if (perks && ev?.cardTime) perks.cardTime *= ev.cardTime;
-  const lvl = bonusOp ? generateBonus(bonusOp, attempt) : dailyRun ? generateLevel(dailyRun.op, dailyRun.attempt, { daily: dailyRun.theme ? dailyRun : null }) : generateLevel(levelNumber, attempt);
+  // The difficulty being recalibrated (TUNING) is on only for the test account (RECORD.users), never in the daily challenge.
+  const tuning = !DEMO && auth && RECORD.users.includes(auth.user.id) ? 'next' : null;
+  const lvl = bonusOp ? generateBonus(bonusOp, attempt, { tuning }) : dailyRun ? generateLevel(dailyRun.op, dailyRun.attempt, { daily: dailyRun.theme ? dailyRun : null }) : generateLevel(levelNumber, attempt, { tuning });
   // The war dog goes with its specialization (the daily challenge brings its own); the Farejador's finds vary per try.
   const petOption = loadout ? loadout.pet : !DEMO && save.pet?.on ? save.pet.spec ?? 'attack' : false;
   game = createGame(lvl, { perks, items: carried, pet: petOption, petSeed: dailyRun ? dailyRun.attempt : attempt });
@@ -363,7 +365,7 @@ function newGame() {
   const extraAdd = Math.max(0, flags.soldiers - 1);
   recording = !DEMO && auth && RECORD.users.includes(auth.user.id) ? startRecord({
     kind: bonusOp ? 'bonus' : dailyRun ? 'daily' : 'normal', op: bonusOp ?? (dailyRun ? dailyRun.op : levelNumber),
-    attempt: dailyRun ? dailyRun.attempt : attempt, daily: dailyRun?.theme ? dailyRun : null, at: Date.now(),
+    attempt: dailyRun ? dailyRun.attempt : attempt, daily: dailyRun?.theme ? dailyRun : null, at: Date.now(), tuning: dailyRun ? null : tuning,
     options: { perks, items: carried, pet: petOption, petSeed: dailyRun ? dailyRun.attempt : attempt }, adds: [ev?.soldiers ?? 0, extraAdd],
   }) : null;
   game.skin = wornSkin(save, dailyDay());
