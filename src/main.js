@@ -227,8 +227,12 @@ async function sendPot(show = false) {
 // another device can neither lose nor double one.
 // Prizes the server had waiting, shown once on the menu: pots, championship places and the emperor.
 let prizeNote = { pot: 0, champ: [], emperor: false };
+// The Brasília day the prizes were last asked for: the game also asks again when the day turns with it open (it only
+// asked on opening, so a champion who kept the game open past midnight had the crown on the boards but not the emperor).
+let prizesDay = null;
 async function checkPrizes() {
   if (!auth) return;
+  prizesDay = dailyDay();
   const r = await fetchPrizes(auth.token);
   if (!r?.ok) return;
   // Yesterday's daily champion: the emperor for today (and the count of titles, for the barracks).
@@ -413,6 +417,7 @@ const weekendEvent = () => (DEMO ? null : WEEKEND_EVENTS[eventFor(new Date())] ?
 const menuData = () => ({ event: weekendEvent(), daily: DEMO || !dailyUnlocked(save) ? null : { ...dailyFor(dailyDay()), best: save.daily?.day === dailyDay() ? save.daily.best : 0 }, level: levelNumber, coins: save.coins, user: userName(), rank: rankOf(meritOf(save)), bonus: DEMO ? null : bonusFor(save) });
 function menuPopups() {
   if (state !== 'menu' || popupOpen || DEMO) return;
+  if (auth && prizesDay && prizesDay !== dailyDay()) { checkPrizes().catch(() => {}).then(() => { ui.show('menu', menuData()); menuPopups(); }); return; }
   const news = newsFor(storageOrNull(), save.level <= 1 && !auth);
   if (news) { popupOpen = true; ui.news(news); return; }
   // The survey (SURVEY): once per account, for whoever has played a few runs; it only closes with an answer.
