@@ -213,9 +213,9 @@ export function generateLevel(n, attempt = 0, { plain = false, daily = null } = 
         if (drawnTiers.length === 1 && repeatRng.chance(WEAPON_BARREL.repeatChance)) drawTier = drawnTiers[0];
       } else drawTier = tier;
       // Before SNIPER_FROM_LEVEL the sniper is no weapon barrel (the owner found the start too easy with it): the bazooka
-      // takes its place, or the submachine gun where the bazooka is still too strong for the slot. The road was laid out
-      // for the tier, so it does not change.
-      if (n < SNIPER_FROM_LEVEL && WEAPON_ORDER[drawTier] === 'sniper') drawTier = WEAPON_ORDER.indexOf(maxTier >= WEAPON_ORDER.indexOf('bazooka') ? 'bazooka' : 'smg');
+      // takes its place, which also clears whole hordes (with the SMG there Operations 5 and 15 became unwinnable for
+      // the autopilot: 0 of 12). The road was laid out for the tier, so it does not change.
+      if (n < SNIPER_FROM_LEVEL && WEAPON_ORDER[drawTier] === 'sniper') drawTier = WEAPON_ORDER.indexOf('bazooka');
       drawnTiers.push(drawTier);
       // From operation 30 the last pickup is the tank instead of a weapon.
       const reward = n >= TANK.fromLevel && k === weaponSlots.length - 1 ? { kind: 'tank' } : { kind: 'weapon', weapon: WEAPON_ORDER[drawTier] };
