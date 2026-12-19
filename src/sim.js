@@ -168,6 +168,7 @@ export function stepGame(game, dt, input) {
   moveSquad(game, dt, input);
   sizeBarrels(game);
   moveSoldiers(game, dt);
+  fixRedGates(game);
   fire(game, dt);
   moveTank(game, dt);
   movePet(game, dt);
@@ -801,6 +802,26 @@ function moveSoldiers(game, dt) {
   }
 }
 
+// With a TUNING, a gate that started red reaches its top only if every shot of the whole squad lands on it from the
+// moment it comes in reach until the squad walks through (the owner: "+30 somente se pegar todos os tiros"). When the
+// front of the squad gets it in reach, each shot's worth is fixed: what is missing, over what a perfect squad would add
+// until it gets there (the soldiers behind start that much later). Never more than a plain shot.
+function fixRedGates(game) {
+  const T = TUNING[game.level.tuning];
+  if (!T || !game.soldiers.length) return;
+  const w = WEAPONS[game.squad.weapon];
+  const range = (w.range ?? BULLET_RANGE) * (THEMES[game.level.theme]?.range ?? 1);
+  for (const g of game.gates) {
+    if (g.passed || g.start >= 0 || g.rate != null || g.z - game.squad.z > range + BULLET_SPAWN_AHEAD) continue;
+    const top = Math.min(GATE_MAX, tuningAt(T.redGateCap, game.level.number));
+    const speed = SQUAD_SPEED * (game.time < (game.sprintUntil ?? 0) ? ITEMS.speed.speed : 1);
+    const behind = game.soldiers.reduce((sum, s) => sum + Math.max(0, game.squad.z - s.z), 0) / game.soldiers.length;
+    const perSecond = Math.min(game.soldiers.length, GATE_FULL_SQUAD) * w.damage * (w.gateBoost ?? 1) * GATE_PER_DAMAGE * fireRate(game, w);
+    const full = perSecond * Math.max(0, g.z - game.squad.z - behind) / speed * T.redGateFull;
+    g.rate = full > 0 ? Math.min(1, Math.max(0, top - g.value) / full) : 1;
+  }
+}
+
 function fire(game, dt) {
   const w = WEAPONS[game.squad.weapon];
   const dmg = w.damage * fireDamage(game);
@@ -893,7 +914,7 @@ function hitTargets(game, b, targets) {
       // With a TUNING, a gate that started red goes only up to its redGateCap.
       const T = TUNING[game.level.tuning];
       const top = T && t.ref.start < 0 ? Math.min(GATE_MAX, tuningAt(T.redGateCap, game.level.number)) : GATE_MAX;
-      const rate = T && t.ref.start < 0 ? tuningAt(T.redGateRate ?? 1, game.level.number) : 1;
+      const rate = T && t.ref.start < 0 ? (t.ref.rate ?? 1) : 1;
       t.ref.value = Math.max(t.ref.value, Math.min(top, t.ref.value + (b.gateDamage ?? b.damage) * GATE_PER_DAMAGE * scale * rate)); // shots raise a gate up to GATE_MAX, never lower it
       return true;
     }

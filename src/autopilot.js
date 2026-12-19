@@ -27,8 +27,14 @@ export function gateAtArrival(game, g) {
   // A tuning may cap the gates that started red (TUNING.redGateCap).
   const T = TUNING[game.level.tuning];
   const top = T && g.start < 0 ? Math.min(GATE_MAX, tuningAt(T.redGateCap, game.level.number)) : GATE_MAX;
-  const rate = T && g.start < 0 ? tuningAt(T.redGateRate ?? 1, game.level.number) : 1;
-  return Math.min(top, Math.max(g.value, g.value + perSecond * rate * shootFor));
+  // Under a tuning, a red gate reaches its top only with every shot landing over the whole time it is in reach
+  // (fullFireRate in the sim): the pilot, landing `hitShare` of them, gets that share of what is missing.
+  if (T && g.start < 0) {
+    if (g.rate != null) return Math.min(top, Math.max(g.value, g.value + perSecond * g.rate * shootFor));
+    const reach = range / SQUAD_SPEED;
+    return Math.min(top, g.value + GATE_AIM.hitShare * (top - g.value) * Math.min(1, shootFor / reach));
+  }
+  return Math.min(top, Math.max(g.value, g.value + perSecond * shootFor));
 }
 const gateTop = (game, g) => (TUNING[game.level.tuning] && g.start < 0 ? Math.min(GATE_MAX, tuningAt(TUNING[game.level.tuning].redGateCap, game.level.number)) : GATE_MAX);
 const worthPumping = (game, g) => g.value < gateTop(game, g) - 0.5 && gateAtArrival(game, g) >= (committed.get(game) === g.id ? GATE_AIM.keepValue : GATE_AIM.minValue);
