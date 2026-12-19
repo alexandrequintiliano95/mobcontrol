@@ -3,6 +3,13 @@
 // they saw (the owner asked: those who saw the earlier ones should see only the new), under the newest batch's title.
 const batch = (id, title, items) => Object.freeze({ id, title, items: Object.freeze(items.map((it) => Object.freeze(it))) });
 export const NEWS_BATCHES = Object.freeze([
+  batch('2026-12-19a', 'O JOGO FICOU MAIS DESAFIADOR!', [
+    ['Portão vermelho', 'Para virar positivo, o batalhão precisa acertar todos os tiros desde que o portão entra no alcance. Mire cedo e não saia da frente dele.'],
+    ['Recompensa proporcional', 'Da Operação 31 em diante, o vermelho vira no máximo um quarto do tamanho: um -60 vai até +15, um -120 até +30.'],
+    ['Zumbis e chefão', 'Zumbis mais resistentes da Operação 31 em diante e chefão mais forte da 51 em diante. Guarde os itens para a luta.'],
+    ['Barril de arma', 'Com uma horda na frente, ele fica mais fácil de quebrar.'],
+    ['Pesquisa', 'Conte no menu o que está achando do jogo e mande sugestões.'],
+  ]),
   batch('2026-12-18a', 'CÃO DE GUERRA ESPECIALIZADO E CAMPEONATO DO DESAFIO!', [
     ['Cão de guerra', 'Quatro especializações: Ataque (já vem com o cão), Resgate, Farejador e Guarda. Veja e troque na aba Itens do quartel.'],
     ['Desafio do dia', 'Cada dia sorteia cenário, chefão, armas, modificadores e o cão. Durante a partida você vê se está melhor ou pior que a sua melhor tentativa.'],
