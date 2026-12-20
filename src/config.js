@@ -301,7 +301,10 @@ export const ACHIEVEMENT_STATS = deepFreeze(['kills', 'dogs', 'cards', 'river', 
 // Run recorder (src/recorder.js, tools/replay.mjs; the owner asked in 2026-12-19, to calibrate the autopilot on how he
 // really plays): only these account ids record their runs (his test account "Charmander"); the server keeps the last
 // `keep` of each.
-export const RECORD = deepFreeze({ users: ['f7b99ee6-08a8-4d91-bf3f-a82a6dca1487'], keep: 100, maxBytes: 900000 });
+// Since 2026-12-20 every account is recorded (`all`; the owner wants to see how the players play), but the ones in
+// `skip` (his main account, which he asked to leave out); `users` is his test account (Charmander), recorded first.
+export const RECORD = deepFreeze({ all: true, skip: ['56bde8d0-c3d0-47a1-a962-8f5c4bfbba5a'], users: ['f7b99ee6-08a8-4d91-bf3f-a82a6dca1487'], keep: 100, maxBytes: 900000 });
+export const recordsRuns = (id) => !!id && (RECORD.users.includes(id) || (RECORD.all && !RECORD.skip.includes(id)));
 
 // Difficulty being recalibrated with the autopilot that now plays like the owner (2026-12-19), first tried only on his
 // test account (RECORD.users; `tuning` of generateLevel/generateBonus, `level.tuning`): a gate that started red reaches

@@ -4,7 +4,7 @@
 // older season's saves stay untouched).
 import { scrypt, randomBytes, randomUUID, timingSafeEqual, createHash } from 'node:crypto';
 import { promisify } from 'node:util';
-import { SEASON, RECORD } from '../src/config.js';
+import { SEASON, RECORD, recordsRuns } from '../src/config.js';
 import { dailyDay } from '../src/progress.js';
 
 const hashOf = promisify(scrypt);
@@ -156,7 +156,7 @@ export async function setEmail({ token, email } = {}, redis) {
 export async function saveRecord({ token, record } = {}, redis) {
   const user = await sessionUser(token, redis);
   if (!user) return { status: 401, ok: false, error: 'Entre de novo na sua conta.' };
-  if (!RECORD.users.includes(user.id)) return { status: 403, ok: false, error: 'gravação desligada' };
+  if (!recordsRuns(user.id)) return { status: 403, ok: false, error: 'gravação desligada' };
   const json = JSON.stringify(record ?? null);
   if (!record || typeof record !== 'object' || !Array.isArray(record.inputs) || json.length > RECORD.maxBytes) return { status: 400, ok: false, error: 'gravação inválida' };
   const key = `rec:s${SEASON}:${user.id}`;

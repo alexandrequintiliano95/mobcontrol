@@ -11,7 +11,7 @@ import { loadAuth, saveAuth, signUp, logIn, logOut, pushSave, pullSave, emailSta
 import { startRecord, recordStep, recordItem, finishRecord } from './recorder.js';
 import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
-import { WEAPONS, CARDS, THEMES, WEEKEND_EVENTS, ITEMS, PET_SPECS, SURVEY, RECORD } from './config.js';
+import { WEAPONS, CARDS, THEMES, WEEKEND_EVENTS, ITEMS, PET_SPECS, SURVEY, recordsRuns } from './config.js';
 import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked, dailyDay, dailyPoints, dailyLoadout, petIsGold, namePet, applyPrizes, buyPetSpec, pickPetSpec, petFindReward, splitAt, splitNote, standingLines, grantEmperor, wornSkin, toggleEmperor } from './progress.js';
 import { newsFor, markNewsSeen } from './news.js';
 import { sendScore, loadBoard, sendDailyWin, fetchStanding, fetchHistory, fetchChamp, fetchPrizes, ackPrizes } from './ranking.js';
@@ -361,9 +361,9 @@ function newGame() {
   const petOption = loadout ? loadout.pet : !DEMO && save.pet?.on ? save.pet.spec ?? 'attack' : false;
   game = createGame(lvl, { perks, items: carried, pet: petOption, petSeed: dailyRun ? dailyRun.attempt : attempt });
   if (ev?.soldiers) addSoldiers(game, ev.soldiers);
-  // The owner's test account records the run (see RECORD), to replay it exactly and calibrate the autopilot.
+  // Every account but the owner's main one records the run (see RECORD), to replay it exactly and see how they play.
   const extraAdd = Math.max(0, flags.soldiers - 1);
-  recording = !DEMO && auth && RECORD.users.includes(auth.user.id) ? startRecord({
+  recording = !DEMO && auth && recordsRuns(auth.user.id) ? startRecord({
     kind: bonusOp ? 'bonus' : dailyRun ? 'daily' : 'normal', op: bonusOp ?? (dailyRun ? dailyRun.op : levelNumber),
     attempt: dailyRun ? dailyRun.attempt : attempt, daily: dailyRun?.theme ? dailyRun : null, at: Date.now(), tuning: dailyRun ? null : tuning,
     options: { perks, items: carried, pet: petOption, petSeed: dailyRun ? dailyRun.attempt : attempt }, adds: [ev?.soldiers ?? 0, extraAdd],

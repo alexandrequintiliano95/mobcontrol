@@ -1,6 +1,6 @@
 // Replays the runs recorded by the owner's test account (see RECORD and src/recorder.js) and compares each with the
 // autopilot on the same road and loadout. Reads the same Redis as the game: needs KV_REST_API_URL and KV_REST_API_TOKEN.
-// Usage: node tools/replay.mjs [how many, default 10] [account id, default the first of RECORD.users]
+// Usage: node tools/replay.mjs [how many, default 10] [player name or account id, default the test account]
 import { redisFromEnv } from '../api/_rank.js';
 import { readRecords } from '../api/_account.js';
 import { RECORD } from '../src/config.js';
@@ -9,9 +9,11 @@ import { createGame, stepGame, addSoldiers } from '../src/sim.js';
 import { autopilot } from '../src/autopilot.js';
 
 const count = Math.max(1, Number(process.argv[2]) || 10);
-const id = process.argv[3] || RECORD.users[0];
 const redis = redisFromEnv();
 if (!redis) { console.error('Faltam as variáveis do Redis (KV_REST_API_URL e KV_REST_API_TOKEN).'); process.exit(1); }
+const who = process.argv[3];
+const [byName] = who ? await redis([['HGET', `account:${who.toLowerCase()}`, 'id']]) : [null];
+const id = byName || who || RECORD.users[0];
 
 // Soldiers at 25%, 50% and 75% of the road and when the boss shows up; losses and the end.
 function track(game, marks) {

@@ -183,12 +183,17 @@ test('feedback: a logged-in player answers the survey once (easy, ok or hard, an
   assert.equal(user.id.length > 0, true);
 });
 
-test('recorded runs: only the accounts in RECORD.users may send them, and the newest RECORD.keep stay', async () => {
+test('recorded runs: every account sends them (but the ones in RECORD.skip), and the newest RECORD.keep stay', async () => {
   const { saveRecord, readRecords } = await import('../api/_account.js');
-  const { RECORD } = await import('../src/config.js');
+  const { RECORD, recordsRuns } = await import('../src/config.js');
   const redis = fakeRedis();
   const other = await signUp({ username: 'Bia', password: 'segredo1', email: 'b@x.com' }, redis);
-  assert.equal((await saveRecord({ token: other.token, record: { inputs: [] } }, redis)).status, 403, 'not the test account');
+  assert.equal((await saveRecord({ token: other.token, record: { inputs: [], steps: 1, meta: { op: 7 } } }, redis)).ok, true, 'any player is recorded');
+  assert.equal((await readRecords(other.user.id, redis))[0].meta.op, 7);
+  assert.equal(recordsRuns(RECORD.skip[0]), false, 'the owner asked to leave his main account out');
+  const skipped = await signUp({ username: 'Dono', password: 'segredo1', email: 'd@x.com' }, redis);
+  await redis([['SET', `session:${skipped.token}`, JSON.stringify({ id: RECORD.skip[0], name: 'Dono' })]]);
+  assert.equal((await saveRecord({ token: skipped.token, record: { inputs: [] } }, redis)).status, 403);
   const { token, user } = await signUp({ username: 'Charmander', password: 'segredo1', email: 'c@x.com' }, redis);
   await redis([['HSET', 'account:charmander', 'id', RECORD.users[0]], ['SET', `session:${token}`, JSON.stringify({ id: RECORD.users[0], name: 'Charmander' })]]);
   assert.equal((await saveRecord({ token, record: { inputs: [], steps: 1, meta: { op: 3 } } }, redis)).ok, true);
