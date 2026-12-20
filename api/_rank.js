@@ -50,14 +50,17 @@ export function checkScore(s, now = new Date(), user = null) {
   const name = cleanName(user.name);
   const whole = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
   if (!name || !whole(s.level, LIMITS.level) || !whole(s.missions, LIMITS.missions) || !whole(s.coins, LIMITS.coins)) return null;
-  if (!whole(s.stars, 3 * s.level) || !whole(s.weekWins, LIMITS.weekWins)) return null;
+  if (!Number.isInteger(s.stars) || s.stars < 0 || !whole(s.weekWins, LIMITS.weekWins)) return null;
+  // More stars than the operation allows are cut down rather than refused: a save the owner set back to an earlier
+  // operation keeps its stars, and refusing them lost every score of that account, its daily challenge included.
+  const stars = Math.min(s.stars, 3 * s.level);
   // Merit and the golden name came later: a score without them counts as none.
   const merit = s.merit ?? 0;
   if (!whole(merit, LIMITS.merit)) return null;
   // Achievements (medals) came later still: none when missing.
   const medals = s.medals ?? 0;
   if (!whole(medals, LIMITS.medals)) return null;
-  return { id: user.id, name, level: s.level, stars: s.stars, missions: s.missions, coins: s.coins, weekWins: s.week === weekKey(now) ? s.weekWins : 0, merit, gold: s.gold === true, medals };
+  return { id: user.id, name, level: s.level, stars, missions: s.missions, coins: s.coins, weekWins: s.week === weekKey(now) ? s.weekWins : 0, merit, gold: s.gold === true, medals };
 }
 
 // Only a signed-in player (body.token) can send a score, and only for their own account.

@@ -23,7 +23,9 @@ test('impossible scores are refused', () => {
   assert.equal(checkScore(score(), NOW, null), null, 'no account, no score');
   assert.equal(checkScore(score({ id: 'someone-else', name: 'Fake' }), NOW, ANA).id, ID, 'id and name come from the account');
   assert.equal(checkScore(score({ level: 1e6 }), NOW, ANA), null);
-  assert.equal(checkScore(score({ stars: 3 * 120 + 1 }), NOW, ANA), null, 'more stars than operations allow');
+  // More stars than the operation allows (a save set back to an earlier operation keeps its stars): cut down, not refused,
+  // or the rest of the score (the daily challenge included) would be lost.
+  assert.equal(checkScore(score({ stars: 3 * 120 + 1 }), NOW, ANA).stars, 3 * 120);
   assert.equal(checkScore(score({ coins: -5 }), NOW, ANA), null);
   assert.equal(checkScore(score({ weekWins: 1.5 }), NOW, ANA), null);
   assert.equal(checkScore(score({ week: '2020-W01' }), NOW, ANA).weekWins, 0, 'wins of another week do not count');
