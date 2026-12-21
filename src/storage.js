@@ -124,6 +124,8 @@ export function normalizeSave(data) {
     feedback: data.feedback && typeof data.feedback.id === 'string' && ['easy', 'ok', 'hard'].includes(data.feedback.choice)
       ? { id: data.feedback.id, choice: data.feedback.choice, text: typeof data.feedback.text === 'string' ? data.feedback.text.slice(0, 500) : '', sent: data.feedback.sent === true } : null,
     potChecked: typeof data.potChecked === 'string' ? data.potChecked : '',
+    // Where the player was when the current survey was first seen (see surveyDue in progress.js).
+    ...(data.surveyStart && typeof data.surveyStart.id === 'string' && Number.isInteger(data.surveyStart.wins) ? { surveyStart: { id: data.surveyStart.id, wins: data.surveyStart.wins } } : {}),
     daily: { day: typeof data.daily?.day === 'string' ? data.daily.day : '', best: Number.isInteger(data.daily?.best) ? data.daily.best : 0, paid: data.daily?.paid === true, splits: splitsOf(data.daily?.splits) },
     stats: statsOf(data.stats),
     prizes: prizesOf(data.prizes),
@@ -181,7 +183,7 @@ export const saveData = (save) => ({
   season: SEASON, level: save.level, sound: save.sound, vibe: save.vibe, seen: save.seen ?? [...DEFAULTS.seen], coins: save.coins ?? 0, upgrades: save.upgrades ?? noUpgrades(),
   items: save.items, missions: save.missions, skins: save.skins, skin: save.skin, rank: save.rank, updatedAt: save.updatedAt ?? 0, ...(save.reset ? { reset: save.reset } : {}),
   prankSeen: save.prankSeen ?? 0, streak: save.streak ?? streakOf(),
-  training: save.training ?? trainingOf(), bonusDone: save.bonusDone ?? 0, soundsOff: save.soundsOff ?? [], achievements: save.achievements ?? [], medalsPaid: save.medalsPaid ?? [], pet: save.pet ?? petOf(null), daily: save.daily ?? { day: '', best: 0, paid: false, splits: null }, potChecked: save.potChecked ?? '', stats: save.stats ?? statsOf(), prizes: save.prizes ?? {}, potPending: save.potPending ?? null, emperor: save.emperor ?? null, titles: save.titles ?? 0, feedback: save.feedback ?? null,
+  training: save.training ?? trainingOf(), bonusDone: save.bonusDone ?? 0, soundsOff: save.soundsOff ?? [], achievements: save.achievements ?? [], medalsPaid: save.medalsPaid ?? [], pet: save.pet ?? petOf(null), daily: save.daily ?? { day: '', best: 0, paid: false, splits: null }, potChecked: save.potChecked ?? '', stats: save.stats ?? statsOf(), prizes: save.prizes ?? {}, potPending: save.potPending ?? null, emperor: save.emperor ?? null, titles: save.titles ?? 0, feedback: save.feedback ?? null, ...(save.surveyStart ? { surveyStart: save.surveyStart } : {}),
 });
 
 // Stores the save, stamped with when (`now`), so two devices of one account can tell which is newer.

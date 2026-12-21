@@ -327,7 +327,9 @@ export function gateTopOf(tuning, n, gate) {
   return Math.min(GATE_MAX, tuningAt(T.redGateCap, n), -gate.start * tuningAt(T.redGateShare ?? Infinity, n));
 }
 
-export const SURVEY = deepFreeze({ id: '2026-12-19', fromLevel: 5, earlyUntil: 10, textMax: 500,
+// A new `id` asks everyone again; `afterWins` waits for that many operations won after the player first sees it (the
+// second round, 2026-12-21, asks how the new difficulty feels after 10 operations with it).
+export const SURVEY = deepFreeze({ id: '2026-12-21', fromLevel: 5, afterWins: 10, earlyUntil: 10, textMax: 500,
   choices: [['easy', 'ESTÁ FÁCIL'], ['ok', 'ESTÁ BOM'], ['hard', 'ESTÁ DIFÍCIL']] });
 
 export const DAILY = deepFreeze({ from: 30, minOp: 40, maxOp: 160, mixFrom: '2026-12-18', potEvery: 30, playerShare: 0.3,

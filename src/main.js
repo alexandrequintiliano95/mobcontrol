@@ -12,7 +12,7 @@ import { startRecord, recordStep, recordItem, finishRecord } from './recorder.js
 import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
 import { WEAPONS, CARDS, THEMES, WEEKEND_EVENTS, ITEMS, PET_SPECS, SURVEY, recordsRuns } from './config.js';
-import { winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked, dailyDay, dailyPoints, dailyLoadout, petIsGold, namePet, applyPrizes, buyPetSpec, pickPetSpec, petFindReward, splitAt, splitNote, standingLines, grantEmperor, wornSkin, toggleEmperor } from './progress.js';
+import { surveyDue, winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked, dailyDay, dailyPoints, dailyLoadout, petIsGold, namePet, applyPrizes, buyPetSpec, pickPetSpec, petFindReward, splitAt, splitNote, standingLines, grantEmperor, wornSkin, toggleEmperor } from './progress.js';
 import { newsFor, markNewsSeen } from './news.js';
 import { sendScore, loadBoard, sendDailyWin, fetchStanding, fetchHistory, fetchChamp, fetchPrizes, ackPrizes } from './ranking.js';
 import { weekKey } from './week.js';
@@ -402,7 +402,14 @@ let emailAsk = null, emailAskedNow = false, popupKind = null;
 // The survey: asked to logged-in players from Operation SURVEY.fromLevel on who have not answered this
 // SURVEY.id yet. The answer is kept in the save at once, so it is never asked twice, and sent (again later if offline).
 let fbChoice = null;
-const needsFeedback = () => !!auth && save.level >= SURVEY.fromLevel && save.feedback?.id !== SURVEY.id;
+// The survey (see surveyDue): the first look marks where the player is, so the save is kept when that changes.
+const needsFeedback = () => {
+  if (!auth) return false;
+  const before = save.surveyStart?.id;
+  const due = surveyDue(save, SURVEY);
+  if (save.surveyStart?.id !== before) persist();
+  return due;
+};
 function sendPendingFeedback() {
   const f = save.feedback;
   if (!auth || !f || f.sent || f.id !== SURVEY.id) return;
