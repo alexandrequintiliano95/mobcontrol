@@ -306,6 +306,7 @@ export function createUi(doc) {
           who.append(badge);
           person.append(emblemEl(doc, rk.index));
         }
+        if (r.noPrize) who.append(el('rank-noprize', 'fora do prêmio'));
         person.append(who);
         e.append(el('rank-pos', `${r.rank}º`), person, el('rank-score', r.score.toLocaleString('pt-BR')));
         return e;
@@ -318,6 +319,7 @@ export function createUi(doc) {
         return;
       }
       mine.replaceChildren(board.mine && !board.rows.some((r) => r.me) ? row({ ...board.mine, name: `${name} (você)`, me: true }) : el('', ''));
+      if (tab === 'week' && board.prizes) mine.prepend(el('champ-prizes', `Prêmios: 1º ${board.prizes[0].toLocaleString('pt-BR')} · 2º ${board.prizes[1].toLocaleString('pt-BR')} · 3º ${board.prizes[2].toLocaleString('pt-BR')} moedas`));
       list.replaceChildren(...(board.rows.length ? board.rows.map(row) : [el('rank-msg', 'Ninguém no ranking ainda. Seja o primeiro!')]));
       if (tab === 'daily') {
         const more = doc.createElement('button');
@@ -364,8 +366,9 @@ export function createUi(doc) {
       const lines = [];
       if (note.pot > 0) lines.push(`Você terminou em 1º no desafio do dia e levou o pote: +${note.pot.toLocaleString('pt-BR')} moedas.`);
       for (const c of note.champ) lines.push(`Você terminou o campeonato da semana em ${c.place}º lugar: +${c.coins.toLocaleString('pt-BR')} moedas.`);
+      for (const c of note.week ?? []) lines.push(`Você terminou a semana em ${c.place}º lugar no ranking SEMANAL: +${c.coins.toLocaleString('pt-BR')} moedas.`);
       if (note.emperor) lines.push('Como campeão de ontem, o uniforme IMPERADOR é seu até a meia-noite (já está vestido; dá para trocar no Quartel, aba Visual).');
-      const title = note.champ.length && !note.pot ? 'PRÊMIO DO CAMPEONATO!' : note.pot ? 'VOCÊ LEVOU O POTE!' : 'VOCÊ É O IMPERADOR!';
+      const title = note.week?.length && !note.champ.length && !note.pot ? 'PRÊMIO DA SEMANA!' : note.champ.length && !note.pot ? 'PRÊMIO DO CAMPEONATO!' : note.pot ? 'VOCÊ LEVOU O POTE!' : 'VOCÊ É O IMPERADOR!';
       this.popup({ tag: 'DESAFIO DO DIA', title, body: lines.map((t) => { const p = doc.createElement('p'); p.textContent = t; return p; }), button: 'OK' });
     },
     // The owner's joke (prank.js): one step of it.
@@ -379,6 +382,16 @@ export function createUi(doc) {
       const later = doc.createElement('button');
       later.className = 'ghost'; later.dataset.action = 'lead-later'; later.textContent = 'DEPOIS';
       this.popup({ tag: 'DESAFIO DO DIA', title: 'VOCÊ PERDEU A LIDERANÇA!', body: [...body, later], button: 'JOGAR O DESAFIO' });
+    },
+    // Somebody took the top of the weekly prize from this player (see WEEK_PRIZE).
+    weekLeadLost(l) {
+      const f = (n) => n.toLocaleString('pt-BR'), hours = Math.max(1, Math.round(l.endsIn / 3600000));
+      const time = hours >= 24 ? `${Math.floor(hours / 24)} ${Math.floor(hours / 24) === 1 ? 'dia' : 'dias'}${hours % 24 ? ` e ${hours % 24} h` : ''}` : `${hours} h`;
+      const body = [`${l.leader} passou você no ranking SEMANAL, com ${f(l.wins)} ${l.wins === 1 ? 'vitória' : 'vitórias'}. Você caiu para ${l.place}º no prêmio, com ${f(l.mine)}.`,
+        `Vença ${f(l.wins - l.mine + 1)} ${l.wins - l.mine + 1 === 1 ? 'operação' : 'operações'} para voltar ao topo e ficar com as ${f(l.prize)} moedas. A semana fecha em ${time}.`].map((t) => { const p = doc.createElement('p'); p.textContent = t; return p; });
+      const later = doc.createElement('button');
+      later.className = 'ghost'; later.dataset.action = 'lead-later'; later.textContent = 'DEPOIS';
+      this.popup({ tag: 'RANKING SEMANAL', title: 'VOCÊ PERDEU A LIDERANÇA!', body: [...body, later], button: 'JOGAR' });
     },
     // Asks an account made before sign-up wanted an e-mail for one (kept only with the account, never shown).
     askEmail(message = '') {

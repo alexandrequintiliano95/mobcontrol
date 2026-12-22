@@ -9,7 +9,7 @@ export function cleanName(name) {
 
 export const BOARD_INFO = {
   level: { tab: 'GERAL', what: 'Maior operação vencida' },
-  week: { tab: 'SEMANAL', what: 'Vitórias nesta semana (zera toda segunda-feira)' },
+  week: { tab: 'SEMANAL', what: 'Vitórias nesta semana (zera toda segunda-feira). Os 3 primeiros ganham moedas quando a semana fecha, domingo à meia-noite' },
   missions: { tab: 'MISSÕES', what: 'Missões completadas' },
   stars: { tab: 'ESTRELAS', what: 'Estrelas ganhas' },
   coins: { tab: 'MOEDAS', what: 'Moedas ganhas no total' },
@@ -40,7 +40,7 @@ export const sendDailyWin = (token, day, stars) => post({ action: 'dailyWin', to
 // Where the player stands on a day's daily board (see dailyStanding in api/_rank.js), or null when offline.
 export const fetchStanding = (token, day) => post({ action: 'standing', token, day });
 // Whether the player lost the top of today's challenge and was not told yet ({ lost }); `seen` ends that notice.
-export const fetchLostLead = (token, seen = null) => post({ action: 'lead', token, seen });
+export const fetchLostLead = (token, seen = null, seenWeek = null) => post({ action: 'lead', token, seen, seenWeek });
 // The last seven days of the daily challenge that are over ({ days }), or null when offline.
 export const fetchHistory = (token) => post({ action: 'history', token });
 // This week's championship of the daily challenge ({ rows, mine, endsIn, prizes, last }), or null when offline.

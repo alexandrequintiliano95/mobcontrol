@@ -234,7 +234,7 @@ async function sendPot(show = false) {
 // id, kept in the save), and the server is told only once the save with them is in the cloud, so a cut connection or
 // another device can neither lose nor double one.
 // Prizes the server had waiting, shown once on the menu: pots, championship places and the emperor.
-let prizeNote = { pot: 0, champ: [], emperor: false };
+let prizeNote = { pot: 0, champ: [], week: [], emperor: false };
 // The Brasília day the prizes were last asked for: the game also asks again when the day turns with it open (it only
 // asked on opening, so a champion who kept the game open past midnight had the crown on the boards but not the emperor).
 let prizesDay = null;
@@ -251,7 +251,7 @@ async function checkPrizes() {
   const fresh = r.prizes.filter((p) => !save.prizes?.[p.id]);
   const added = applyPrizes(save, r.prizes);
   if (added > 0) {
-    for (const p of fresh) if (p.kind === 'champ') prizeNote.champ.push(p); else prizeNote.pot += p.coins;
+    for (const p of fresh) if (p.kind === 'champ') prizeNote.champ.push(p); else if (p.kind === 'week') prizeNote.week.push(p); else prizeNote.pot += p.coins;
     cloud.store();
   }
   const up = await cloud.send();
@@ -261,16 +261,20 @@ async function checkPrizes() {
 
 // The top of today's challenge, lost to somebody else: told once on the menu. Only asked for whoever played it today, at
 // most once a minute.
-let leadNote = null, leadAsked = 0;
+// The same for the weekly board's prize (see WEEK_PRIZE), for whoever won something this week.
+let leadNote = null, weekNote = null, leadAsked = 0;
 async function checkLead() {
-  if (DEMO || !auth || !cloud.mine() || save.daily?.day !== dailyDay() || Date.now() - leadAsked < 60000) return;
+  const weekly = save.rank?.week === weekKey() && save.rank.weekWins > 0;
+  if (DEMO || !auth || !cloud.mine() || (save.daily?.day !== dailyDay() && !weekly) || Date.now() - leadAsked < 60000) return;
   leadAsked = Date.now();
   const who = auth.user.id, r = await fetchLostLead(auth.token);
   if (!r || auth?.user.id !== who) return;
   leadNote = r.lost;
-  if (leadNote) menuPopups();
+  weekNote = r.weekLost ?? null;
+  if (leadNote || weekNote) menuPopups();
 }
 function leadSeen() { if (auth && leadNote) fetchLostLead(auth.token, leadNote.at); leadNote = null; popupKind = null; popupOpen = false; ui.closePopup(); }
+function weekSeen() { if (auth && weekNote) fetchLostLead(auth.token, null, weekNote.at); weekNote = null; popupKind = null; popupOpen = false; ui.closePopup(); }
 
 // This device's save and the account's, kept in step (see cloud.js): the one further ahead stays, on both sides.
 const cloud = createCloud({
@@ -465,8 +469,9 @@ function menuPopups() {
   const coinsBefore = save.coins;
   checkAchievements(save, null);
   if (save.coins !== coinsBefore) { persist(); ui.show('menu', menuData()); }
-  if (prizeNote.pot > 0 || prizeNote.champ.length || prizeNote.emperor) { const note = prizeNote; prizeNote = { pot: 0, champ: [], emperor: false }; popupOpen = true; popupKind = null; ui.potWon(note); ui.show('menu', menuData()); return; }
+  if (prizeNote.pot > 0 || prizeNote.champ.length || prizeNote.week.length || prizeNote.emperor) { const note = prizeNote; prizeNote = { pot: 0, champ: [], week: [], emperor: false }; popupOpen = true; popupKind = null; ui.potWon(note); ui.show('menu', menuData()); return; }
   if (leadNote?.day === dailyDay() && auth) { popupOpen = true; popupKind = 'lead'; ui.leadLost(leadNote); return; }
+  if (weekNote?.week === weekKey() && auth) { popupOpen = true; popupKind = 'weekLead'; ui.weekLeadLost(weekNote); return; }
   if (auth && emailAsk && !emailAskedNow) { emailAskedNow = true; popupOpen = true; popupKind = 'email'; ui.askEmail(); return; }
   const got = claimStreak(save, today());
   if (got) {
@@ -573,10 +578,11 @@ ui.onAction((action) => {
     case 'email-later':
       popupKind = null; popupOpen = false; ui.closePopup(); menuPopups();
       break;
-    case 'lead-later': leadSeen(); menuPopups(); break;
+    case 'lead-later': if (popupKind === 'weekLead') weekSeen(); else leadSeen(); menuPopups(); break;
     case 'popup-close':
       if (!popupOpen) break;
       if (popupKind === 'quiz0') { popupKind = 'quiz1'; ui.joke(QUIZ.steps[1]); break; }
+      if (popupKind === 'weekLead') { weekSeen(); levelNumber = save.level; play(DEMO || testRun() ? null : bonusFor(save)); break; }
       if (popupKind === 'lead') { leadSeen(); if (dailyUnlocked(save)) { levelNumber = save.level; play(null, dailyFor(dailyDay())); } break; }
       if (popupKind === 'feedback') {
         if (!fbChoice) { ui.feedback(null, 'Escolha uma das opções para continuar.', save.level <= SURVEY.earlyUntil); break; }

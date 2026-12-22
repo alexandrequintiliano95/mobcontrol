@@ -542,3 +542,4 @@ button.big.daily-btn { padding: 6px 12px; }
   #screen-won .stars.show span:nth-child(2) { font-size: 54px; }
   .won-open { padding: 8px 12px; gap: 4px; }
 }
+.rank-noprize { font-size: 10px; font-weight: 700; opacity: 0.6; letter-spacing: 0.3px; }

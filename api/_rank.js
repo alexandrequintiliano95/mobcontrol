@@ -2,7 +2,7 @@
 // not exposed as functions by Vercel. Scores live in Redis sorted sets, one per board; names in one hash.
 import { weekKey } from '../src/week.js';
 import { cleanName } from '../src/ranking.js';
-import { SEASON, DAILY } from '../src/config.js';
+import { WEEK_PRIZE, SEASON, DAILY } from '../src/config.js';
 import { dailyDay, dailyFor, dailyPot } from '../src/progress.js';
 import { champStandings, weekOf, weekDays, champPrize } from '../src/champ.js';
 import { sessionUser } from './_account.js';
@@ -28,6 +28,13 @@ const lostKey = (day) => `rank:s${SEASON}:lost:${day}`;
 // (he asked, 2026-12-22). It is done here because the game sends the day's best again with every score.
 export const DAILY_CAP = Object.freeze({ until: '2026-12-29', max: 1000, ids: ['f7b99ee6-08a8-4d91-bf3f-a82a6dca1487', '56bde8d0-c3d0-47a1-a962-8f5c4bfbba5a'] });
 export const dailyScoreFor = (id, day, score) => (day <= DAILY_CAP.until && DAILY_CAP.ids.includes(id) ? Math.min(score, DAILY_CAP.max) : score);
+// Accounts on the weekly board but out of its prize. Empty: the owner's own accounts compete too (he asked, 2026-12-22).
+export const WEEK_SKIP = Object.freeze([]);
+// Who lost the top of the weekly prize and was not told yet: account id -> when.
+const weekLostKey = (week) => `rank:s${SEASON}:weeklost:${week}`;
+// The first one on the weekly board who can take its prize ([id, wins]), from a ZREVRANGE ... WITHSCORES.
+const weekLeader = (flat) => { for (let i = 0; i + 1 < (flat ?? []).length; i += 2) if (!WEEK_SKIP.includes(flat[i])) return [flat[i], Number(flat[i + 1])]; return null; };
+const weekPaidKey = (monday) => `rank:s${SEASON}:weekprize:settled:${monday}`;
 const potKey = (day) => `rank:s${SEASON}:pot:${day}`;
 // How long a day's board and pot are kept (the champions' history reads them), in seconds.
 const KEEP_S = 60 * 60 * 24 * 40;
@@ -91,6 +98,12 @@ export async function submitScore(body, redis, now = new Date()) {
   const cmds = [['HSET', 'rank:names', s.id, s.name], ['HSET', BADGES, s.id, `${s.merit}|${s.gold ? 1 : 0}|${s.medals ?? 0}`]];
   for (const [board, field] of Object.entries(BOARDS)) cmds.push(['ZADD', keyOf(board, now), 'GT', String(s[field]), s.id]);
   cmds.push(['EXPIRE', keyOf('week', now), String(60 * 60 * 24 * 21)]);
+  // The weekly prize: whoever this score passes at its top is told (see lostLead).
+  if (!WEEK_SKIP.includes(s.id) && s.weekWins > 0) {
+    const [flat] = await redis([['ZREVRANGE', keyOf('week', now), '0', '19', 'WITHSCORES']]);
+    const lead = weekLeader(flat), wk = weekKey(now);
+    if (lead && lead[0] !== s.id && s.weekWins > lead[1]) cmds.push(['HSET', weekLostKey(wk), lead[0], String(now.getTime())], ['HDEL', weekLostKey(wk), s.id], ['EXPIRE', weekLostKey(wk), String(60 * 60 * 24 * 9)]);
+  }
   // Daily challenge: the best soldiers of today's challenge (a day that is over no longer counts: its pot is settled).
   const today = dailyDay(now), d = body?.daily;
   if (d && d.day === today && Number.isInteger(d.score) && d.score >= 0 && d.score <= DAILY.maxScore) {
@@ -200,6 +213,23 @@ async function settleWeeks(redis, now) {
     if (claimed !== 'OK') continue;
     const cmds = record.filter((r) => r.coins > 0).map((r) => ['HSETNX', prizeKey(r.id), `champ:${monday}`, JSON.stringify({ kind: 'champ', week: monday, place: r.place, coins: r.coins })]);
     if (cmds.length) await redis(cmds);
+  }
+  await settleWeekBoards(redis, thisWeek);
+}
+// The weekly board of a week that is over: its top three (the owner's accounts left out) get WEEK_PRIZE, once.
+async function settleWeekBoards(redis, thisWeek) {
+  for (const monday of [shiftDay(thisWeek, -7), shiftDay(thisWeek, -14)]) {
+    if (monday < WEEK_PRIZE.from) continue;
+    const [done] = await redis([['GET', weekPaidKey(monday)]]);
+    if (done) continue;
+    const [flat] = await redis([['ZREVRANGE', `rank:s${SEASON}:week:${weekKey(new Date(`${monday}T12:00:00Z`))}`, '0', '19', 'WITHSCORES']]);
+    const top = [];
+    for (let i = 0; i + 1 < (flat ?? []).length && top.length < WEEK_PRIZE.prizes.length; i += 2) {
+      if (!WEEK_SKIP.includes(flat[i]) && Number(flat[i + 1]) > 0) top.push({ id: flat[i], place: top.length + 1, wins: Number(flat[i + 1]), coins: WEEK_PRIZE.prizes[top.length] });
+    }
+    const [claimed] = await redis([['SET', weekPaidKey(monday), JSON.stringify(top), 'NX', 'EX', String(KEEP_S)]]);
+    if (claimed !== 'OK' || !top.length) continue;
+    await redis(top.map((r) => ['HSETNX', prizeKey(r.id), `week:${monday}`, JSON.stringify({ kind: 'week', week: monday, place: r.place, coins: r.coins })]));
   }
 }
 const CHAMP_PAID = 3;
@@ -311,10 +341,26 @@ export async function lostLead(body, redis, now = new Date()) {
   const user = await sessionUser(body?.token, redis);
   if (!user) return { status: 401, ok: false, lost: null };
   const day = dailyDay(now), [at] = await redis([['HGET', lostKey(day), user.id]]);
-  if (!at) return { status: 200, ok: true, lost: null };
-  const st = Number(body?.seen) === Number(at) ? null : await dailyStanding({ token: body.token, day }, redis, now);
-  if (!st || !(st.rank > 1) || !st.leader) { await redis([['HDEL', lostKey(day), user.id]]); return { status: 200, ok: true, lost: null }; }
-  return { status: 200, ok: true, lost: { at: Number(at), day, leader: st.leader.name, score: st.leader.score, mine: st.score, rank: st.rank, pot: st.pot, endsIn: st.endsIn } };
+  let lost = null;
+  if (at) {
+    const st = Number(body?.seen) === Number(at) ? null : await dailyStanding({ token: body.token, day }, redis, now);
+    if (!st || !(st.rank > 1) || !st.leader) await redis([['HDEL', lostKey(day), user.id]]);
+    else lost = { at: Number(at), day, leader: st.leader.name, score: st.leader.score, mine: st.score, rank: st.rank, pot: st.pot, endsIn: st.endsIn };
+  }
+  return { status: 200, ok: true, lost, weekLost: await weekLostOf(user, body, redis, now) };
+}
+// The weekly prize's top, lost: { at, week, leader, wins, mine, place (among those in the prize), prize, endsIn }, or null.
+async function weekLostOf(user, body, redis, now) {
+  const wk = weekKey(now), [at] = await redis([['HGET', weekLostKey(wk), user.id]]);
+  if (!at) return null;
+  const [flat] = Number(body?.seenWeek) === Number(at) ? [null] : await redis([['ZREVRANGE', keyOf('week', now), '0', '49', 'WITHSCORES']]);
+  const lead = weekLeader(flat), ids = [];
+  for (let i = 0; i + 1 < (flat ?? []).length; i += 2) if (!WEEK_SKIP.includes(flat[i])) ids.push([flat[i], Number(flat[i + 1])]);
+  const place = ids.findIndex(([id]) => id === user.id) + 1;
+  if (!lead || lead[0] === user.id || !place) { await redis([['HDEL', weekLostKey(wk), user.id]]); return null; }
+  const [names] = await redis([['HMGET', 'rank:names', lead[0]]]);
+  const day = new Date(now.getTime() - 3 * 3600_000).getUTCDay(), left = ((7 - day) % 7) * 86400000 + (86400000 - ((now.getTime() - 3 * 3600_000) % 86400000));
+  return { at: Number(at), week: wk, leader: names?.[0] ?? '???', wins: lead[1], mine: ids[place - 1][1], place, prize: WEEK_PRIZE.prizes[0], endsIn: left };
 }
 export async function dailyStanding(body, redis, now = new Date()) {
   const user = await sessionUser(body?.token, redis);
@@ -363,6 +409,7 @@ export async function readBoard(board, me, redis, now = new Date(), day = null) 
     const [pot] = await redis([['GET', potKey(day ?? dailyDay(now))]]);
     return { status: 200, ok: true, rows, mine, pot: Number(pot ?? 0) };
   }
+  if (board === 'week') { for (const [i, r] of rows.entries()) r.noPrize = WEEK_SKIP.includes(ids[i]); return { status: 200, ok: true, rows, mine, prizes: WEEK_PRIZE.prizes }; }
   return { status: 200, ok: true, rows, mine };
 }
 

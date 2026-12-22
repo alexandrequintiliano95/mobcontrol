@@ -3,6 +3,12 @@
 // they saw (the owner asked: those who saw the earlier ones should see only the new), under the newest batch's title.
 const batch = (id, title, items) => Object.freeze({ id, title, items: Object.freeze(items.map((it) => Object.freeze(it))) });
 export const NEWS_BATCHES = Object.freeze([
+  batch('2026-12-22c', 'RANKING SEMANAL COM PRÊMIO!', [
+    ['Ranking semanal', 'Quem vencer mais operações na semana ganha moedas quando ela fecha, domingo à meia-noite: 30.000 para o 1º, 20.000 para o 2º e 10.000 para o 3º.'],
+    ['Campeonato em dobro', 'O campeonato do Desafio do Dia agora paga 30.000, 20.000 e 10.000 moedas.'],
+    ['Perdeu a liderança?', 'Quem perde o 1º lugar no Desafio do Dia ou no ranking semanal é avisado ao abrir o jogo, com o que falta para voltar ao topo.'],
+    ['Desafio mais cedo', 'O Desafio do Dia agora abre depois da Operação 10.'],
+  ]),
   // Republished as 22b: on some devices the 22a was marked seen without showing (see popup-close in main.js).
   batch('2026-12-22b', 'CARTAS NOVAS: DEMOLIDOR E CAÇA-CHEFÃO!', [
     ['Demolidor', 'Por 12 segundos, o dano em barris e portões dobra. Bom para pegar a arma ou o tanque sem bater no barril e para virar portão vermelho.'],
@@ -78,6 +84,8 @@ export const UPDATES = Object.freeze([
     'As dez primeiras operações ficaram com cara nova: horda gigante, soldados presos numa jaula, armas emprestadas, cão, tanque, nevasca e um chefão que levanta furioso na 5.',
     'O Desafio do Dia agora abre depois da Operação 10 (era 30), com o mesmo equipamento máximo para todo mundo.',
     'A primeira fase bônus no rio agora vem depois da Operação 5.',
+    'Quem perde o 1º lugar do ranking SEMANAL também é avisado, com quantas vitórias faltam para voltar ao topo.',
+    'Ranking SEMANAL com prêmio: quem fizer mais vitórias na semana ganha 30.000, 20.000 e 10.000 moedas (1º, 2º e 3º) quando ela fecha, domingo à meia-noite.',
     'O prêmio do campeonato semanal do Desafio do Dia dobrou: 30.000, 20.000 e 10.000 moedas para os três primeiros.',
     'Quem perde o 1º lugar do Desafio do Dia agora é avisado no menu, com quantos pontos precisa para voltar ao topo.',
     'Conta nova vai direto para o jogo: os avisos do menu só aparecem depois da primeira vitória.',

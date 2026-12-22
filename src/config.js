@@ -393,6 +393,9 @@ export const DAILY = deepFreeze({ from: 10, minOp: 40, maxOp: 160, mixFrom: '202
 // Weekly championship of the daily challenge (the owner asked, 2026-12-18; see src/champ.js): points by each day's final
 // place (1st to 5th, then 6th-10th, 11th-20th and anyone else who won the day), the best `best` days count. The top
 // three get `prizes` coins, fixed (the owner chose them over prizes that grew with each winner's operation).
+// The weekly board (operations won in the week) pays its top three when the week closes, from the week of `from` on
+// (the owner asked, 2026-12-22). Everybody competes, his own accounts too (WEEK_SKIP in api/_rank.js is empty).
+export const WEEK_PRIZE = deepFreeze({ from: '2026-12-21', prizes: [30000, 20000, 10000] });
 export const CHAMP = deepFreeze({ points: [100, 85, 70, 60, 50], top10: 40, top20: 25, rest: 10, best: 4, prizes: [30000, 20000, 10000] });
 
 // Items cost more from operation `from` on: +`perLevel` of the base price per operation past it (x1.5 at 200, x2 at

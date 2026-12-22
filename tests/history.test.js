@@ -100,3 +100,50 @@ test('the week closes on its own: the top three get their prize once, even if no
   const c = await readChamp({ token: who.Ana.token }, redis, on(9));
   assert.deepEqual(c.last.map((r) => [r.name, r.place]), [['Ana', 1], ['Bia', 2], ['Caio', 3]]);
 });
+
+test("the weekly board pays its top three when the week closes, the owner's accounts too, once", async () => {
+  const { WEEK_PRIZE } = await import('../src/config.js');
+  const { WEEK_SKIP } = await import('../api/_rank.js');
+  assert.deepEqual(WEEK_SKIP, []);
+  const redis = fakeRedis(), who = {};
+  for (const n of ['Ana', 'Bia', 'Caio', 'Davi']) who[n] = await signUp({ username: n, password: 'segredo1', email: `${n}@x.com` }, redis);
+  const wins = { Ana: 40, Bia: 90, Caio: 10, Davi: 25 };
+  for (const [n, w] of Object.entries(wins)) { await redis([['DEL', `rank:wait:${who[n].user.id}`]]); await submitScore({ level: 120, stars: 250, missions: 1, coins: 9, week: weekKey(on(3)), weekWins: w, token: who[n].token }, redis, on(3)); }
+  assert.equal((await listPrizes({ token: who.Bia.token }, redis, on(5))).prizes.length, 0, 'not before the week is over');
+  const board = await readBoard('week', who.Ana.user.id, redis, on(3));
+  assert.deepEqual(board.prizes, WEEK_PRIZE.prizes);
+  assert.equal(board.rows.some((r) => r.noPrize), false);
+  const got = async (n) => (await listPrizes({ token: who[n].token }, redis, on(8))).prizes.filter((p) => p.kind === 'week');
+  assert.deepEqual(await got('Bia'), [{ id: 'week:2026-12-21', kind: 'week', week: '2026-12-21', place: 1, coins: WEEK_PRIZE.prizes[0] }]);
+  assert.equal((await got('Ana'))[0].place, 2);
+  assert.equal((await got('Davi'))[0].coins, WEEK_PRIZE.prizes[2]);
+  assert.deepEqual(await got('Caio'), []);
+  await ackPrizes({ token: who.Bia.token, ids: ['week:2026-12-21'] }, redis);
+  assert.deepEqual(await got('Bia'), [], 'paid once');
+});
+
+test('the weekly prize starts with the week of 2026-12-21: earlier weeks are not paid now', async () => {
+  const { redis, who } = await setup();
+  const before = new Date('2026-12-16T18:00:00Z');
+  await submitScore({ level: 120, stars: 250, missions: 1, coins: 9, week: weekKey(before), weekWins: 50, token: who.Ana.token }, redis, before);
+  assert.equal((await listPrizes({ token: who.Ana.token }, redis, on(1))).prizes.filter((p) => p.kind === 'week').length, 0);
+});
+
+test('whoever is passed at the top of the weekly prize is told once', async () => {
+  const { lostLead } = await import('../api/_rank.js');
+  const redis = fakeRedis(), who = {};
+  for (const n of ['Ana', 'Bia', 'Caio']) who[n] = await signUp({ username: n, password: 'segredo1', email: `${n}@x.com` }, redis);
+  const now = on(3), send = async (n, w) => { await redis([['DEL', `rank:wait:${who[n].user.id}`]]); return submitScore({ level: 120, stars: 250, missions: 1, coins: 9, week: weekKey(now), weekWins: w, token: who[n].token }, redis, now); };
+  const ask = async (n, seen) => (await lostLead({ token: who[n].token, seenWeek: seen }, redis, now)).weekLost;
+  await send('Ana', 30); await send('Caio', 5);
+  await send('Bia', 20);
+  assert.equal(await ask('Ana'), null);
+  await send('Bia', 31);
+  const lost = await ask('Ana');
+  assert.deepEqual([lost.leader, lost.wins, lost.mine, lost.place], ['Bia', 31, 30, 2]);
+  assert.equal(await ask('Ana', lost.at), null, 'seen');
+  await send('Ana', 40);
+  assert.equal(await ask('Ana'), null);
+  assert.equal((await ask('Bia')).leader, 'Ana');
+  assert.equal(await ask('Caio'), null);
+});
