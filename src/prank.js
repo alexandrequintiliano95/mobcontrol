@@ -17,3 +17,21 @@ const levels = (() => {
 })();
 
 export const prankFor = (player, n) => (String(player ?? '').toLowerCase() === PRANK.player ? levels.get(n) ?? null : null);
+
+// Another joke the owner asked for (2026-12-22), for the account of a friend (by id: he already changed his name once):
+// the first time the menu opens on a device, a "mandatory quiz" notice, and after its OK the punchline.
+export const QUIZ = Object.freeze({
+  id: '8a4fd198-3df8-4184-bf70-e2eb1e14ce44', key: 'esquadrao-z/quiz-joke',
+  steps: Object.freeze([
+    Object.freeze({ tag: 'ATENÇÃO', title: 'QUIZ OBRIGATÓRIO', text: 'Responda esse quiz de 67 perguntas para continuar jogando.', button: 'OK' }),
+    Object.freeze({ tag: 'QUIZ', title: 'KKKKKKKK TROXA', text: '', button: 'OK' }),
+  ]),
+});
+// Whether to play it now; it marks it as played on this device.
+export function quizFor(id, storage) {
+  try {
+    if (id !== QUIZ.id || storage?.getItem(QUIZ.key)) return false;
+    storage?.setItem(QUIZ.key, '1');
+    return true;
+  } catch { return false; }
+}

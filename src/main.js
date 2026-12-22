@@ -19,7 +19,7 @@ import { newsFor, markNewsSeen } from './news.js';
 import { sendScore, loadBoard, sendDailyWin, fetchStanding, fetchHistory, fetchChamp, fetchPrizes, fetchLostLead, ackPrizes } from './ranking.js';
 import { weekKey } from './week.js';
 import { needsUpdate, applyUpdate } from './update.js';
-import { prankFor, PRANK } from './prank.js';
+import { prankFor, PRANK, QUIZ, quizFor } from './prank.js';
 import { createAudio, shotSound } from './audio.js';
 import { createHaptics, createWakeLock } from './device.js';
 import { registerServiceWorker, setupInstall } from './pwa.js';
@@ -453,6 +453,8 @@ const menuData = () => ({ event: weekendEvent(), daily: DEMO || !dailyUnlocked(s
 function menuPopups() {
   if (state !== 'menu' || popupOpen || DEMO || (auth && !cloud.mine())) return;
   if (auth && prizesDay && prizesDay !== dailyDay()) { checkPrizes().catch(() => {}).then(() => { if (state === 'menu') { ui.show('menu', menuData()); menuPopups(); } }); return; }
+  // The owner's joke for one friend (prank.js): before anything else, once per device.
+  if (auth && quizFor(auth.user.id, storageOrNull())) { popupOpen = true; popupKind = 'quiz0'; ui.joke(QUIZ.steps[0]); return; }
   // Nothing stands between a new player and the first run: news, daily prize and app notice wait for the first win.
   if (save.level <= 1) return;
   const news = newsFor(storageOrNull(), false);
@@ -574,6 +576,7 @@ ui.onAction((action) => {
     case 'lead-later': leadSeen(); menuPopups(); break;
     case 'popup-close':
       if (!popupOpen) break;
+      if (popupKind === 'quiz0') { popupKind = 'quiz1'; ui.joke(QUIZ.steps[1]); break; }
       if (popupKind === 'lead') { leadSeen(); if (dailyUnlocked(save)) { levelNumber = save.level; play(null, dailyFor(dailyDay())); } break; }
       if (popupKind === 'feedback') {
         if (!fbChoice) { ui.feedback(null, 'Escolha uma das opções para continuar.', save.level <= SURVEY.earlyUntil); break; }

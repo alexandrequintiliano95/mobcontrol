@@ -13,3 +13,13 @@ test('the joke only shows for its player, on random operations at least 10 apart
   assert.deepEqual(hits.slice(0, 6).map((n) => prankFor('antedeguemon', n)), [...PRANK.texts, PRANK.texts[0], PRANK.texts[1]]);
   assert.deepEqual(PRANK.texts, ['FOOOOOUDASSE', 'MINIIISTRUU ALEXANDI MORAIISS', 'ANTEDEGUEMOOOOONN', 'FÓLLEN']);
 });
+
+test("the quiz joke is only for the owner's friend's account (by id, so a new name keeps it), once per device", async () => {
+  const { QUIZ, quizFor } = await import('../src/prank.js');
+  const store = new Map(), storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) };
+  assert.equal(quizFor('7d0f5c1e-2a3b-4c5d-8e9f-0a1b2c3d4e5f', storage), false);
+  assert.equal(quizFor(null, storage), false);
+  assert.equal(quizFor(QUIZ.id, storage), true);
+  assert.equal(quizFor(QUIZ.id, storage), false, 'seen');
+  assert.equal(QUIZ.steps.length, 2);
+});

@@ -368,6 +368,8 @@ export function createUi(doc) {
       const title = note.champ.length && !note.pot ? 'PRÊMIO DO CAMPEONATO!' : note.pot ? 'VOCÊ LEVOU O POTE!' : 'VOCÊ É O IMPERADOR!';
       this.popup({ tag: 'DESAFIO DO DIA', title, body: lines.map((t) => { const p = doc.createElement('p'); p.textContent = t; return p; }), button: 'OK' });
     },
+    // The owner's joke (prank.js): one step of it.
+    joke(s) { const p = doc.createElement('p'); p.textContent = s.text; this.popup({ tag: s.tag, title: s.title, body: s.text ? [p] : [], button: s.button }); },
     // Somebody took the top of today's challenge from this player (see lostLead in api/_rank.js).
     leadLost(l) {
       const f = (n) => n.toLocaleString('pt-BR'), left = Math.max(1, Math.round(l.endsIn / 60000));
