@@ -3,6 +3,11 @@
 // they saw (the owner asked: those who saw the earlier ones should see only the new), under the newest batch's title.
 const batch = (id, title, items) => Object.freeze({ id, title, items: Object.freeze(items.map((it) => Object.freeze(it))) });
 export const NEWS_BATCHES = Object.freeze([
+  batch('2026-12-22a', 'CARTAS NOVAS: DEMOLIDOR E CAÇA-CHEFÃO!', [
+    ['Demolidor', 'Por 12 segundos, o dano em barris e portões dobra. Bom para pegar a arma ou o tanque sem bater no barril e para virar portão vermelho.'],
+    ['Caça-chefão', 'Fica guardada até o chefão aparecer. Na luta, cada tiro nele tira 40% a mais.'],
+    ['Saíram', 'Perfurante e Escudo deram lugar às cartas novas.'],
+  ]),
   batch('2026-12-19a', 'O JOGO FICOU MAIS DESAFIADOR!', [
     ['Portão vermelho', 'Para virar positivo, o batalhão precisa acertar todos os tiros desde que o portão entra no alcance. Mire cedo e não saia da frente dele.'],
     ['Recompensa proporcional', 'Da Operação 31 em diante, o vermelho vira no máximo um quarto do tamanho: um -60 vai até +15, um -120 até +30.'],
@@ -68,6 +73,11 @@ export function newsFor(storage, isNewPlayer) {
 export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id); } catch { /* ignore */ } }
 
 export const UPDATES = Object.freeze([
+  ['22/12/2026', [
+    'Carta nova Demolidor: dano dobrado em barris e portões por 12 segundos.',
+    'Carta nova Caça-chefão: guardada até o chefão, dá 40% a mais de dano nele durante a luta.',
+    'As cartas Perfurante e Escudo saíram do jogo.',
+  ]],
   ['19/12/2026', [
     'Portão vermelho: para virar positivo, o batalhão precisa acertar todos os tiros desde que o portão entra no alcance. Da Operação 31 em diante, ele vira no máximo um quarto do tamanho (um -60 vai até +15).',
     'Zumbis mais resistentes da Operação 31 em diante e chefão mais forte da 51 em diante.',

@@ -196,9 +196,12 @@ export const MODIFIERS = deepFreeze({
 export const CARD_FROM_LEVEL = 8;
 export const CARDS = deepFreeze({
   fire: { label: 'Dano extra', tip: '+50% de dano por 12s', seconds: 12, damage: 1.5 },
-  pierce: { label: 'Perfurante', tip: 'Balas atravessam +2 zumbis por 12s', seconds: 12, pierce: 2 },
+  // Demolidor and Caça-chefão took the places of Perfurante and Escudo in 2026-12-22 (the owner: nobody took them; the
+  // recordings showed the boss and the barrels killing most, not the zombies). Same places in the list, so every road
+  // keeps its card draws.
+  demolish: { label: 'Demolidor', tip: 'Dano dobrado em barris e portões por 12s', seconds: 12, structure: 2 },
   fury: { label: 'Fúria', tip: '+50% de tiros por 12s', seconds: 12, rate: 1.5 },
-  shield: { label: 'Escudo', tip: 'Zumbis não matam ninguém por 8s', seconds: 8 },
+  hunter: { label: 'Caça-chefão', tip: 'Guardada até o chefão: +40% de dano nele na luta', boss: 1.4 },
   airstrike: { label: 'Bombardeio', tip: 'Destrói os zumbis à frente', range: 40 },
   reinforce: { label: 'Reforços', tip: '+15% de soldados', share: 0.15, min: 3 },
   // Rare card: never placed by the level, only swapped in by the "Carta rara" upgrade. Dano extra and Fúria at once

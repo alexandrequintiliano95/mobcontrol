@@ -254,7 +254,7 @@ function moveBoss(game, dt) {
       boss.jump = null;
       boss.engaged = true;
       game.events.push({ type: 'bossJump', x: boss.x, z: boss.z });
-      if (!buffOn(game, 'shield')) killInArea(game, (s) => Math.hypot(s.x - boss.x, s.z - boss.z) < J.radius, 'boss', () => J.kills);
+      killInArea(game, (s) => Math.hypot(s.x - boss.x, s.z - boss.z) < J.radius, 'boss', () => J.kills);
       return;
     }
     // It walks in like the others (the free shooting time stays), and starts leaping once it has reached the squad.
@@ -364,7 +364,6 @@ function moveSpits(game, dt) {
     if (g.t < g.dur) continue;
     g.done = true;
     game.events.push({ type: 'spitLand', x: g.x, z: g.z });
-    if (buffOn(game, 'shield')) continue;
     killInArea(game, (so) => Math.hypot(so.x - g.x, so.z - g.z) < s.radius, 'zombie', () => s.kills);
   }
   game.spits = game.spits.filter((g) => !g.done);
@@ -437,6 +436,8 @@ function applyCard(game, id) {
     addSoldiers(game, Math.max(spec.min, Math.round(game.soldiers.length * spec.share)), { x: game.squad.x, z: game.squad.z });
   } else if (id === 'airstrike') {
     airStrike(game, spec.range);
+  } else if (id === 'hunter') {
+    game.hunter = true;
   }
 }
 
@@ -517,7 +518,7 @@ function moveZombies(game, dt) {
       return Math.abs(s.z - zb.z) < reach && Math.hypot(s.x - zb.x, s.z - zb.z) < reach;
     };
     if (zb.rush && zb.kind === 'dog') zb.biteIn = Math.max(0, (zb.biteIn ?? 0) - dt);
-    if (zb.rush && zb.kind === 'dog' && !buffOn(game, 'shield') && game.soldiers.some(touches)) {
+    if (zb.rush && zb.kind === 'dog' && game.soldiers.some(touches)) {
       // A boss dog does not die on contact: it bites, and keeps biting every so often until it is shot down.
       if (zb.biteIn <= 0) {
         // Guarda stops the first bites of the boss dogs.
@@ -532,8 +533,7 @@ function moveZombies(game, dt) {
       continue;
     }
     if (game.soldiers.some(touches)) {
-      // Under the shield the zombie just dies on contact.
-      if (!buffOn(game, 'shield')) killNearest(game, zb.x, zb.z, spec.kills, 'zombie');
+      killNearest(game, zb.x, zb.z, spec.kills, 'zombie');
       killZombie(game, zb);
     }
   }
@@ -560,8 +560,7 @@ function runDog(game, zb, dt) {
   }
 }
 
-// Stepping on a puddle costs DOG.puddleKills soldiers (the ones closest to it) and uses it up. The shield card
-// keeps everyone safe and the puddle just dries out.
+// Stepping on a puddle costs DOG.puddleKills soldiers (the ones closest to it) and uses it up.
 function stepOnPuddles(game) {
   const { squad } = game;
   for (const p of game.puddles) {
@@ -570,14 +569,14 @@ function stepOnPuddles(game) {
     const reach = p.r + SOLDIER_RADIUS;
     if (Math.abs(p.z - squad.z) > 12 || !game.soldiers.some((s) => Math.hypot(s.x - p.x, s.z - p.z) < reach)) continue;
     p.alive = false;
-    const guarded = !buffOn(game, 'shield') && guardStops(game, p.mine ? 'mine' : 'puddle', p.x, p.z);
+    const guarded = guardStops(game, p.mine ? 'mine' : 'puddle', p.x, p.z);
     if (p.mine) {
-      const blown = buffOn(game, 'shield') || guarded ? 0 : Math.min(THEMES.base.mines.kills, game.soldiers.length);
+      const blown = guarded ? 0 : Math.min(THEMES.base.mines.kills, game.soldiers.length);
       killNearest(game, p.x, p.z, blown, 'mine');
       game.events.push({ type: 'mineBlast', x: p.x, z: p.z, killed: blown });
       continue;
     }
-    const killed = buffOn(game, 'shield') || guarded ? 0 : Math.min(DOG.puddleKills, game.soldiers.length);
+    const killed = guarded ? 0 : Math.min(DOG.puddleKills, game.soldiers.length);
     killNearest(game, p.x, p.z, killed, 'pee');
     game.events.push({ type: 'puddleBurn', x: p.x, z: p.z, killed });
   }
@@ -833,7 +832,7 @@ function fixRedGates(game) {
 function fire(game, dt) {
   const w = WEAPONS[game.squad.weapon];
   const dmg = w.damage * fireDamage(game);
-  const pierce = w.pierce + (buffOn(game, 'pierce') ? CARDS.pierce.pierce : 0);
+  const pierce = w.pierce;
   const pellets = w.pellets ?? 1;
   const range = (w.range ?? BULLET_RANGE) * (THEMES[game.level.theme]?.range ?? 1);
   // Gates rise by the weapon's own damage, so upgrades and bonuses do not change gate tuning.
@@ -923,7 +922,8 @@ function hitTargets(game, b, targets) {
       const T = TUNING[game.level.tuning];
       const top = gateTopOf(game.level.tuning, game.level.number, t.ref);
       const rate = T && t.ref.start < 0 ? (t.ref.rate ?? 1) : 1;
-      t.ref.value = Math.max(t.ref.value, Math.min(top, t.ref.value + (b.gateDamage ?? b.damage) * GATE_PER_DAMAGE * scale * rate)); // shots raise a gate up to GATE_MAX, never lower it
+      const demolish = buffOn(game, 'demolish') ? CARDS.demolish.structure : 1;
+      t.ref.value = Math.max(t.ref.value, Math.min(top, t.ref.value + (b.gateDamage ?? b.damage) * GATE_PER_DAMAGE * scale * rate * demolish)); // shots raise a gate up to GATE_MAX, never lower it
       return true;
     }
     if (!t.ref.alive) continue;
@@ -988,7 +988,6 @@ function killZombie(game, zb, { blast = true } = {}) {
 function explode(game, zb) {
   const r = ZOMBIES[zb.kind].blast;
   game.events.push({ type: 'zombieExploded', x: zb.x, z: zb.z });
-  if (buffOn(game, 'shield')) return;
   // A platoon right where it goes off is wiped out; one near the edge of the blast loses only a soldier or two.
   const dist = (s) => Math.hypot(s.x - zb.x, s.z - zb.z);
   if (game.soldiers.some((s) => dist(s) < r) && guardStops(game, 'blast', zb.x, zb.z)) return;
@@ -997,6 +996,8 @@ function explode(game, zb) {
 
 function damageBoss(game, boss, amount) {
   if (!boss.alive) return;
+  // Caça-chefão: kept from the road until the fight, then every hit on the boss counts more.
+  if (game.hunter) amount *= CARDS.hunter.boss;
   // Blindado: its armor takes most of the hit while it walks in.
   if (boss.kind === 'armored' && !boss.engaged) amount *= BOSS_SPECIALS.armored.armor;
   boss.hp -= amount;
@@ -1009,6 +1010,7 @@ function damageBoss(game, boss, amount) {
 
 function damageBarrel(game, barrel, damage) {
   if (!barrel.alive) return;
+  if (buffOn(game, 'demolish')) damage *= CARDS.demolish.structure;
   barrel.hp -= damage;
   if (barrel.hp > 0) return;
   barrel.alive = false;

@@ -58,13 +58,6 @@ test('a small squad that steps on a puddle is wiped out', () => {
   assert.equal(g.soldiers.length, 0);
   assert.equal(g.phase, 'lost');
 });
-test('the shield card also protects from the puddles', () => {
-  const g = createGame(emptyLevel({ cards: [{ id: 50, z: 1, options: ['shield', 'shield'] }] }));
-  addSoldiers(g, 9);
-  g.puddles.push({ id: 99, x: 0, z: 10, r: DOG.puddleRadius, alive: true });
-  run(g, 2.5);
-  assert.equal(g.soldiers.length, 10);
-});
 test('a dog shot down stops peeing', () => {
   const g = createGame(emptyLevel({ zombies: [dog(30, 3)] }));
   addSoldiers(g, 19); run(g, 4);

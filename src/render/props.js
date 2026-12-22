@@ -25,7 +25,7 @@ function eliteTexture() {
   t.repeat.set(0.6, 1);
   return t;
 }
-const CARD_COLOR = { fire: 0xff7a1a, pierce: 0x9b5de5, fury: 0xffd23f, shield: 0x22c55e, airstrike: 0x64748b, reinforce: 0x0ea5e9 };
+const CARD_COLOR = { fire: 0xff7a1a, demolish: 0x9b5de5, fury: 0xffd23f, hunter: 0xdc2626, airstrike: 0x64748b, reinforce: 0x0ea5e9 };
 const visibleZ = (game, z) => z > game.squad.z - 12 && z < game.squad.z + 80;
 
 export function createProps(scene, game) {

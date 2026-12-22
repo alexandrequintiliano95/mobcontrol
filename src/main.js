@@ -773,7 +773,8 @@ function updateHud() {
   ui.items(game.itemsLeft, carried, state === 'playing' && countdown <= 0 && game.phase !== 'won' && game.phase !== 'lost');
   ui.petHud(petInfo(game));
   if (dailyRun && (game.phase === 'run' || game.phase === 'boss')) checkSplits();
-  ui.buffs(Object.keys(game.buffs).map((id) => ({ id, left: buffLeft(game, id) })).filter((b) => b.left > 0));
+  // Caça-chefão has no timer: it shows until the boss is down.
+  ui.buffs([...Object.keys(game.buffs).map((id) => ({ id, left: buffLeft(game, id) })).filter((b) => b.left > 0), ...(game.hunter && game.boss.alive ? [{ id: 'hunter', left: Infinity }] : [])]);
 }
 
 // Daily challenge: records each record point as it is passed and compares it with the day's best try.

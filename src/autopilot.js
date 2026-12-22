@@ -105,7 +105,9 @@ const priority = (z) => (ZOMBIES[z.kind].blast ? 8 : z.kind === 'dog' ? 12 : 0);
 // Cards as the owner picks them (his recorded runs, 145 picks, Operations 16 to 142): almost always this order, wherever
 // on the road: Elite, then Fury (taken every time it showed up without the Elite), Dano extra, Reforços, Escudo,
 // Bombardeio and Perfurante (never taken). The old bot weighed each card by the moment and took the shield a lot.
-export const CARD_ORDER = ['elite', 'fury', 'fire', 'reinforce', 'shield', 'airstrike', 'pierce'];
+// Caça-chefão and Demolidor replaced Escudo and Perfurante (2026-12-22): the boss card right after the damage ones,
+// the barrel and gate one after Reforços.
+export const CARD_ORDER = ['elite', 'fury', 'fire', 'hunter', 'reinforce', 'demolish', 'airstrike'];
 export const pickCard = (options) => [...options].sort((a, b) => CARD_ORDER.indexOf(a) - CARD_ORDER.indexOf(b))[0];
 
 // How much a card is worth right now, in soldiers (roughly). (No longer used to pick; kept for reference.)
@@ -121,10 +123,10 @@ function cardValue(game, id) {
     case 'reinforce':
     case 'elite': return Math.max(spec.min, Math.round(n * spec.share));
     case 'airstrike': return threat(ahead(spec.range)) * 0.6;
-    case 'shield': return threat(ahead(reach + 20)) * 0.5;
+    case 'hunter': return n * 0.3;
     case 'fire': return n * 0.08 + threat(ahead(reach)) * 0.2 + (bossSoon ? n * 0.25 : 0);
     case 'fury': return n * 0.08 + threat(ahead(reach)) * 0.2 + (bossSoon ? n * 0.25 : 0);
-    case 'pierce': return threat(ahead(reach)) * 0.25;
+    case 'demolish': return n * 0.05;
     default: return 0;
   }
 }

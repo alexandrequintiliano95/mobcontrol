@@ -37,10 +37,10 @@ test('upgrades: Arsenal starts with the SMG, longer cards, three options and rar
   const long = createGame(emptyLevel({ cards: [{ id: 50, z: 1, options: ['fire', 'fire'] }] }), { perks: { cardTime: 1.4 } });
   run(long, 0.5);
   assert.ok(Math.abs(long.buffs.fire - long.cards[0].pickedAt - CARDS.fire.seconds * 1.4) < 1e-9);
-  const three = createGame(emptyLevel({ cards: [{ id: 50, z: 30, options: ['fire', 'shield'] }] }), { perks: { threeOptions: true } });
+  const three = createGame(emptyLevel({ cards: [{ id: 50, z: 30, options: ['fire', 'reinforce'] }] }), { perks: { threeOptions: true } });
   assert.equal(three.cards[0].options.length, 3);
   assert.equal(new Set(three.cards[0].options).size, 3);
-  const rare = createGame(emptyLevel({ cards: [{ id: 50, z: 30, options: ['fire', 'shield'] }] }), { perks: { rareChance: 1 } });
+  const rare = createGame(emptyLevel({ cards: [{ id: 50, z: 30, options: ['fire', 'reinforce'] }] }), { perks: { rareChance: 1 } });
   assert.ok(rare.cards[0].options.includes('elite'));
 });
 test('the elite card is Dano extra and Fúria together for a while (no soldiers)', async () => {
@@ -122,7 +122,7 @@ test('zombies killed by a grenade or an air strike count like shot ones (free so
 
 test('when the Elite card shows up, Dano extra and Fúria are not offered beside it (it already is both)', () => {
   for (let seed = 0; seed < 40; seed++) {
-    const g = createGame(emptyLevel({ number: seed + 1, cards: [{ id: 50, z: 30, options: ['fire', 'fury'] }, { id: 51, z: 60, options: ['fury', 'shield', 'fire'] }] }), { perks: { rareChance: 1, threeOptions: true } });
+    const g = createGame(emptyLevel({ number: seed + 1, cards: [{ id: 50, z: 30, options: ['fire', 'fury'] }, { id: 51, z: 60, options: ['fury', 'reinforce', 'fire'] }] }), { perks: { rareChance: 1, threeOptions: true } });
     for (const c of g.cards) {
       assert.ok(c.options.includes('elite'));
       assert.ok(!c.options.includes('fire') && !c.options.includes('fury'), c.options.join());

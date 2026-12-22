@@ -717,7 +717,7 @@ export function createUi(doc) {
       $('hud-buffs').replaceChildren(...list.map((b) => {
         const el = doc.createElement('div');
         el.className = `buff${b.id === 'elite' ? ' elite' : ''}${b.left < 3 ? ' low' : ''}`;
-        el.textContent = `${CARDS[b.id].label.toUpperCase()} ${Math.ceil(b.left)}s`;
+        el.textContent = Number.isFinite(b.left) ? `${CARDS[b.id].label.toUpperCase()} ${Math.ceil(b.left)}s` : CARDS[b.id].label.toUpperCase();
         return el;
       }));
     },
