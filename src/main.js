@@ -347,7 +347,7 @@ async function showRank(tab = rankTab) {
   else ui.rank({ tab, name: userName() });
   try {
     const board = tab === 'history' ? (auth ? await fetchHistory(auth.token) : null) : tab === 'champ' ? (auth ? await fetchChamp(auth.token) : null)
-      : await loadBoard(tab, auth?.user.id, tab === 'daily' ? dailyDay() : '');
+      : await loadBoard(tab === 'champweek' ? 'week' : tab, auth?.user.id, tab === 'daily' ? dailyDay() : '');
     if ((tab === 'history' || tab === 'champ') && !board?.ok) throw new Error('offline');
     if (ask === rankAsked && state === 'rank') ui.rank({ tab, name: userName(), board });
   } catch {

@@ -284,7 +284,7 @@ export function createUi(doc) {
     },
     // Ranking screen: the chosen tab, the nickname box, and either a message or the board.
     rank({ tab, name, board, message }) {
-      for (const b of doc.querySelectorAll('.rank-tabs button')) b.classList.toggle('on', b.dataset.tab === (tab === 'history' ? 'daily' : tab));
+      for (const b of doc.querySelectorAll('.rank-tabs button')) b.classList.toggle('on', b.dataset.tab === (tab === 'history' ? 'daily' : tab === 'champweek' ? 'champ' : tab));
       $('rank-what').textContent = tab === 'daily' && board?.pot !== undefined ? `${BOARD_INFO[tab].what}. Pote de hoje: ${board.pot.toLocaleString('pt-BR')} moedas.` : BOARD_INFO[tab].what;
       $('rank-login').hidden = !!name;
       const mine = $('rank-mine'), list = $('rank-list');
@@ -311,10 +311,30 @@ export function createUi(doc) {
         e.append(el('rank-pos', `${r.rank}º`), person, el('rank-score', r.score.toLocaleString('pt-BR')));
         return e;
       };
-      if (message || !board) { mine.replaceChildren(); list.replaceChildren(el('rank-msg', message ?? 'Carregando...')); return; }
+      // The championship has two: the daily challenge's and the operations of the week.
+      const sub = () => {
+        const box = el('champ-sub', '');
+        for (const [t, label] of [['champ', 'DESAFIO DO DIA'], ['champweek', 'OPERAÇÕES']]) {
+          const b = doc.createElement('button');
+          b.className = tab === t ? 'on' : ''; b.dataset.action = `rank-tab:${t}`; b.textContent = label;
+          box.append(b);
+        }
+        return box;
+      };
+      const champs = tab === 'champ' || tab === 'champweek';
+      if (message || !board) { if (champs) mine.replaceChildren(sub()); else mine.replaceChildren(); list.replaceChildren(el('rank-msg', message ?? 'Carregando...')); return; }
+      if (tab === 'champweek') {
+        const head = [sub(), el('champ-left', `Fecha em ${leftText(board.endsIn)} (domingo à meia-noite)`)];
+        head.push(el('champ-prizes', `Prêmios: 1º ${board.prizes[0].toLocaleString('pt-BR')} · 2º ${board.prizes[1].toLocaleString('pt-BR')} · 3º ${board.prizes[2].toLocaleString('pt-BR')} moedas`));
+        if (board.last?.length) head.push(el('champ-last', `Semana passada: ${board.last.map((r) => `${r.place}º ${r.name}`).join(' · ')}`));
+        if (board.mine && !board.rows.some((r) => r.me)) head.push(row({ ...board.mine, name: `${name} (você)`, me: true }));
+        mine.replaceChildren(...head);
+        list.replaceChildren(...(board.rows.length ? board.rows.map(row) : [el('rank-msg', 'Ninguém venceu operação nesta semana ainda.')]));
+        return;
+      }
       if (tab === 'history') { mine.replaceChildren(); list.replaceChildren(...historyRows(board, el)); return; }
       if (tab === 'champ') {
-        mine.replaceChildren(...champHead(board, el));
+        mine.replaceChildren(sub(), ...champHead(board, el));
         list.replaceChildren(...(board.rows.length ? board.rows.map((r) => champRow(r, row, el)) : [el('rank-msg', 'Ninguém pontuou nesta semana ainda. Vença o desafio do dia!')]));
         return;
       }

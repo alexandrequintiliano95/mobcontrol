@@ -543,3 +543,6 @@ button.big.daily-btn { padding: 6px 12px; }
   .won-open { padding: 8px 12px; gap: 4px; }
 }
 .rank-noprize { font-size: 10px; font-weight: 700; opacity: 0.6; letter-spacing: 0.3px; }
+.champ-sub { display: flex; gap: 6px; justify-content: center; margin: 0 0 6px; }
+.champ-sub button { flex: 1; max-width: 160px; min-height: 30px; padding: 4px 8px; border-radius: 10px; font-size: 11px; font-weight: 900; background: rgba(255, 255, 255, 0.08); border: 2px solid rgba(255, 255, 255, 0.25); color: #fff; }
+.champ-sub button.on { background: linear-gradient(180deg, #ffd23f, #f2b705); color: #1b1d2a; border-color: #1b1d2a; }

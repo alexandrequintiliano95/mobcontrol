@@ -4,7 +4,7 @@
 const batch = (id, title, items) => Object.freeze({ id, title, items: Object.freeze(items.map((it) => Object.freeze(it))) });
 export const NEWS_BATCHES = Object.freeze([
   batch('2026-12-22c', 'RANKING SEMANAL COM PRÊMIO!', [
-    ['Ranking semanal', 'Quem vencer mais operações na semana ganha moedas quando ela fecha, domingo à meia-noite: 30.000 para o 1º, 20.000 para o 2º e 10.000 para o 3º.'],
+    ['Ranking semanal', 'Quem vencer mais operações na semana ganha moedas quando ela fecha, domingo à meia-noite: 30.000 para o 1º, 20.000 para o 2º e 10.000 para o 3º. Veja em RANKING, aba CAMPEONATO, botão OPERAÇÕES.'],
     ['Campeonato em dobro', 'O campeonato do Desafio do Dia agora paga 30.000, 20.000 e 10.000 moedas.'],
     ['Perdeu a liderança?', 'Quem perde o 1º lugar no Desafio do Dia ou no ranking semanal é avisado ao abrir o jogo, com o que falta para voltar ao topo.'],
     ['Desafio mais cedo', 'O Desafio do Dia agora abre depois da Operação 10.'],

@@ -15,6 +15,7 @@ export const BOARD_INFO = {
   coins: { tab: 'MOEDAS', what: 'Moedas ganhas no total' },
   merit: { tab: 'MÉRITO', what: 'Mérito: treinos comprados no quartel (define a patente)' },
   champ: { tab: 'CAMPEONATO', what: 'Campeonato da semana do desafio do dia: pontos pela colocação final de cada dia (1º 100, 2º 85, 3º 70, 4º 60, 5º 50, 6º a 10º 40, 11º a 20º 25, os outros que venceram 10). Valem os 4 melhores dias; fecha domingo à meia-noite' },
+  champweek: { tab: 'CAMPEONATO', what: 'Campeonato de operações: quem vencer mais operações na semana leva o prêmio. Fecha domingo à meia-noite' },
   history: { tab: 'DESAFIO', what: 'Campeões dos últimos 7 dias do desafio' },
   daily: { tab: 'DESAFIO', what: 'Desafio do dia: mais pontos (zumbis mortos, soldados vivos x10 e bônus por matar o chefão rápido). Cada vitória de qualquer jogador vai para o pote, e o 1º do dia leva tudo' },
 };

@@ -359,8 +359,12 @@ async function weekLostOf(user, body, redis, now) {
   const place = ids.findIndex(([id]) => id === user.id) + 1;
   if (!lead || lead[0] === user.id || !place) { await redis([['HDEL', weekLostKey(wk), user.id]]); return null; }
   const [names] = await redis([['HMGET', 'rank:names', lead[0]]]);
-  const day = new Date(now.getTime() - 3 * 3600_000).getUTCDay(), left = ((7 - day) % 7) * 86400000 + (86400000 - ((now.getTime() - 3 * 3600_000) % 86400000));
-  return { at: Number(at), week: wk, leader: names?.[0] ?? '???', wins: lead[1], mine: ids[place - 1][1], place, prize: WEEK_PRIZE.prizes[0], endsIn: left };
+  return { at: Number(at), week: wk, leader: names?.[0] ?? '???', wins: lead[1], mine: ids[place - 1][1], place, prize: WEEK_PRIZE.prizes[0], endsIn: weekEndsIn(now) };
+}
+// Time left until the week closes: Monday 00:00 in Brasília.
+function weekEndsIn(now) {
+  const t = now.getTime() - 3 * 3600_000, day = new Date(t).getUTCDay();
+  return ((7 - day) % 7) * 86400000 + (86400000 - (((t % 86400000) + 86400000) % 86400000));
 }
 export async function dailyStanding(body, redis, now = new Date()) {
   const user = await sessionUser(body?.token, redis);
@@ -409,7 +413,17 @@ export async function readBoard(board, me, redis, now = new Date(), day = null) 
     const [pot] = await redis([['GET', potKey(day ?? dailyDay(now))]]);
     return { status: 200, ok: true, rows, mine, pot: Number(pot ?? 0) };
   }
-  if (board === 'week') { for (const [i, r] of rows.entries()) r.noPrize = WEEK_SKIP.includes(ids[i]); return { status: 200, ok: true, rows, mine, prizes: WEEK_PRIZE.prizes }; }
+  if (board === 'week') {
+    for (const [i, r] of rows.entries()) r.noPrize = WEEK_SKIP.includes(ids[i]);
+    // When it closes and last week's prize podium (that week is settled here if nobody asked for prizes yet).
+    const thisWeek = weekOf(dailyDay(now));
+    await settleWeekBoards(redis, thisWeek);
+    const [rec] = await redis([['GET', weekPaidKey(shiftDay(thisWeek, -7))]]);
+    let last = [];
+    try { last = rec ? JSON.parse(rec) : []; } catch { last = []; }
+    const names = last.length ? (await redis([['HMGET', 'rank:names', ...last.map((r) => r.id)]]))[0] : [];
+    return { status: 200, ok: true, rows, mine, prizes: WEEK_PRIZE.prizes, endsIn: weekEndsIn(now), last: last.map((r, i) => ({ place: r.place, name: names[i] ?? '???', wins: r.wins })) };
+  }
   return { status: 200, ok: true, rows, mine };
 }
 

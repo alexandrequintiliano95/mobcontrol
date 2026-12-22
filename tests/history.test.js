@@ -147,3 +147,15 @@ test('whoever is passed at the top of the weekly prize is told once', async () =
   assert.equal((await ask('Bia')).leader, 'Ana');
   assert.equal(await ask('Caio'), null);
 });
+
+test("the weekly board tells when the week closes and who took last week's prize", async () => {
+  const redis = fakeRedis(), who = {};
+  for (const n of ['Ana', 'Bia']) who[n] = await signUp({ username: n, password: 'segredo1', email: `${n}@x.com` }, redis);
+  for (const [n, w] of [['Ana', 9], ['Bia', 4]]) { await redis([['DEL', `rank:wait:${who[n].user.id}`]]); await submitScore({ level: 120, stars: 250, missions: 1, coins: 9, week: weekKey(on(2)), weekWins: w, token: who[n].token }, redis, on(2)); }
+  // Wednesday 15:00 in Brasília: 4 days and 9 hours to Monday 00:00.
+  const now = await readBoard('week', null, redis, on(2));
+  assert.equal(now.endsIn, (4 * 24 + 9) * 3600_000);
+  assert.deepEqual(now.last, []);
+  const next = await readBoard('week', null, redis, on(9));
+  assert.deepEqual(next.last.map((r) => [r.place, r.name]), [[1, 'Ana'], [2, 'Bia']]);
+});
