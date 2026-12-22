@@ -3,6 +3,7 @@
 // learned from the owner's recorded runs), aims at barrels it can break, swerves around the others, avoids red gates
 // it cannot turn, shoots bombers
 // early and steps aside from close ones, shoots the dog and keeps off its puddles, picks the card that fits the moment and backs off from the boss's fists.
+import { buffLeft } from './sim.js';
 import { ROAD_HALF, BARREL_RADIUS, SOLDIER_RADIUS, SQUAD_SPEED, BULLET_RANGE, WEAPONS, weaponDps, ZOMBIES, BOSS, CARDS, GATE_MAX, GATE_PER_DAMAGE, GATE_FULL_SQUAD, ITEMS, TUNING, tuningAt, gateTopOf } from './config.js';
 import { formationHalfWidth, formationRadius } from './formation.js';
 
@@ -21,7 +22,9 @@ export function gateAtArrival(game, g) {
   const { squad } = game;
   const w = WEAPONS[squad.weapon];
   const n = game.soldiers.length;
-  const perSecond = Math.min(n, GATE_FULL_SQUAD) * w.damage * w.rate * (w.gateBoost ?? 1) * GATE_PER_DAMAGE * GATE_AIM.hitShare;
+  // Fúria and Elite: more shots while they last (for a gate whose shot value was already set, that is all that counts).
+  const quick = (id) => (buffLeft(game, id) > 0 ? CARDS[id].rate : 1);
+  const perSecond = Math.min(n, GATE_FULL_SQUAD) * w.damage * w.rate * (w.gateBoost ?? 1) * GATE_PER_DAMAGE * GATE_AIM.hitShare * quick('fury') * quick('elite');
   const range = w.range ?? BULLET_RANGE;
   const shootFor = Math.max(0, Math.min(g.z - squad.z, range) - 1) / SQUAD_SPEED;
   // A tuning may cap the gates that started red (TUNING.redGateCap).
@@ -31,8 +34,9 @@ export function gateAtArrival(game, g) {
   // (fullFireRate in the sim): the pilot, landing `hitShare` of them, gets that share of what is missing.
   if (T && g.start < 0) {
     if (g.rate != null) return Math.min(top, Math.max(g.value, g.value + perSecond * g.rate * shootFor));
+    // (Never more than its shots add up to: a lone soldier with a rifle does not turn a -13.)
     const reach = range / SQUAD_SPEED;
-    return Math.min(top, g.value + GATE_AIM.hitShare * (top - g.value) * Math.min(1, shootFor / reach));
+    return Math.min(top, g.value + Math.min(perSecond * shootFor, GATE_AIM.hitShare * (top - g.value) * Math.min(1, shootFor / reach)));
   }
   return Math.min(top, Math.max(g.value, g.value + perSecond * shootFor));
 }

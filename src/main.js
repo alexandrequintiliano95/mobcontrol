@@ -12,8 +12,9 @@ import { loadAuth, saveAuth, signUp, logIn, logOut, pushSave, pullSave, emailSta
 import { startRecord, recordStep, recordItem, finishRecord } from './recorder.js';
 import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
-import { WEAPONS, CARDS, THEMES, WEEKEND_EVENTS, ITEMS, PET_SPECS, SURVEY, recordsRuns } from './config.js';
-import { surveyDue, winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked, dailyDay, dailyPoints, dailyLoadout, petIsGold, namePet, applyPrizes, buyPetSpec, pickPetSpec, petFindReward, splitAt, splitNote, standingLines, grantEmperor, wornSkin, toggleEmperor } from './progress.js';
+import { WEAPONS, CARDS, THEMES, WEEKEND_EVENTS, ITEMS, PET_SPECS, SURVEY, SURPRISES, DAILY, recordsRuns } from './config.js';
+import { winLines } from './surprises.js';
+import { surveyDue, dailyJustOpened, winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked, dailyDay, dailyPoints, dailyLoadout, petIsGold, namePet, applyPrizes, buyPetSpec, pickPetSpec, petFindReward, splitAt, splitNote, standingLines, grantEmperor, wornSkin, toggleEmperor } from './progress.js';
 import { newsFor, markNewsSeen } from './news.js';
 import { sendScore, loadBoard, sendDailyWin, fetchStanding, fetchHistory, fetchChamp, fetchPrizes, ackPrizes } from './ranking.js';
 import { weekKey } from './week.js';
@@ -82,6 +83,8 @@ const FEEDBACK = {
   zombieExploded: ['explode', 'medium'],
   tankJoined: ['weapon', 'heavy'],
   newPickup: ['weapon', 'medium'],
+  bossFell: ['explode', 'heavy'],
+  bossRose: ['bossRoar', 'heavy'],
   killReward: ['recruit', 'light'],
   tankShot: ['cannon'],
   tankBlast: ['explode'],
@@ -99,16 +102,19 @@ const FEEDBACK = {
   ammo: ['weapon', 'medium'],
   dogBite: ['bark', 'medium'],
   puddleBurn: ['sizzle', 'medium'],
-  airStrike: ['explode', 'heavy'],
+  airStrike: ['jet', 'heavy'],
   grenade: ['explode', 'heavy'],
   medkit: ['recruit', 'medium'],
   won: ['win', 'win'],
   lost: ['lose', 'lose'],
 };
+// First operations: the sound of each surprise (SURPRISES).
+const SURPRISE_FEEDBACK = { wall: ['bossRoar', 'heavy'], cage: ['gateGood', 'light'], dog: ['bark', 'medium'], tank: ['weapon', 'heavy'], elite: ['gateGood', 'light'], giant: ['bossRoar', 'heavy'] };
 const hooks = {
   onEvents(events) {
     for (const e of events) {
       let fb = FEEDBACK[e.type];
+      if (e.type === 'surprise') fb = SURPRISE_FEEDBACK[e.id];
       if (e.type === 'gate') fb = e.value > 0 ? ['gateGood', 'light'] : e.value < 0 ? ['gateBad', 'heavy'] : null;
       if (!fb) continue;
       audio.play(fb[0]);
@@ -332,9 +338,10 @@ async function showRank(tab = rankTab) {
   }
 }
 let carried = {}; // items this run took from the stock
+let rematch = { op: 0, losses: 0 }; // defeats to the boss that gets up, in a row, while the game is open
 // What the current run did, for the missions.
 let tally = null;
-const freshTally = () => ({ cards: 0, puddleSteps: 0, peed: new Set(), dogKills: 0, cleanDogKills: 0, bossLosses: 0, atBoss: 0 });
+const freshTally = () => ({ cards: 0, puddleSteps: 0, peed: new Set(), dogKills: 0, cleanDogKills: 0, bossLosses: 0, atBoss: 0, met: [], stopped: false });
 // Today's local date: the daily missions change with it.
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const testRun = () => DEMO || flags.level !== null || flags.soldiers > 1;
@@ -357,17 +364,20 @@ function newGame() {
   if (perks && ev?.cardTime) perks.cardTime *= ev.cardTime;
   // The recalibration tried first on the owner's test account, for everyone since 2026-12-19 (never in the daily).
   const tuning = !DEMO ? 'next' : null;
-  const lvl = bonusOp ? generateBonus(bonusOp, attempt, { tuning }) : dailyRun ? generateLevel(dailyRun.op, dailyRun.attempt, { daily: dailyRun.theme ? dailyRun : null }) : generateLevel(levelNumber, attempt, { tuning });
+  const surprises = !DEMO && !bonusOp && !dailyRun;
+  const lvl = bonusOp ? generateBonus(bonusOp, attempt, { tuning }) : dailyRun ? generateLevel(dailyRun.op, dailyRun.attempt, { daily: dailyRun.theme ? dailyRun : null }) : generateLevel(levelNumber, attempt, { tuning, surprises });
+  // Operation 5: the boss that gets up is a little softer after each defeat to it (BOSS_RISE.ease).
+  const eased = surprises && rematch.op === levelNumber ? rematch.losses : 0;
   // The war dog goes with its specialization (the daily challenge brings its own); the Farejador's finds vary per try.
   const petOption = loadout ? loadout.pet : !DEMO && save.pet?.on ? save.pet.spec ?? 'attack' : false;
-  game = createGame(lvl, { perks, items: carried, pet: petOption, petSeed: dailyRun ? dailyRun.attempt : attempt });
+  game = createGame(lvl, { perks, items: carried, pet: petOption, petSeed: dailyRun ? dailyRun.attempt : attempt, eased });
   if (ev?.soldiers) addSoldiers(game, ev.soldiers);
   // Every account but the owner's main one records the run (see RECORD), to replay it exactly and see how they play.
   const extraAdd = Math.max(0, flags.soldiers - 1);
   recording = !DEMO && auth && recordsRuns(auth.user.id) ? startRecord({
     kind: bonusOp ? 'bonus' : dailyRun ? 'daily' : 'normal', op: bonusOp ?? (dailyRun ? dailyRun.op : levelNumber),
-    attempt: dailyRun ? dailyRun.attempt : attempt, daily: dailyRun?.theme ? dailyRun : null, at: Date.now(), tuning: dailyRun ? null : tuning,
-    options: { perks, items: carried, pet: petOption, petSeed: dailyRun ? dailyRun.attempt : attempt }, adds: [ev?.soldiers ?? 0, extraAdd],
+    attempt: dailyRun ? dailyRun.attempt : attempt, daily: dailyRun?.theme ? dailyRun : null, at: Date.now(), tuning: dailyRun ? null : tuning, surprises,
+    options: { perks, items: carried, pet: petOption, petSeed: dailyRun ? dailyRun.attempt : attempt, eased }, adds: [ev?.soldiers ?? 0, extraAdd],
   }) : null;
   game.skin = wornSkin(save, dailyDay());
   // The war dog's look and name (render only): golden once the golden uniform was bought.
@@ -381,13 +391,15 @@ function newGame() {
   input.reset(0);
   announce = null;
   ui.hideAnnounce();
+  ui.surprise(null);
+  ui.backHint(false);
   clock.acc = 0;
   lastShots = 0;
   lastHits = 0;
   peak = 1;
   endTimer = 0;
   view.load(game);
-  ui.modifiers(game.level.modifiers ?? [], THEMES[game.level.theme] ?? null, dailyRun ? (dailyRun.theme ? { theme: game.level.theme, boss: game.level.boss.kind, spec: game.pet?.spec } : true) : false);
+  ui.modifiers(game.level.modifiers ?? [], SURPRISES[game.level.surprise]?.scene ?? THEMES[game.level.theme] ?? null, dailyRun ? (dailyRun.theme ? { theme: game.level.theme, boss: game.level.boss.kind, spec: game.pet?.spec, hard: save.level <= DAILY.minOp } : true) : false);
   ui.showModCard(false);
   ui.buffs([]);
   if (DEBUG) window.__game = game;
@@ -470,11 +482,19 @@ function setState(next) {
   else if (next === 'rank') showRank();
   else if (next === 'playing') ui.show(null);
   else if (next === 'paused') ui.show('pause');
-  else if (next === 'won') ui.show('won', { level: game.level.number, soldiers: game.soldiers.length, stars, coins: earned, missions: missionsDone, medals: medalsDone, chest, invite: !bonusOp && !dailyRun && inviteLogin(game.level.number), bonus: bonusOp, daily: dailyRun && { best: save.daily?.best ?? 0, potNote, standLines, ...dailyScore }, nextBonus: bonusOp || DEMO ? null : bonusFor(save) });
-  else if (next === 'lost') ui.show('lost', { level: game.level.number, coins: earned, missions: missionsDone, medals: medalsDone, closeCall, bonus: bonusOp, daily: !!dailyRun, progress: game.squad.z / game.level.length });
-  if (next === 'won' || next === 'lost' || next === 'menu') ui.showModCard(false);
+  else if (next === 'won') ui.show('won', { level: game.level.number, soldiers: game.soldiers.length, stars, coins: earned, missions: missionsDone, medals: medalsDone, chest, invite: !bonusOp && !dailyRun && inviteLogin(game.level.number), bonus: bonusOp, daily: dailyRun && { best: save.daily?.best ?? 0, potNote, standLines, ...dailyScore }, nextBonus: bonusOp || DEMO ? null : bonusFor(save), ...firstOpsLines() });
+  else if (next === 'lost') ui.show('lost', { level: game.level.number, coins: earned, missions: missionsDone, medals: medalsDone, closeCall, bonus: bonusOp, daily: !!dailyRun, progress: game.squad.z / game.level.length,
+    tip: game.boss.furious ? 'Quando ele levantar, arraste para baixo: o batalhão recua e continua atirando.' : null });
+  if (next === 'won' || next === 'lost' || next === 'menu') { ui.showModCard(false); ui.surprise(null); }
   if (next === 'playing') hooks.onStart();
   else hooks.onPause();
+}
+
+// First operations: what their win screen adds (see winLines), and the daily challenge the moment it opens.
+function firstOpsLines() {
+  if (DEMO || dailyRun) return {};
+  const n = game.level.number;
+  return { ...winLines(save, n, { river: bonusOp || testRun() ? null : bonusFor(save), onRiver: !!bonusOp }), opened: !bonusOp && dailyJustOpened(save, n) };
 }
 
 function play(bonus = null, daily = null) {
@@ -575,9 +595,10 @@ ui.onAction((action) => {
       if (action.startsWith('use:')) {
         // Items only work while the run is going (not during the countdown or a notice).
         const id = action.slice(4);
+        const lent = game?.lent[id] > 0; // lent by the operation: it goes first, and the stock stays
         if (state === 'playing' && countdown <= 0 && announce === null && useItem(game, id)) {
           if (recording) recordItem(recording, id);
-          if (!dailyRun) save.items[id] = Math.max(0, (save.items[id] ?? 0) - 1);
+          if (!dailyRun && !lent) save.items[id] = Math.max(0, (save.items[id] ?? 0) - 1);
           persist();
         }
         return;
@@ -654,13 +675,16 @@ function afterSteps(events) {
     if (e.type === 'gate') ui.toast(e.value > 0 ? `+${e.value}` : String(e.value), e.value > 0 ? 'good' : 'bad');
     if (e.type === 'weapon') ui.toast(`${WEAPONS[game.squad.weapon].label.toUpperCase()}!`, 'info');
     if (e.type === 'killReward') ui.toast('+1 SOLDADO', 'good');
-    if (e.type === 'bossSpawn') { input.resetForward(); ui.toast('CHEFÃO! ARRASTE ↑↓ PARA DESVIAR', 'bad'); }
+    if (e.type === 'bossSpawn') { input.resetForward(); if (!game.level.boss.giant) ui.toast('CHEFÃO! ARRASTE ↑↓ PARA DESVIAR', 'bad'); }
     if (e.type === 'tankJoined') ui.toast('TANQUE! ZUMBIS MAIS RÁPIDOS!', 'info');
     if (e.type === 'tankDestroyed') ui.toast('TANQUE DESTRUÍDO!', 'bad');
     if (e.type === 'dogIn') ui.toast('CACHORRO ZUMBI!', 'bad');
     if (e.type === 'ammo') ui.toast('MUNIÇÃO EXTRA! +50% DE TIROS', 'good');
     if (e.type === 'bossDog') ui.toast('O CHEFÃO SOLTOU UM CACHORRO!', 'bad');
     if (e.type === 'mineBlast') ui.toast(e.killed ? `MINA! -${e.killed}` : 'MINA!', 'bad');
+    if (e.type === 'barrelDestroyed' && e.cage) ui.toast(`${e.reward.count} LIVRES!`, 'info');
+    if (e.type === 'bossRose') ui.surprise(SURPRISES[game.level.surprise]?.banner?.rise ?? 'ELE LEVANTOU!', 'bad boss');
+    if (e.type === 'surprise') { const text = SURPRISES[game.level.surprise]?.banner?.[e.id]; if (text) ui.surprise(text, { wall: 'bad', giant: 'bad boss' }[e.id] ?? 'good'); }
     if (e.type === 'bossSplit') ui.toast('O DIVISOR SOLTOU DOIS BRUTAMONTES!', 'bad');
     if (e.type === 'card') ui.toast(`${CARDS[e.card].label.toUpperCase()}!`, 'good');
     if (e.type === 'medkit') ui.toast(`+${e.count} SOLDADOS`, 'good');
@@ -681,8 +705,26 @@ function afterSteps(events) {
     if (e.type === 'soldierKilled' && e.cause === 'boss') tally.bossLosses++;
     if (e.type === 'bossSpawn') tally.atBoss = game.soldiers.length;
   }
-  const fresh = DEMO ? null : newPickupAhead(game, save.seen);
-  if (fresh) { save.seen.push(fresh); persist(); ui.announce(fresh); announce = 0.7; hooks.onEvents([{ type: 'newPickup' }], game); }
+  const fresh = DEMO ? null : newPickupAhead(game, [...save.seen, ...tally.met]);
+  if (fresh) {
+    tally.met.push(fresh);
+    const lent = game.barrels.some((b) => b.alive && b.lent && b.reward.weapon === fresh), again = SURPRISES[game.level.surprise]?.banner?.weapon;
+    // Daily challenge: its weapons are the day's, for everybody. They are only named, without stopping a run that is worth
+    // points, and stay to be introduced on the player's own road.
+    if (dailyRun) {
+      const ids = [fresh];
+      for (let id = newPickupAhead(game, [...save.seen, ...tally.met]); id; id = newPickupAhead(game, [...save.seen, ...tally.met])) { ids.push(id); tally.met.push(id); }
+      ui.pickupsAhead(ids);
+    }
+    else if (lent && again) ui.surprise(again); // Operation 10: it was already introduced
+    // First operations: one stop per road at most, with the surprise on top; another new weapon waits for its own road.
+    // A lent one is not marked as met, so it is introduced again when it comes to stay.
+    else if (!(game.level.surprise && tally.stopped)) {
+      tally.stopped = true;
+      if (!lent) { save.seen.push(fresh); persist(); }
+      ui.announce(fresh, lent); announce = 0.7; hooks.onEvents([{ type: 'newPickup' }], game);
+    }
+  }
   hooks.onEvents(events, game);
   if ((game.phase === 'won' || game.phase === 'lost') && !endTimer) {
     if (recording && auth) { sendRecord(auth.token, finishRecord(recording, game)); recording = null; }
@@ -693,7 +735,7 @@ function afterSteps(events) {
     }));
     chest = null;
     // "Faltou pouco": the run was lost against the boss with a tenth of its life or less left.
-    closeCall = game.phase === 'lost' && !bonusOp && game.boss.maxHp && game.boss.hp > 0 && game.boss.hp / game.boss.maxHp <= 0.1
+    closeCall = game.phase === 'lost' && !bonusOp && !(game.level.boss.rises && !game.boss.furious) && game.boss.maxHp && game.boss.hp > 0 && game.boss.hp / game.boss.maxHp <= 0.1
       ? game.boss.hp / game.boss.maxHp : null;
     if (dailyRun) {
       // Daily challenge: never moves the operation; the first win of the day pays, the best of the day goes to its board.
@@ -734,7 +776,11 @@ function afterSteps(events) {
       // Not when the save was set back during the run (by hand in the database): that operation is ahead of it now.
       if (n <= save.level || flags.level !== null) save.level = Math.max(save.level, n + 1);
       levelNumber = save.level;
-    } else earned = lossCoins(n, game.squad.z / game.level.length);
+      rematch = { op: 0, losses: 0 };
+    } else {
+      earned = lossCoins(n, game.squad.z / game.level.length);
+      if (game.boss.furious) rematch = { op: n, losses: (rematch.op === n ? rematch.losses : 0) + 1 };
+    }
     earned = Math.round(earned * (weekendEvent()?.coins ?? 1));
     // Test runs (?level, ?soldiers, demo) do not pay nor count for missions.
     if (testRun()) earned = 0;
@@ -767,9 +813,10 @@ function updateHud() {
     weapon: game.squad.weapon,
     // No boss bar on the river stage (it has no boss).
     bossHp: !game.level.bonus && (game.phase === 'boss' || (game.phase === 'won' && game.boss.maxHp)) ? Math.max(0, game.boss.hp / game.boss.maxHp) : null,
-    boss: { kind: game.boss.kind, dogs: (game.level.boss.dogs ?? 0) > 0 },
+    boss: { kind: game.boss.kind, dogs: (game.level.boss.dogs ?? 0) > 0, furious: !!game.boss.furious },
   });
-  ui.items(game.itemsLeft, carried, state === 'playing' && countdown <= 0 && game.phase !== 'won' && game.phase !== 'lost');
+  ui.items(game.itemsLeft, carried, state === 'playing' && countdown <= 0 && game.phase !== 'won' && game.phase !== 'lost', game.lent);
+  ui.backHint(game.phase === 'boss' && !!game.boss.furious && game.squad.z > game.level.length - 3);
   ui.petHud(petInfo(game));
   if (dailyRun && (game.phase === 'run' || game.phase === 'boss')) checkSplits();
   // Caça-chefão has no timer: it shows until the boss is down.
@@ -791,7 +838,7 @@ function checkSplits() {
 // The war dog's chip on the HUD: its specialization and, where it has one, the recharge.
 function petInfo(g) {
   const p = g.pet;
-  if (!p?.spec) return null;
+  if (!p?.spec || p.lent) return null;
   const S = PET_SPECS[p.spec];
   if (p.spec === 'rescue') return { spec: p.spec, text: `RESGATE ${g.casualties % S.every}/${S.every} PERDIDOS`, wait: true };
   if (p.spec === 'sniffer') return (p.sniffed.mines + 1) % PET_SPECS.sniffer.oneIn === 0 ? { spec: p.spec, text: 'FAREJADOR: DESARMA A PRÓXIMA', wait: false } : { spec: p.spec, text: 'FAREJADOR: A PRÓXIMA FICA', wait: true };
@@ -807,6 +854,7 @@ function frame(now) {
   const frameDt = Math.max(0, Math.min(0.1, (now - last) / 1000));
   last = now;
   let events = [];
+  if (state === 'playing') ui.surpriseTick(frameDt);
   if (state === 'playing' && game && briefing) {
     updateHud();
   } else if (state === 'playing' && game && countdown > 0) {

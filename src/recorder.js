@@ -7,7 +7,7 @@ import { generateLevel, generateBonus } from './level.js';
 export const RECORD_VERSION = 1;
 const STEP = 1 / 60;
 
-// `meta`: { kind: 'normal' | 'bonus' | 'daily', op, attempt, daily?, options (createGame's), adds: soldiers added after
+// `meta`: { kind: 'normal' | 'bonus' | 'daily', op, attempt, daily?, surprises?, options (createGame's), adds: soldiers added after
 // createGame, in order (each addSoldiers call; [] for none) }.
 export function startRecord(meta) {
   return { v: RECORD_VERSION, meta: JSON.parse(JSON.stringify(meta)), inputs: [], items: [], steps: 0, last: null };
@@ -32,7 +32,7 @@ export function finishRecord(rec, game) {
 export function levelOf(meta) {
   if (meta.kind === 'bonus') return generateBonus(meta.op, meta.attempt, { tuning: meta.tuning ?? null });
   if (meta.kind === 'daily') return generateLevel(meta.op, meta.attempt, { daily: meta.daily ?? null });
-  return generateLevel(meta.op, meta.attempt, { tuning: meta.tuning ?? null });
+  return generateLevel(meta.op, meta.attempt, { tuning: meta.tuning ?? null, surprises: !!meta.surprises });
 }
 
 // Plays a record again; `onStep(game, step, input)` runs after every step (for timelines and comparisons).

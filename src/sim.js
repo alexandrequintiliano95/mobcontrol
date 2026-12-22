@@ -3,12 +3,15 @@ import {
   ROAD_HALF, SQUAD_SPEED, STEER_SPEED, SOLDIER_RADIUS, SOLDIER_FOLLOW, MAX_SOLDIERS,
   BULLET_SPEED, BULLET_RANGE, KILL_REWARD, BARREL_RADIUS, RECRUIT_SPEED, WEAPONS, bossDps, BOSS_GAP,
   GATE_PER_DAMAGE, GATE_MAX, GATE_FULL_SQUAD, TANK, ZOMBIES, ZOMBIE_ACTIVATE_DIST, ZOMBIE_HOMING, BOSS, BOSS_LATE, BOSS_HIGH,
-  CARDS, MODIFIERS, UPGRADE_TOUGHNESS, PLATOON, DOG, ITEMS, WEAPON_BARREL, BOSS_MINIONS, BOSS_SPECIALS, THEMES, PET, PET_SPECS, weaponDps, TUNING, tuningAt, gateTopOf,
+  CARDS, MODIFIERS, UPGRADE_TOUGHNESS, PLATOON, DOG, ITEMS, WEAPON_BARREL, BOSS_MINIONS, BOSS_SPECIALS, BOSS_RISE, SURPRISES, LENT_HOLD, JOIN_SECONDS, THEMES, PET, PET_SPECS, weaponDps, TUNING, tuningAt, gateTopOf,
 } from './config.js';
 import { formationOffsets, formationHalfWidth, formationRadius, platoonOf, platoonCount } from './formation.js';
 import { createRng } from './rng.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+// First operations: how far ahead a surprise standing on the road is announced, how wide the cage is, and how long after
+// one another its soldiers run out.
+const SURPRISE_AHEAD = 40, CAGE_RADIUS = 1.5, CAGE_STEP = 0.035;
 const BULLET_SPAWN_AHEAD = 0.3;
 // The boss takes this share of the level's pressure (see DIFFICULTY.pressure in level.js).
 const PRESSURE_BOSS = 0.5;
@@ -64,6 +67,11 @@ export function createGame(level, options = {}) {
     // Items this run may use (already capped to the per-run limit) and how many were used.
     itemsLeft: { ...Object.fromEntries(Object.keys(ITEMS).map((id) => [id, 0])), ...options.items },
     itemsUsed: 0,
+    // First operations (SURPRISES): items lent for this run only, what already happened on this road, and how many times
+    // the player already lost to a boss that gets up.
+    lent: {},
+    told: {},
+    eased: options.eased ?? 0,
     peak: 0,
     casualties: 0, // soldiers lost in the run, whatever killed them (the medkit brings half of them back)
     zombies: [],
@@ -79,8 +87,8 @@ export function createGame(level, options = {}) {
   // Upgraded firepower makes barrels, zombies and the boss partly tougher, so upgrades help without making every run a walk.
   game.toughness = (game.perks.damage * game.perks.rate) ** UPGRADE_TOUGHNESS;
   // Barrels already in view at the start keep their number (sizeBarrels only resizes the ones that come into view).
-  game.barrels = level.barrels.map((b) => ({ id: b.id, x: b.x, z: b.z, hp: b.hp * game.toughness, maxHp: b.hp * game.toughness, reward: b.reward, choice: b.choice, alive: true, sized: b.z <= WEAPON_BARREL.sizeAt }));
-  game.zombies = level.zombies.map((z) => makeZombie(z.id, z.kind, z.x, z.z, z.hp * game.toughness, false));
+  game.barrels = level.barrels.map((b) => ({ id: b.id, x: b.x, z: b.z, hp: b.hp * game.toughness, maxHp: b.hp * game.toughness, reward: b.reward, choice: b.choice, alive: true, sized: b.z <= WEAPON_BARREL.sizeAt, ...(b.cage && { cage: true, r: CAGE_RADIUS }), ...(b.lent && { lent: true }) }));
+  game.zombies = level.zombies.map((z) => ({ ...makeZombie(z.id, z.kind, z.x, z.z, z.hp * game.toughness, false), ...(z.wall && { wall: true }) }));
   const ids = [...level.barrels, ...level.gates, ...level.zombies, ...(level.cards ?? [])].map((e) => e.id);
   game.nextId = (ids.length ? Math.max(...ids) : 0) + 1;
   game.squad.weapon = game.perks.startWeapon;
@@ -93,7 +101,10 @@ export function createGame(level, options = {}) {
 function tuneCards(game) {
   const pool = Object.keys(CARDS).filter((id) => !CARDS[id].rare);
   for (const c of game.cards) {
-    if (game.perks.threeOptions && c.options.length < 3) c.options.push(game.rng.pick(pool.filter((id) => !c.options.includes(id))));
+    // Operation 8 already brings the Elite (SURPRISES); a third card beside it is none of the two it is made of.
+    const given = c.options.includes('elite');
+    if (game.perks.threeOptions && c.options.length < 3) c.options.push(game.rng.pick(pool.filter((id) => !c.options.includes(id) && !(given && (id === 'fire' || id === 'fury')))));
+    if (given) continue;
     if (game.perks.rareChance > 0 && game.rng.chance(game.perks.rareChance)) {
       c.options[game.rng.int(0, c.options.length - 1)] = 'elite';
       // The Elite already is Dano extra and Fúria: those two make way for other cards beside it.
@@ -108,13 +119,17 @@ function tuneCards(game) {
 
 // Uses one item from the run's stock. Returns false when none is left or the run is over.
 export function useItem(game, id) {
-  if (!ITEMS[id] || !(game.itemsLeft[id] > 0) || (game.phase !== 'run' && game.phase !== 'boss')) return false;
+  const lent = game.lent[id] > 0;
+  if (!ITEMS[id] || !(lent || game.itemsLeft[id] > 0) || (game.phase !== 'run' && game.phase !== 'boss')) return false;
   // Speed only works on the road (and is not spent in the boss fight).
   if (id === 'speed' && game.phase !== 'run') return false;
+  // Nothing touches a boss that is down (it is about to get up), so what is thrown at it is kept.
+  if ((id === 'grenade' || id === 'airstrike') && game.boss.downUntil != null) return false;
   // A medkit with nobody to bring back (none lost, or the squad full) is not wasted.
   if (id === 'medkit' && (game.casualties <= 0 || game.soldiers.length >= MAX_SOLDIERS)) return false;
-  game.itemsLeft[id]--;
-  game.itemsUsed++;
+  // A lent one goes first: it neither leaves the stock nor counts as an item used (missions).
+  if (lent) game.lent[id]--;
+  else { game.itemsLeft[id]--; game.itemsUsed++; }
   const spec = ITEMS[id], { squad } = game;
   if (id === 'grenade') {
     // Thrown ahead of the squad, or right at the boss when it is close enough.
@@ -142,7 +157,7 @@ export function useItem(game, id) {
     const back = addSoldiers(game, Math.min(lost, Math.max(spec.min, Math.round(lost * spec.share))), { x: squad.x, z: squad.z });
     game.events.push({ type: 'medkit', x: squad.x, z: squad.z, count: back });
   }
-  game.events.push({ type: 'item', item: id });
+  game.events.push({ type: 'item', item: id, ...(lent && { lent: true }) });
   return true;
 }
 
@@ -166,6 +181,7 @@ export function stepGame(game, dt, input) {
   if (game.phase === 'won' || game.phase === 'lost') return;
   game.time += dt;
   moveSquad(game, dt, input);
+  runSurprise(game);
   sizeBarrels(game);
   moveSoldiers(game, dt);
   fixRedGates(game);
@@ -184,21 +200,63 @@ export function stepGame(game, dt, input) {
   checkLost(game);
 }
 
+// What the first operations bring during the run (SURPRISES): who joins on the road, what is lent and when it is announced.
+function runSurprise(game) {
+  const S = SURPRISES[game.level.surprise];
+  if (!S) return;
+  const { squad, level, told } = game;
+  const tell = (id) => { told[id] = true; game.events.push({ type: 'surprise', id, x: squad.x, z: squad.z }); };
+  const lend = () => { for (const [id, n] of Object.entries(S.lend ?? {})) game.lent[id] = (game.lent[id] ?? 0) + n; };
+  const lentGoesOff = () => { for (const id of Object.keys(S.lend ?? {})) if (game.lent[id] > 0) useItem(game, id); };
+  if (S.dog && !told.dog && squad.z >= S.dog.at * level.length) {
+    if (game.pet) told.dog = true; // the player's own is already there
+    else {
+      game.pet = Object.assign(makePet(level, { pet: S.dog.spec }), { lent: true, x: Math.min(squad.x + 3, ROAD_HALF - 0.3), z: squad.z - 11, joinUntil: game.time + JOIN_SECONDS });
+      tell('dog');
+    }
+  }
+  if (S.tank && !told.tank && squad.z >= S.tank.at * level.length) {
+    const hp = TANK.hp * game.perks.tankHp;
+    if (!game.tank) game.tank = { x: ROAD_HALF + 1.5, z: squad.z - 5, hp, maxHp: hp, cooldown: JOIN_SECONDS, alive: true, lent: true, joinUntil: game.time + JOIN_SECONDS };
+    tell('tank');
+  }
+  if (S.wall && !told.wallGone) {
+    const ahead = game.zombies.reduce((m, z) => (z.wall && z.alive ? Math.min(m, z.z) : m), Infinity) - squad.z;
+    if (!told.wall && ahead <= S.wall.warn) { tell('wall'); lend(); }
+    if (told.wall && ahead <= S.wall.auto) { told.wallGone = true; lentGoesOff(); }
+    if (ahead === Infinity) told.wallGone = true;
+  }
+  // Nobody goes without the lent weapon (the hordes ahead count on it): its barrel also opens as the squad goes past it.
+  if (S.weapon && squad.weapon !== S.weapon) for (const b of game.barrels) if (b.alive && b.lent && b.z < squad.z) damageBarrel(game, b, Infinity);
+  if (S.cage && !told.cage && game.barrels.some((b) => b.cage && b.z - squad.z <= SURPRISE_AHEAD)) tell('cage');
+  if (S.elite && !told.elite && game.cards.length && game.cards[0].z - squad.z <= SURPRISE_AHEAD) tell('elite');
+  if (S.giant && game.phase === 'boss') {
+    if (!told.giant) { tell('giant'); lend(); }
+    else if (!told.giantHit && game.time - game.bossAt >= S.giant.auto) { told.giantHit = true; lentGoesOff(); }
+  }
+}
+
 const baseBossSpec = (game) => {
   const n = game.level.number;
   return n >= BOSS_HIGH.fromLevel ? { ...BOSS, ...BOSS_LATE, ...BOSS_HIGH } : n >= BOSS_LATE.fromLevel ? { ...BOSS, ...BOSS_LATE } : BOSS;
 };
-// Giant boss modifier: tougher, but slower fists.
+// Giant boss modifier: tougher, but slower fists. A boss that got up is furious (BOSS_RISE).
 const bossSpec = (game) => {
-  const spec = baseBossSpec(game);
-  return isGiant(game) ? { ...spec, killRate: spec.killRate * MODIFIERS.giantBoss.killRate } : spec;
+  let spec = baseBossSpec(game);
+  if (isGiant(game)) spec = { ...spec, killRate: spec.killRate * MODIFIERS.giantBoss.killRate };
+  if (game.boss.furious) spec = { ...spec, speed: spec.speed * BOSS_RISE.speed, chargerSpeed: spec.chargerSpeed * BOSS_RISE.speed, chase: spec.chase * BOSS_RISE.chase, killRate: spec.killRate * BOSS_RISE.killRate };
+  return spec;
 };
 const isGiant = (game) => (game.level.modifiers ?? []).includes('giantBoss');
 
 function moveBoss(game, dt) {
   const boss = game.boss;
-  const B = bossSpec(game);
   if (!boss.active || !boss.alive || game.phase !== 'boss') return;
+  if (boss.downUntil != null) {
+    if (game.time < boss.downUntil) return;
+    riseBoss(game, boss);
+  }
+  const B = bossSpec(game);
   const tank = game.tank?.alive ? game.tank : null;
   const touching = game.soldiers.some((s) => Math.hypot(s.x - boss.x, s.z - boss.z) < BOSS.radius + SOLDIER_RADIUS)
     || (tank && Math.hypot(tank.x - boss.x, tank.z - boss.z) < BOSS.radius + TANK.radius);
@@ -311,6 +369,20 @@ function moveBoss(game, dt) {
       killSoldier(game, j, 'boss');
     }
   }
+}
+
+// The fallen boss gets up, furious, with a second life sized by the squad it has in front of it: its run to them, plus the
+// time it takes to punch down `lossShare` of them (they shoot less and less as they fall, hence the square). The run counts
+// from the line where the fight starts, so a squad that already backed off keeps the seconds it earned.
+function riseBoss(game, boss) {
+  boss.downUntil = null;
+  boss.furious = true;
+  boss.engaged = false;
+  const B = bossSpec(game), n = game.soldiers.length;
+  const lossShare = BOSS_RISE.lossShare - BOSS_RISE.ease * Math.min(BOSS_RISE.easeMax, game.eased);
+  const runIn = Math.max(0, boss.z - BOSS.radius - (game.level.length + formationRadius(n))) / (boss.kind === 'charger' ? B.chargerSpeed : B.speed);
+  boss.hp = boss.maxHp = Math.max(1, Math.round(BOSS_RISE.efficiency * n * bossDps(WEAPONS[game.squad.weapon]) * fireDamage(game) * game.perks.rate * (runIn + ((lossShare - lossShare ** 2 / 2) * n) / B.killRate)));
+  game.events.push({ type: 'bossRose', x: boss.x, z: boss.z });
 }
 
 // Where something the boss sends comes out: beside the boss (out of its shadow, so it can be shot), ahead of it,
@@ -494,7 +566,7 @@ function moveZombies(game, dt) {
       zb.z += clamp(dz, -Math.max(spec.speed, BOSS_MINIONS.speed) * dt, Math.max(spec.speed, BOSS_MINIONS.speed) * dt);
       zb.x += clamp(target.x - zb.x, -1, 1) * BOSS_MINIONS.turn * dt;
     } else {
-      zb.z -= spec.speed * (tankUp ? TANK.zombieSpeedup : 1) * dt;
+      zb.z -= spec.speed * (tankUp && !game.tank.lent ? TANK.zombieSpeedup : 1) * dt;
       zb.x += clamp(squad.x - zb.x, -1, 1) * ZOMBIE_HOMING * spec.speed * dt;
       if (zb.kind === 'dog') runDog(game, zb, dt);
       if (spec.weave) zb.x = clamp(zb.x + Math.cos(game.time * 3 + zb.id) * spec.weave * dt, -ROAD_HALF + 0.3, ROAD_HALF - 0.3);
@@ -592,6 +664,8 @@ function sizeBarrels(game) {
   for (const b of game.barrels) {
     if (b.sized || !b.alive || b.z - game.squad.z > WEAPON_BARREL.sizeAt) continue;
     b.sized = true;
+    // First operations: the cage and a lent weapon always open in time.
+    if (b.cage || b.lent) { b.hp = b.maxHp = Math.max(1, dps * (b.cage ? SURPRISES[game.level.surprise]?.cage?.hold ?? LENT_HOLD : LENT_HOLD)); continue; }
     // A huge squad cannot bring all its guns onto one barrel, so the tank barrel counts at most `tankSquad` soldiers.
     if (b.reward.kind === 'tank') b.hp = b.maxHp = Math.max(1, (dps * Math.min(game.soldiers.length, WEAPON_BARREL.tankSquad)) / Math.max(1, game.soldiers.length) * WEAPON_BARREL.tankHold);
     else if (b.reward.kind === 'weapon') {
@@ -610,10 +684,12 @@ function sizeBarrels(game) {
 }
 
 function crashBarrels(game) {
-  const reach = BARREL_RADIUS + SOLDIER_RADIUS;
   for (const b of game.barrels) {
+    const reach = (b.r ?? BARREL_RADIUS) + SOLDIER_RADIUS;
     if (!b.alive || Math.abs(b.z - game.squad.z) > 20) continue;
     if (!game.soldiers.some((s) => Math.hypot(s.x - b.x, s.z - b.z) < reach)) continue;
+    // The cage and a lent weapon just open: nobody dies on them.
+    if (b.cage || b.lent) { damageBarrel(game, b, Infinity); continue; }
     b.alive = false;
     const killed = killInArea(game, (s) => Math.abs(s.x - b.x) < reach, 'barrel');
     game.events.push({ type: 'barrelCrash', id: b.id, x: b.x, z: b.z, killed });
@@ -637,7 +713,7 @@ function moveSquad(game, dt, input) {
       game.boss.active = true;
       // The boss always takes a few seconds, however big the squad got.
       const w = WEAPONS[squad.weapon];
-      let minHp = game.soldiers.length * bossDps(w) * BOSS.minSeconds;
+      let minHp = game.soldiers.length * bossDps(w) * (game.level.boss.seconds ?? BOSS.minSeconds);
       if (game.level.number >= BOSS_LATE.fromLevel) {
         // Late operations: the boss lasts its walk-in plus the time it needs to punch down `lossShare` of the squad,
         // so a huge squad still pays for the fight (it still wins more easily than a small one).
@@ -668,7 +744,7 @@ function moveSquad(game, dt, input) {
     if (dir !== game.currentDir) { game.currentDir = dir; game.events.push({ type: 'current', dir }); }
   }
   // On snow the squad turns slower (ice).
-  const steer = STEER_SPEED * (THEMES[game.level.theme]?.steer ?? 1);
+  const steer = STEER_SPEED * (game.level.steer ?? THEMES[game.level.theme]?.steer ?? 1);
   const step = clamp((input?.targetX ?? 0) + (game.drift ?? 0) - squad.x, -steer * dt, steer * dt);
   squad.x = clamp(squad.x + step, -limit, limit);
 }
@@ -685,7 +761,7 @@ function moveTank(game, dt) {
   const t = game.tank;
   if (!t || !t.alive) return;
   // Rides just in front of the squad.
-  const k = Math.min(1, 6 * dt);
+  const k = Math.min(1, (game.time < (t.joinUntil ?? 0) ? 2.6 : 6) * dt);
   t.x += (game.squad.x - t.x) * k;
   t.z += (game.squad.z + formationRadius(game.soldiers.length) + 1.6 - t.z) * k;
   t.cooldown -= dt;
@@ -725,8 +801,9 @@ function movePet(game, dt) {
   const restX = squad.x + formationHalfWidth(game.soldiers.length) + PET.side;
   const wantX = best ? best.x : onBoss ? boss.x + BOSS.radius * 0.8 : Math.min(restX, ROAD_HALF - 0.3);
   const wantZ = best ? Math.min(best.z - 0.6, squad.z + 4) : onBoss ? boss.z - BOSS.radius * 0.8 : squad.z + 1;
-  pet.x += (wantX - pet.x) * Math.min(1, dt * 6);
-  pet.z += (wantZ - pet.z) * Math.min(1, dt * 6);
+  const pull = Math.min(1, dt * (game.time < (pet.joinUntil ?? 0) ? 2.4 : 6));
+  pet.x += (wantX - pet.x) * pull;
+  pet.z += (wantZ - pet.z) * pull;
   pet.target = best?.id ?? null;
   if (onBoss && pet.biteIn <= 0) {
     pet.biteIn = PET.every;
@@ -830,6 +907,7 @@ function fixRedGates(game) {
 }
 
 function fire(game, dt) {
+  if (game.boss.downUntil != null) return; // the boss is down: it looks over, so the squad stops shooting
   const w = WEAPONS[game.squad.weapon];
   const dmg = w.damage * fireDamage(game);
   const pierce = w.pierce;
@@ -875,7 +953,7 @@ function collectTargets(game) {
     const to = laneOf(t.ref.x + t.r);
     for (let l = laneOf(t.ref.x - t.r); l <= to; l++) lanes[l].push(t);
   };
-  for (const b of game.barrels) if (b.alive && b.z > minZ && b.z < maxZ) add({ kind: 'barrel', ref: b, r: BARREL_RADIUS });
+  for (const b of game.barrels) if (b.alive && b.z > minZ && b.z < maxZ) add({ kind: 'barrel', ref: b, r: b.r ?? BARREL_RADIUS });
   for (const z of game.zombies) if (z.alive && z.active && z.z > minZ && z.z < maxZ) add({ kind: 'zombie', ref: z, r: ZOMBIES[z.kind].radius });
   if (game.boss.active && game.boss.alive) add({ kind: 'boss', ref: game.boss, r: BOSS.radius });
   return lanes;
@@ -995,13 +1073,19 @@ function explode(game, zb) {
 }
 
 function damageBoss(game, boss, amount) {
-  if (!boss.alive) return;
+  if (!boss.alive || boss.downUntil != null) return;
   // Caça-chefão: kept from the road until the fight, then every hit on the boss counts more.
   if (game.hunter) amount *= CARDS.hunter.boss;
   // Blindado: its armor takes most of the hit while it walks in.
   if (boss.kind === 'armored' && !boss.engaged) amount *= BOSS_SPECIALS.armored.armor;
   boss.hp -= amount;
   if (boss.hp > 0) return;
+  if (game.level.boss.rises && !boss.furious) {
+    boss.hp = 0;
+    boss.downUntil = game.time + BOSS_RISE.down;
+    game.events.push({ type: 'bossFell', x: boss.x, z: boss.z });
+    return;
+  }
   boss.alive = false;
   game.events.push({ type: 'bossKilled', x: boss.x, z: boss.z });
   game.phase = 'won';
@@ -1014,7 +1098,7 @@ function damageBarrel(game, barrel, damage) {
   barrel.hp -= damage;
   if (barrel.hp > 0) return;
   barrel.alive = false;
-  game.events.push({ type: 'barrelDestroyed', id: barrel.id, x: barrel.x, z: barrel.z, reward: barrel.reward });
+  game.events.push({ type: 'barrelDestroyed', id: barrel.id, x: barrel.x, z: barrel.z, reward: barrel.reward, ...(barrel.cage && { cage: true }) });
   // A pair of weapon barrels is a choice: breaking one makes the other vanish.
   if (barrel.choice) {
     for (const o of game.barrels) {
@@ -1022,8 +1106,10 @@ function damageBarrel(game, barrel, damage) {
     }
   }
   if (barrel.reward.kind === 'soldiers') {
+    const spread = barrel.cage ? 3 : 1;
     for (let i = 0; i < barrel.reward.count; i++) {
-      game.recruits.push({ id: game.nextId++, x: barrel.x + game.rng.range(-0.4, 0.4), z: barrel.z + game.rng.range(-0.3, 0.3) });
+      // Out of the cage they run one after another, so the squad is seen growing.
+      game.recruits.push({ id: game.nextId++, x: barrel.x + spread * game.rng.range(-0.4, 0.4), z: barrel.z + spread * game.rng.range(-0.3, 0.3), ...(barrel.cage && { wait: i * CAGE_STEP }) });
     }
   } else if (barrel.reward.kind === 'tank') {
     if (!game.tank) {
@@ -1046,6 +1132,7 @@ function moveRecruits(game, dt) {
   const joinDist = formationRadius(game.soldiers.length) + 0.8;
   const still = [];
   for (const r of game.recruits) {
+    if (r.wait > 0) { r.wait -= dt; still.push(r); continue; }
     const dx = squad.x - r.x, dz = squad.z - r.z, dist = Math.hypot(dx, dz);
     if (dist <= joinDist) {
       if (addSoldiers(game, 1, r) === 1) game.events.push({ type: 'recruitJoined', x: r.x, z: r.z });

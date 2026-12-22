@@ -40,13 +40,15 @@
       </div>
       <div id="hud-toast"></div>
       <div id="hud-new" hidden>
-        <div class="new-tag">ARMA NOVA À FRENTE!</div>
+        <div class="new-tag" id="hud-new-tag">ARMA NOVA À FRENTE!</div>
         <div id="hud-new-name"></div>
         <div id="hud-new-tip"></div>
         <div class="new-go">TOQUE PARA CONTINUAR</div>
       </div>
       <div id="hud-countdown" hidden></div>
       <div id="hud-prank" hidden></div>
+      <div id="hud-surprise" hidden></div>
+      <div id="hud-back" hidden><span class="back-arrow" aria-hidden="true"></span>ARRASTE PARA BAIXO E RECUE</div>
       <div id="hud-items"></div>
       <div id="hud-modcard" hidden>
         <div class="new-tag">REGRAS DESTA OPERAÇÃO</div>
@@ -98,6 +100,9 @@
         <button class="ghost hot" data-action="account">CRIAR LOGIN</button>
         <button class="ghost small" data-action="invite-later">DEPOIS</button>
       </div>
+      <div id="won-open" class="won-open" hidden><b>DESAFIO DO DIA LIBERADO!</b><span>Uma fase por dia, igual para todos, com equipamento máximo. Quem fizer mais pontos leva o pote.</span><button class="ghost small" data-action="daily">VER O DESAFIO</button></div>
+      <p id="won-own" class="won-own" hidden></p>
+      <p id="won-coming" class="won-coming" hidden></p>
       <button class="big" data-action="next" id="won-next">PRÓXIMA OPERAÇÃO</button>
       <button class="ghost" data-action="daily-rank" id="won-daily-rank-btn" hidden>RANKING DO DESAFIO</button>
       <button class="ghost" data-action="menu">MENU</button>
@@ -107,6 +112,7 @@
       <h2>BATALHÃO PERDIDO</h2>
       <p class="sub" id="lost-detail"></p>
       <p id="lost-close" class="close-call" hidden></p>
+      <p id="lost-tip" class="lost-tip" hidden></p>
       <div class="coins earned"><span class="coin-icon" aria-hidden="true"></span><span id="lost-coins">+0</span></div>
       <div class="missions-done" id="lost-missions"></div>
       <button class="big" data-action="restart" id="lost-retry">TENTAR DE NOVO</button>

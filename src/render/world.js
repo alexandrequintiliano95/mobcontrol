@@ -228,6 +228,9 @@ function baseRoadTexture() {
 // Snow (white flakes), forest (autumn leaves that sway more and fall slowly) and military base (grey ash drifting).
 const WEATHER = {
   snow: { n: 700, size: 0.32, fall: [1.4, 2.2], sway: 0.6, colors: [0xffffff], opacity: 1 },
+  // Operation 9: a snowstorm. More flakes, falling faster and blown across the road in gusts (no fog: the owner found
+  // fog close to the squad ugly).
+  blizzard: { n: 1000, size: 0.75, fall: [4, 7], sway: 0.5, wind: [7, 14], streak: true, colors: [0xffffff, 0xa9c3df, 0x7fa3ca], opacity: 0.95 },
   forest: { n: 160, size: 0.38, fall: [0.6, 1.1], sway: 1.6, colors: [0xd9822b, 0xc0392b, 0xe6b33a, 0xb8561f, 0x8a6d2c], opacity: 1, leaf: true },
   base: { n: 220, size: 0.22, fall: [0.3, 0.6], sway: 0.9, colors: [0x8d8a82, 0x6e6b64, 0xb0aca2], opacity: 0.8 },
 };
@@ -257,6 +260,12 @@ function weather(group, track, kind) {
     ctx.beginPath(); ctx.ellipse(16, 16, 14, 7, 0.6, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(5, 9); ctx.lineTo(27, 23); ctx.stroke();
+  } else if (o.streak) {
+    // A flake blown by the wind: a slanted dash that fades at the tail.
+    const g = ctx.createLinearGradient(2, 9, 30, 23);
+    g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.7, 'rgba(255,255,255,0.9)'); g.addColorStop(1, 'rgba(255,255,255,1)');
+    ctx.strokeStyle = g; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(3, 9.5); ctx.lineTo(28, 22); ctx.stroke();
   } else {
     const g = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
     g.addColorStop(0, 'rgba(255,255,255,1)');
@@ -273,11 +282,12 @@ function weather(group, track, kind) {
   const [f0, f1] = o.fall;
   return (dt, camera) => {
     t += dt;
+    const gust = o.wind ? o.wind[0] + (o.wind[1] - o.wind[0]) * (0.5 + 0.5 * Math.sin(t * 1.4)) ** 2 : 0;
     for (let i = 0; i < N; i++) {
       let y = pos[i * 3 + 1] - dt * (f0 + (seed[i] % 1) * (f1 - f0));
       if (y < 0) y += H;
       pos[i * 3 + 1] = y;
-      pos[i * 3] += Math.sin(t * 1.3 + seed[i]) * dt * o.sway;
+      pos[i * 3] += Math.sin(t * 1.3 + seed[i]) * dt * o.sway + gust * dt;
       if (pos[i * 3] > W / 2) pos[i * 3] -= W; else if (pos[i * 3] < -W / 2) pos[i * 3] += W;
     }
     geo.attributes.position.needsUpdate = true;
@@ -417,7 +427,7 @@ export function buildWorld(scene, level) {
     group.add(mesh);
   }
 
-  const snow = WEATHER[theme] ? weather(group, track, theme) : null;
+  const snow = WEATHER[theme] ? weather(group, track, theme === 'snow' && level.surprise ? 'blizzard' : theme) : null;
 
   scene.add(group);
   return {

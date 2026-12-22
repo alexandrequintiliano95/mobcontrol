@@ -45,6 +45,7 @@ const ASSETS = [
   './src/rng.js',
   './src/sim.js',
   './src/storage.js',
+  './src/surprises.js',
   './src/discovery.js',
   './src/emblem.js',
   './src/ui.js',

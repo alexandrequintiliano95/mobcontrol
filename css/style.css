@@ -123,7 +123,7 @@ button.big { max-width: calc(100% - 16px); font-size: clamp(17px, 5.5vw, 22px); 
 .new-go { margin-top: 10px; font-size: 13px; font-weight: 900; letter-spacing: 1px; opacity: 0; transition: opacity 0.3s; }
 #hud-new.ready .new-go { opacity: 1; animation: pulse 1s ease-in-out infinite; }
 .new-tag { display: inline-block; padding: 3px 12px; border-radius: 999px; background: #e5484d; color: #fff; font-size: 13px; font-weight: 900; letter-spacing: 1.5px; animation: new-blink 0.5s steps(2) infinite; }
-#hud-new-name { margin-top: 6px; font-size: clamp(30px, 10vw, 40px); font-weight: 900; line-height: 1; color: #fff; -webkit-text-stroke: 2px #1b1d2a; text-shadow: 0 4px 0 #1b1d2a; }
+#hud-new-name { margin-top: 6px; font-size: clamp(26px, 8.4vw, 36px); font-weight: 900; line-height: 1; color: #fff; -webkit-text-stroke: 2px #1b1d2a; text-shadow: 0 4px 0 #1b1d2a; }
 #hud-new-tip { margin-top: 8px; font-size: 14px; font-weight: 800; }
 @keyframes new-in {
   0% { transform: translateX(-50%) scale(0.3) rotate(-8deg); opacity: 0; }
@@ -496,3 +496,49 @@ button.big.daily-btn { padding: 6px 12px; }
 .fb-choice.on { background: linear-gradient(180deg, #ffd23f, #f2b705); color: #1b1d2a; border-color: #1b1d2a; }
 .popup-input.fb-text { min-height: 84px; padding: 10px 12px; resize: none; font: inherit; font-size: 14px; line-height: 1.3; }
 .fb-note { color: #ffd23f; font-weight: 800; }
+
+/* First operations (SURPRISES in config.js): the banner of each surprise. It slides in, shines and leaves on its own. */
+#hud-surprise { position: absolute; left: 50%; top: 11%; z-index: 4; width: min(90%, 360px); padding: 9px 10px; text-align: center; pointer-events: none;
+  border: 3px solid #1b1d2a; border-radius: 16px; color: #1b1d2a; font-size: clamp(16px, 5vw, 21px); font-weight: 900; line-height: 1.15; text-wrap: balance;
+  box-shadow: 0 5px 0 #1b1d2a, 0 0 30px rgba(255, 210, 63, 0.75);
+  background: linear-gradient(115deg, #ffe066 0%, #ffd23f 40%, #fff6c2 50%, #ffd23f 60%, #f2b705 100%); background-size: 250% 100%;
+  transform: translateX(-50%); animation: surprise-in 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both, new-shine 1.2s linear infinite; }
+#hud-surprise.bad { color: #fff; box-shadow: 0 5px 0 #1b1d2a, 0 0 32px rgba(229, 72, 77, 0.85); text-shadow: 0 2px 0 #7a1518;
+  background: linear-gradient(115deg, #e5484d 0%, #d42f35 40%, #ff8f86 50%, #d42f35 60%, #b3232a 100%); background-size: 250% 100%; }
+#hud-surprise.out { opacity: 0; transition: opacity 0.25s; }
+#hud-surprise small { display: block; margin-top: 2px; font-size: 0.78em; letter-spacing: 0.6px; }
+/* During the fight it goes under the squad, so it never covers the boss. */
+#hud-surprise.boss { top: 69%; }
+@keyframes surprise-in { 0% { transform: translateX(-160%) rotate(-5deg); } 100% { transform: translateX(-50%) rotate(0); } }
+/* An item lent by the operation: it beats, with an arrow pointing at it. */
+.item-btn.lent { border-color: #fff; background: linear-gradient(#ff6b5e, #d42f35); animation: lent-beat 0.55s ease-in-out infinite alternate; transform-origin: 100% 50%; }
+.item-btn.lent::before { content: ''; position: absolute; right: calc(100% + 8px); top: 50%; margin-top: -17px; border: 17px solid transparent; border-right-width: 0; border-left: 24px solid #ffd23f;
+  filter: drop-shadow(0 2px 0 #1b1d2a); animation: lent-point 0.55s ease-in-out infinite alternate; }
+@keyframes lent-beat { from { transform: scale(1.08); box-shadow: 0 0 0 0 rgba(255, 210, 63, 0.9); } to { transform: scale(1.28); box-shadow: 0 0 22px 6px rgba(255, 210, 63, 0.9); } }
+@keyframes lent-point { from { transform: translateX(-10px); } to { transform: translateX(2px); } }
+/* Operation 5: the boss got up. An arrow going down until the squad backs off. */
+#hud-back { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 14px; white-space: nowrap;
+  background: rgba(20, 24, 40, 0.78); color: #ffd23f; font-size: clamp(14px, 4.2vw, 17px); font-weight: 900; pointer-events: none; flex-direction: column-reverse; }
+#hud-back[hidden] { display: none; }
+.back-arrow { width: 0; height: 0; border: 20px solid transparent; border-bottom-width: 0; border-top: 24px solid #ffd23f; animation: back-down 0.6s ease-in infinite; }
+@keyframes back-down { 0% { transform: translateY(0); opacity: 0.3; } 60% { transform: translateY(5px); opacity: 1; } 100% { transform: translateY(9px); opacity: 0; } }
+/* Win screen of the first operations: what comes next, stuck to the button, and how to have for good what was lent. */
+.won-coming { margin: 2px 0 -4px; color: #ffd23f; font-size: 16px; font-weight: 900; letter-spacing: 0.3px; }
+.won-own { margin: 0; max-width: 320px; font-size: 13px; font-weight: 700; opacity: 0.9; line-height: 1.35; }
+.won-open { display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(330px, 94%); padding: 10px 14px; border-radius: 14px; background: rgba(124, 77, 219, 0.28); border: 2px solid #9b6bff; }
+.won-open[hidden] { display: none; }
+.won-open b { color: #d9c6ff; font-size: 17px; letter-spacing: 0.4px; }
+.won-open span { font-size: 13px; font-weight: 700; line-height: 1.35; }
+.lost-tip { margin: 0; max-width: 320px; color: #ffd23f; font-size: 14px; font-weight: 800; line-height: 1.4; }
+/* The end screens scroll when they do not fit (small phones), without cutting the top. */
+#screen-won, #screen-lost { --gap: 14px; gap: var(--gap); justify-content: flex-start; overflow-y: auto; touch-action: pan-y; }
+#screen-won::before, #screen-lost::before { content: ''; margin: auto 0 calc(-1 * var(--gap)); }
+#screen-won::after, #screen-lost::after { content: ''; margin: calc(-1 * var(--gap)) 0 auto; }
+#screen-won > *, #screen-lost > * { flex-shrink: 0; }
+#won-missions:empty { display: none; }
+@media (max-height: 720px) {
+  #screen-won { --gap: 9px; padding-top: calc(env(safe-area-inset-top) + 12px); padding-bottom: calc(env(safe-area-inset-bottom) + 12px); }
+  #screen-won .stars { font-size: 42px; }
+  #screen-won .stars.show span:nth-child(2) { font-size: 54px; }
+  .won-open { padding: 8px 12px; gap: 4px; }
+}

@@ -14,6 +14,15 @@ test('the daily challenge: the same operation and weapons for everyone on a day,
   assert.deepEqual(generateLevel(a.op, a.attempt), generateLevel(b.op, b.attempt));
 });
 
+test('it opens right after Operation 10, and the win screen of that operation says so', async () => {
+  const { dailyJustOpened } = await import('../src/progress.js');
+  assert.equal(DAILY.from, 10, 'everyone plays it with the same gear, so a newcomer can win the pot (the owner asked)');
+  const save = (level, daily) => normalizeSave({ season: SEASON, level, daily });
+  assert.equal(dailyJustOpened(save(DAILY.from + 1), DAILY.from), true);
+  assert.equal(dailyJustOpened(save(DAILY.from + 2), DAILY.from + 1), false);
+  assert.equal(dailyJustOpened(save(DAILY.from), DAILY.from - 1), false);
+});
+
 test('it opens once the player has won DAILY.from operations', () => {
   assert.equal(dailyUnlocked(normalizeSave({ season: SEASON, level: DAILY.from })), false);
   assert.equal(dailyUnlocked(normalizeSave({ season: SEASON, level: DAILY.from + 1 })), true);

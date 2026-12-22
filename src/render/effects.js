@@ -1,13 +1,15 @@
 // Explosions, zombie goo, recruit rings, floating numbers and camera shake.
 import {
   InstancedMesh, BoxGeometry, CircleGeometry, RingGeometry, MeshBasicMaterial, Object3D, Color, DynamicDrawUsage,
-  SphereGeometry, AdditiveBlending, NormalBlending,
+  SphereGeometry, AdditiveBlending, NormalBlending, Mesh, MeshLambertMaterial,
 } from 'three';
 import { createLabel } from './labels.js';
+import { jetGeometry } from './geometry.js';
 
 const CAP = { blasts: 30, particles: 700, goo: 200, rings: 40, texts: 10 };
 const FIRE = [0xffd34d, 0xff9f1c, 0xff6b2c, 0x6b6b6b];
 const GOO = [0x7fbf4d, 0x5c9a32, 0xa6d96a];
+const JET = { speed: 110, behind: 8, height: 7 };
 
 function instanced(geometry, material, count, color = true) {
   const m = new InstancedMesh(geometry, material, count);
@@ -41,6 +43,16 @@ export function createEffects(scene, game = null) {
   const d = new Object3D();
   const color = new Color();
   const fx = { shake: 0, rocketBudget: 4 };
+  // The air strike: a jet and its shadow cross the road from behind the squad, and the bombs go off along its path.
+  const jetMat = new MeshLambertMaterial({ vertexColors: true });
+  const jet = new Mesh(jetGeometry(), jetMat);
+  jet.scale.setScalar(1.7);
+  const jetShadow = new Mesh(jet.geometry, new MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false }));
+  jetShadow.scale.set(2.2, 0.01, 2.2);
+  jet.visible = jetShadow.visible = false;
+  scene.add(jet, jetShadow);
+  const later = []; // { in: seconds, do }
+  let jetAt = null;
 
   function burst(x, z, count, palette, power = 1, y = 0.6) {
     for (let i = 0; i < count; i++) {
@@ -66,6 +78,7 @@ export function createEffects(scene, game = null) {
   fx.handle = (e) => {
     switch (e.type) {
       case 'barrelDestroyed':
+        if (e.cage) { burst(e.x, e.z, 60, [0xffd23f, 0xfff6c2, 0xf2b705, 0xffffff], 1.5, 1.4); fx.shake = Math.max(fx.shake, 0.35); }
         burst(e.x, e.z, 45, FIRE, 1.2);
         blast(e.x, e.z, 1.8);
         fx.shake = Math.max(fx.shake, 0.3);
@@ -82,6 +95,19 @@ export function createEffects(scene, game = null) {
         burst(e.x, e.z, 160, FIRE, 2.4, 2);
         blast(e.x, e.z, 6);
         fx.shake = Math.max(fx.shake, 0.9);
+        break;
+      // Operation 5: it goes down like any beaten boss, then gets up in a burst of fire and embers.
+      case 'bossFell':
+        burst(e.x, e.z, 90, FIRE, 2, 1.6);
+        blast(e.x, e.z, 4);
+        fx.shake = Math.max(fx.shake, 0.7);
+        break;
+      case 'bossRose':
+        burst(e.x, e.z, 120, [0xff2a1a, 0xff7a1a, 0xffd34d, 0x3a0a0a], 2.2, 1.8);
+        blast(e.x, e.z, 5);
+        if (rings.length >= CAP.rings) rings.shift();
+        rings.push({ x: e.x, z: -e.z, life: 0.5 });
+        fx.shake = Math.max(fx.shake, 1);
         break;
       case 'zombieKilled':
         burst(e.x, e.z, 6, GOO, 0.6);
@@ -212,13 +238,16 @@ export function createEffects(scene, game = null) {
         if (e.count > 0) floatText(e.x, e.z + 1, `+${e.count}`, '#7cf29a');
         break;
       case 'airStrike':
-        // Bombs fall along the road ahead.
-        for (let i = 0; i < 9; i++) {
-          const z = e.from + 6 + ((e.to - e.from - 6) * i) / 8, x = (Math.random() - 0.5) * 9;
-          burst(x, z, 16, FIRE, 1.1);
-          blast(x, z, 2.4);
+        jetAt = { z: e.from - JET.behind, to: e.to + 30, x: e.x * 0.5 };
+        for (let i = 0; i < 13; i++) {
+          const z = e.from + 5 + ((e.to - e.from - 5) * i) / 12, x = (i % 2 ? 1 : -1) * (0.8 + Math.random() * 3.8);
+          later.push({ in: (z - e.from + JET.behind) / JET.speed, do: () => { burst(x, z, 16, FIRE, 1.2); blast(x, z, 2.6); fx.shake = Math.max(fx.shake, 0.55); } });
         }
-        fx.shake = Math.max(fx.shake, 0.9);
+        fx.shake = Math.max(fx.shake, 0.5);
+        break;
+      // First operations (SURPRISES): something big shows up.
+      case 'surprise':
+        if (e.id === 'wall' || e.id === 'giant') fx.shake = Math.max(fx.shake, 0.5);
         break;
       default:
     }
@@ -227,6 +256,14 @@ export function createEffects(scene, game = null) {
   fx.update = (dt) => {
     fx.rocketBudget = 4;
     fx.shake = Math.max(0, fx.shake - dt * 1.6);
+    for (let i = later.length - 1; i >= 0; i--) { later[i].in -= dt; if (later[i].in <= 0) later.splice(i, 1)[0].do(); }
+    if (jetAt) {
+      jetAt.z += JET.speed * dt;
+      jet.position.set(jetAt.x, JET.height, -jetAt.z);
+      jetShadow.position.set(jetAt.x + 1.6, 0.06, -jetAt.z - 1.5);
+      if (jetAt.z > jetAt.to) jetAt = null;
+    }
+    jet.visible = jetShadow.visible = !!jetAt;
     let n = 0;
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
@@ -305,6 +342,7 @@ export function createEffects(scene, game = null) {
   };
 
   fx.dispose = () => {
+    scene.remove(jet, jetShadow); jet.geometry.dispose(); jetMat.dispose(); jetShadow.material.dispose();
     for (const m of meshes) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); m.dispose(); }
     for (const t of texts) { scene.remove(t.label.sprite); t.label.dispose(); }
   };

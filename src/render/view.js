@@ -4,7 +4,7 @@ import { buildWorld } from './world.js';
 import { createActors } from './actors.js';
 import { createProps } from './props.js';
 import { createEffects } from './effects.js';
-import { ROAD_HALF } from '../config.js';
+import { ROAD_HALF, SURPRISES } from '../config.js';
 
 // The camera pulls back as the road gets wider (tuned for a 3.6 half-width).
 const ZOOM = ROAD_HALF / 3.6;
@@ -23,7 +23,7 @@ export function createView(container) {
     for (const e of extras) e.dispose?.();
     world = buildWorld(scene, game.level);
     stage.setTheme(game.level.bonus ? 'river' : game.level.theme ?? (game.level.number % 2 === 0 ? 'city' : 'desert'), (game.level.modifiers ?? []).includes('night'));
-    actors = createActors(scene, game.skin, renderer, { gold: !!game.petGold, emperor: game.skin === 'emperor', name: game.petName ?? '', river: !!game.level.bonus, spec: game.pet?.spec ?? null });
+    actors = createActors(scene, game.skin, renderer, { gold: !!game.petGold, emperor: game.skin === 'emperor', name: game.petName ?? '', river: !!game.level.bonus, spec: game.pet?.spec ?? SURPRISES[game.level.surprise]?.dog?.spec ?? null });
     extras = view.extraFactories.map((make) => make(scene, game));
     camX = game.squad.x * 0.4;
     warmUp();

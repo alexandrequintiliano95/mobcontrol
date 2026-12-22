@@ -38,13 +38,15 @@ test('the current pushes the squad sideways; the player has to steer against it'
   assert.equal(plain.squad.x, 0);
 });
 
-test('the river stage opens after operations 15, 25, 35... and is played once each', () => {
-  assert.equal(bonusFor({ level: 15, bonusDone: 0 }), null, 'op 15 not won yet');
+test('the river stage opens after operations 5, 15, 25, 35... and is played once each', () => {
+  assert.equal(bonusFor({ level: 5, bonusDone: 0 }), null, 'op 5 not won yet');
+  assert.equal(bonusFor({ level: 6, bonusDone: 0 }), 5);
+  assert.equal(bonusFor({ level: 15, bonusDone: 5 }), null, 'op 15 not won yet');
   assert.equal(bonusFor({ level: 16, bonusDone: 0 }), 15);
   assert.equal(bonusFor({ level: 30, bonusDone: 0 }), 25, 'only the latest one');
   assert.equal(bonusFor({ level: 30, bonusDone: 25 }), null);
   assert.equal(bonusFor({ level: 121, bonusDone: 25 }), 115);
-  assert.equal(BONUS.first, 15);
+  assert.equal(BONUS.first, 5);
 });
 
 test('the river stage pays about three times an operation', () => {

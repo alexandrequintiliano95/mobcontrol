@@ -414,6 +414,8 @@ export function dailyFor(day) {
   return { ...base, ...drawsOf(String(day), base.op) };
 }
 export const dailyUnlocked = (save) => (save.level ?? 1) - 1 >= DAILY.from;
+// Whether winning operation n has just opened it (the win screen says so).
+export const dailyJustOpened = (save, n) => n === DAILY.from && dailyUnlocked(save);
 // A daily challenge run: keeps the best of the day and pays the player's share of a win. Returns the coins paid.
 // Daily challenge points: zombies killed, soldiers alive at the end and a bonus for a quick boss.
 export function dailyPoints({ kills, soldiers, bossSeconds }) {

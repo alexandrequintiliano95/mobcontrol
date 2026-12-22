@@ -208,6 +208,40 @@ export function barrelGeometry() {
   ]);
 }
 
+// Operation 2: the golden cage the soldiers are locked up in (3 wide, open enough to see them wave).
+export function cageGeometry() {
+  const gold = 0xf2b705, light = 0xffe066, dark = 0x5a4210, W = 3, D = 2.2, H = 1.75;
+  const parts = [
+    part(box(W + 0.2, 0.14, D + 0.2), dark, 0, 0.07, 0),
+    part(box(W + 0.1, 0.12, D + 0.1), gold, 0, 0.18, 0),
+    part(box(W + 0.24, 0.16, D + 0.24), gold, 0, H + 0.2, 0),
+    part(box(W - 0.3, 0.1, D - 0.3), light, 0, H + 0.32, 0),
+    // A padlock on the front.
+    part(box(0.42, 0.36, 0.14), light, 0, 0.62, D / 2 + 0.1),
+    part(box(0.1, 0.14, 0.04), dark, 0, 0.6, D / 2 + 0.19),
+  ];
+  for (let i = 0; i <= 8; i++) for (const z of [-D / 2, D / 2]) parts.push(part(tube(0.05, 0.05, H, 6), i % 2 ? light : gold, -W / 2 + (i * W) / 8, H / 2 + 0.18, z));
+  for (let i = 1; i < 5; i++) for (const x of [-W / 2, W / 2]) parts.push(part(tube(0.05, 0.05, H, 6), i % 2 ? light : gold, x, H / 2 + 0.18, -D / 2 + (i * D) / 5));
+  return mergeColored(parts);
+}
+
+// The jet of the air strike, nose toward -z.
+export function jetGeometry() {
+  const body = 0x5d6b52, dark = 0x3a4433, glass = 0x9fd8ff, fire = 0xffb13b;
+  return mergeColored([
+    part(tube(0.34, 0.3, 3.2, 8), body, 0, 0, 0, -Math.PI / 2),
+    part(tube(0.02, 0.34, 1.1, 8), dark, 0, 0, -2.15, -Math.PI / 2),
+    partS(ball(0.3, 8, 6), glass, 0, 0.26, -0.8, 0.8, 0.7, 1.7),
+    // Swept wings, tail and engine flames.
+    part(box(2.3, 0.07, 0.95), body, -1.2, -0.02, 0.35, 0, 0.42, 0),
+    part(box(2.3, 0.07, 0.95), body, 1.2, -0.02, 0.35, 0, -0.42, 0),
+    part(box(0.9, 0.06, 0.5), dark, -0.55, 0, 1.55, 0, 0.35, 0),
+    part(box(0.9, 0.06, 0.5), dark, 0.55, 0, 1.55, 0, -0.35, 0),
+    part(box(0.07, 0.8, 0.7), dark, 0, 0.5, 1.45, 0.25),
+    part(tube(0.2, 0.05, 0.8, 7), fire, 0, 0, 1.95, -Math.PI / 2),
+  ]);
+}
+
 export function gateFrameGeometry(width = ROAD_HALF) {
   const post = 0xe8e8e8, h = 1.9;
   return mergeColored([

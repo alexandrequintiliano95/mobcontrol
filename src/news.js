@@ -47,7 +47,7 @@ export const NEWS_BATCHES = Object.freeze([
     ['Pontos', 'Cada zumbi morto vale 1, cada soldado vivo no fim vale 10, e matar o chefão rápido dá até 600 (10 a menos por segundo de luta). No empate, fica na frente quem fez primeiro.'],
   ]),
   batch('2026-12-14b', 'DESAFIO DO DIA, ARMAS NOVAS E MASCOTE!', [
-    ['Desafio do dia', 'Uma operação igual para todo mundo, que muda todo dia (a partir da Operação 30). Cada vitória paga um pouco e o resto vai para o pote; quem terminar o dia em 1º na aba DESAFIO leva o pote.'],
+    ['Desafio do dia', 'Uma operação igual para todo mundo, que muda todo dia (a partir da Operação 10). Cada vitória paga um pouco e o resto vai para o pote; quem terminar o dia em 1º na aba DESAFIO leva o pote.'],
     ['Armas novas', 'Lança-chamas a partir da Operação 60 e Laser a partir da 100.'],
     ['Mascote', 'O Cão de guerra, na aba Itens do quartel, corre junto e morde os zumbis à frente.'],
     ['Fim de semana', 'Todo sábado e domingo vale um evento: moedas em dobro, reforço inicial ou cartas turbinadas.'],
@@ -75,6 +75,10 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 
 export const UPDATES = Object.freeze([
   ['22/12/2026', [
+    'As dez primeiras operações ficaram com cara nova: horda gigante, soldados presos numa jaula, armas emprestadas, cão, tanque, nevasca e um chefão que levanta furioso na 5.',
+    'O Desafio do Dia agora abre depois da Operação 10 (era 30), com o mesmo equipamento máximo para todo mundo.',
+    'A primeira fase bônus no rio agora vem depois da Operação 5.',
+    'O ataque aéreo ganhou avião e as bombas caem uma atrás da outra.',
     'Carta nova Demolidor: dano dobrado em barris e portões por 12 segundos.',
     'Carta nova Caça-chefão: guardada até o chefão, dá 40% a mais de dano nele durante a luta.',
     'As cartas Perfurante e Escudo saíram do jogo.',

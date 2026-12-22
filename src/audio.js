@@ -32,7 +32,7 @@ export const SAMPLES = {
 // belongs to "game".
 export const SOUND_GROUPS = {
   weapons: { label: 'ARMAS', sounds: ['shot', 'cannon', 'rocketBoom'] },
-  blasts: { label: 'EXPLOSÕES', sounds: ['explode'] },
+  blasts: { label: 'EXPLOSÕES', sounds: ['explode', 'jet'] },
   creatures: { label: 'CACHORRO E ZUMBIS', sounds: ['bark', 'zombieDown', 'sizzle', 'bossRoar', 'hit'] },
   game: { label: 'JOGO', sounds: [] },
 };
@@ -197,6 +197,8 @@ export function createAudio() {
     // Soft, low "tuumm": a deep drop with a muffled rumble.
     rocketBoom: () => { tone('sine', 85, 38, 0.55, 0.22); noise(0.45, 0.16, 420, 0.8); },
     explode: () => blast(1),
+    // The air strike: a jet tearing past, with the bombs going off behind it.
+    jet: () => { noise(0.75, 0.3, 2600, 1.2, 0, 'bandpass', 0.18, 0.12); tone('sawtooth', 420, 120, 0.7, 0.05); [0.2, 0.36, 0.52].forEach((d) => { noise(0.5, 0.3, 900, 0.8, d); tone('sine', 95, 34, 0.45, 0.24, d); }); },
     recruit: () => { tone('triangle', 660, 990, 0.09, 0.1); tone('triangle', 990, 1320, 0.09, 0.08, 0.07); },
     gateGood: () => [523, 659, 784, 1046].forEach((f, i) => tone('triangle', f, f, 0.09, 0.08, i * 0.06)),
     gateBad: () => { tone('sawtooth', 300, 90, 0.3, 0.1); noise(0.2, 0.15, 700); },

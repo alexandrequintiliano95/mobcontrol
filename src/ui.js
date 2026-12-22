@@ -139,6 +139,7 @@ export function createUi(doc) {
   let toastTimer = 0, splitTimer = 0;
   const mk = (tag, cls, text) => { const e = doc.createElement(tag); e.className = cls; e.textContent = text; return e; };
   let handler = () => {};
+  let surpriseLeft = 0; // seconds the surprise banner still has on the screen
   const last = {};
 
   doc.addEventListener('click', (e) => {
@@ -202,6 +203,10 @@ export function createUi(doc) {
       }
       if (screen === 'won') {
         $('won-invite').hidden = !data.invite;
+        // First operations: the tease of what comes next, how to have for good what was lent, and the challenge just open.
+        for (const [id, text] of [['won-coming', data.opened ? null : data.coming], ['won-own', data.own]]) { $(id).hidden = !text; $(id).textContent = text ?? ''; }
+        $('won-open').hidden = !data.opened;
+        if (data.opened) $('won-title').textContent = 'TREINAMENTO CONCLUÍDO!';
         // Chest after a 3-star win: what came out of it.
         const chest = $('won-chest');
         chest.hidden = !data.chest;
@@ -248,6 +253,8 @@ export function createUi(doc) {
         $('lost-close').hidden = data.closeCall == null;
         if (data.closeCall != null) $('lost-close').textContent = `FALTOU POUCO! CHEFÃO COM ${Math.max(1, Math.ceil(data.closeCall * 100))}%`;
         $('lost-retry').classList.toggle('pulse', data.closeCall != null);
+        $('lost-tip').hidden = !data.tip;
+        $('lost-tip').textContent = data.tip ?? '';
         if (data.bonus) $('lost-detail').textContent = `Fase bônus: chegou a ${Math.round(Math.min(1, data.progress ?? 0) * 100)}% do rio`;
       }
     },
@@ -271,8 +278,8 @@ export function createUi(doc) {
         $('hud-boss-fill').style.width = `${left > 0 ? Math.max(2, left) : 0}%`;
         // Which boss it is and what it does (and whether it lets zombie dogs loose), so the player knows what is coming.
         const nm = BOSS_NAMES[state.boss?.kind] ?? BOSS_NAMES.brute;
-        setText('hud-boss-name', left <= 0 ? 'CHEFÃO DERROTADO' : `${nm.label.toUpperCase()} · ${left < 10 ? left.toFixed(1).replace('.', ',') : Math.ceil(left)}%`);
-        setText('hud-boss-tip', [nm.does, state.boss?.dogs ? 'Solta cachorros' : ''].filter(Boolean).join(' · '));
+        setText('hud-boss-name', left <= 0 ? 'CHEFÃO DERROTADO' : `${nm.label.toUpperCase()}${state.boss?.furious ? ' FURIOSO' : ''} · ${left < 10 ? left.toFixed(1).replace('.', ',') : Math.ceil(left)}%`);
+        setText('hud-boss-tip', left <= 0 ? '' : state.boss?.furious ? 'Mais rápido e mais forte' : [nm.does, state.boss?.dogs ? 'Solta cachorros' : ''].filter(Boolean).join(' · '));
       }
     },
     // Ranking screen: the chosen tab, the nickname box, and either a message or the board.
@@ -640,13 +647,16 @@ export function createUi(doc) {
       $('shop-list').replaceChildren(...rows);
     },
     // Item buttons during a run: one per item the run carried, with how many are left.
-    items(left, carried, usable = true) {
-      const key = JSON.stringify(left) + JSON.stringify(carried) + usable;
+    // `lent`: items lent by this operation only (SURPRISES): shown besides the player's own, beating, with an arrow.
+    items(own, taken, usable = true, lent = {}) {
+      const sum = (a) => Object.fromEntries(Object.keys(ITEMS).map((id) => [id, (a[id] ?? 0) + (lent[id] ?? 0)]));
+      const left = sum(own), carried = sum(taken);
+      const key = JSON.stringify(left) + JSON.stringify(carried) + usable + JSON.stringify(lent);
       if (last.items === key) return;
       last.items = key;
       $('hud-items').replaceChildren(...Object.keys(ITEMS).filter((id) => (carried[id] ?? 0) > 0).map((id) => {
         const b = doc.createElement('button');
-        b.className = 'item-btn';
+        b.className = lent[id] > 0 ? 'item-btn lent' : 'item-btn';
         b.dataset.action = `use:${id}`;
         b.disabled = !usable || !(left[id] > 0);
         b.textContent = ITEM_SHORT[id];
@@ -664,7 +674,7 @@ export function createUi(doc) {
     modifiers(ids, scene = null, daily = false) {
       const plainScene = daily?.theme && !scene ? { label: DAILY_SCENES[daily.theme] ?? daily.theme, rule: 'Sem regra especial' } : null;
       const shown = scene ?? plainScene;
-      const rows = [...(daily ? [{ label: 'Desafio do dia', tip: 'Jogue quantas vezes quiser: no ranking vale a sua melhor pontuação do dia.', daily: true }] : []),
+      const rows = [...(daily ? [{ label: 'Desafio do dia', tip: daily.hard ? 'Bem mais difícil que a sua operação, mas perder não custa nada: jogue quantas vezes quiser, que vale a sua melhor pontuação do dia.' : 'Jogue quantas vezes quiser: no ranking vale a sua melhor pontuação do dia.', daily: true }] : []),
         ...(shown ? [{ label: shown.label, tip: shown.rule, scene: true }] : []),
         ...(daily?.boss ? [{ label: `CHEFÃO: ${BOSS_NAMES[daily.boss].label}`, tip: BOSS_NAMES[daily.boss].does, boss: true }] : []),
         ...(daily?.spec ? [{ label: `CÃO: ${PET_SPECS[daily.spec].label}`, tip: `${PET_SPECS[daily.spec].tip} Emprestado para todos hoje.`, dog: true }] : []),
@@ -738,12 +748,14 @@ export function createUi(doc) {
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => { toastEl.className = tone; }, 900);
     },
-    announce(id) {
+    // `lent`: a weapon lent for this operation only (SURPRISES).
+    announce(id, lent = false) {
       const info = NEW_PICKUP[id];
       if (!info) return;
       const el = $('hud-new');
+      $('hud-new-tag').textContent = lent ? 'ARMA EMPRESTADA!' : 'ARMA NOVA À FRENTE!';
       $('hud-new-name').textContent = info.name.toUpperCase();
-      $('hud-new-tip').textContent = info.tip;
+      $('hud-new-tip').textContent = lent ? `${info.tip}. Só nesta operação: aproveite!` : info.tip;
       el.hidden = false;
       el.classList.remove('show');
       void el.offsetWidth;
@@ -763,6 +775,34 @@ export function createUi(doc) {
       clearTimeout(this.prankTimer);
       this.prankTimer = setTimeout(() => { el.hidden = true; }, seconds * 1000);
     },
+    // The banner of a surprise on the road (first operations); null takes it away at once (a new run).
+    surprise(text, tone = 'good', seconds = 2.4) {
+      const el = $('hud-surprise');
+      surpriseLeft = text ? seconds : 0;
+      if (!text) { el.hidden = true; return; }
+      const [head, sub = ''] = [text].flat();
+      el.textContent = head;
+      if (sub) { const line = doc.createElement('small'); line.textContent = sub; el.append(line); }
+      el.className = tone;
+      el.hidden = false;
+      el.style.animation = 'none';
+      void el.offsetWidth;
+      el.style.animation = '';
+    },
+    // Its time only runs while the game does: a pause keeps it on the screen.
+    surpriseTick(dt) {
+      if (surpriseLeft <= 0) return;
+      surpriseLeft -= dt;
+      if (surpriseLeft <= 0) $('hud-surprise').hidden = true;
+      else if (surpriseLeft <= 0.26) $('hud-surprise').classList.add('out');
+    },
+    // Weapons the player never met, named in passing (daily challenge): the run does not stop for them.
+    pickupsAhead(ids) {
+      const found = ids.map((id) => NEW_PICKUP[id]).filter(Boolean), names = found.map((f) => f.name.toUpperCase());
+      if (found.length) this.surprise(found.length === 1 ? [`${names[0]} À FRENTE!`, found[0].tip] : [names.join(' OU '), 'Armas novas à frente: escolha uma']);
+    },
+    // Operation 5: an arrow down until the squad steps back from the boss that got up.
+    backHint(on) { if (last.back !== on) { last.back = on; $('hud-back').hidden = !on; } },
     countdown(text) {
       const el = $('hud-countdown');
       if (!text) { el.hidden = true; return; }

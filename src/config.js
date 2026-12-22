@@ -149,6 +149,51 @@ export const BOSS_NAMES = deepFreeze({
 });
 
 export const BOSS = deepFreeze({ radius: 1.6, speed: 2.4, killRate: 8, reach: 0.8, retreat: 10, advance: 4, stepSpeed: 9, chase: 2, minSeconds: 6, summonEvery: 2.5, summonCount: 3, chargerSpeed: 3.6, tankPunch: 0.6, punch: 1 });
+// Operation 5's boss falls and gets up, once (level.boss.rises; the owner asked for a scare there, 2026-12-22): `down` s
+// on the ground, where nothing touches it, then furious: `speed`, `chase` and `killRate` times what it was, and `scale`
+// times bigger. Its second life lasts its run to the squad plus the time it takes to punch down `lossShare` of it, so it
+// is as close with a squad of any size. Measured over the whole operation: whoever backs off when it gets up wins every
+// time with some 75% of the squad; whoever stands there wins about half, and loses to it with 0% to 5% of its life left.
+// Each defeat to it (counted while the game is open) takes `ease` off `lossShare` on the next try, at most `easeMax` times:
+// after two, standing there wins too.
+export const BOSS_RISE = deepFreeze({ down: 1.8, speed: 1.8, chase: 2, killRate: 1.5, lossShare: 0.8, efficiency: 1, scale: 1.25, ease: 0.08, easeMax: 3 });
+// The first ten operations each bring one surprise of their own (the owner asked, 2026-12-22: six of the nine outside
+// players had stopped before operation 30 with nearly every star, so it was too easy and every road looked the same).
+// Only that operation has it: nothing lent leaves the stock, counts for a mission or stays afterwards. Except for the
+// boss of 5, none makes its operation harder nor easier (`grow` makes up for the help; measured with the autopilot).
+//   wall     zombies from side to side, met at `at` of the road; announced `warn` ahead, when the item in `lend` is lent,
+//            and that item goes off by itself `auto` ahead if nobody touches it
+//   cage     `soldiers` locked up in the middle of the road; it takes `hold` seconds of the squad's fire
+//   weapon   every weapon barrel lends this one; it opens when shot, touched or passed by, so nobody goes without it
+//   dog, tank   joins by itself at that share of the road (the dog, only for a player without one)
+//   elite    the first card choice has the Elite, which a level never places otherwise
+//   theme    the scenery of the whole operation, with `scene` as its card before the start and `steer` instead of its own
+//            turning speed (at the 0.45 of the real snow, an unsteady hand lost 9 of 24 tries instead of 1)
+//   rises    the boss falls and gets up (BOSS_RISE)
+//   giant    a bigger boss that takes `seconds` of the squad's fire; the item in `lend` goes off `auto` s into the fight
+//   grow     between those shares of the road, `by` times as many zombies in each horde
+//   soft     up to that share of the road, soldier barrels with `by` of their life (it makes up for the ice)
+// Texts: `banner` as each thing happens, `own` how to have it for good and `next` the tease of what comes (win screen).
+export const SURPRISES = deepFreeze({
+  1: { wall: { at: 0.56, rows: 8, cols: 12, gap: 1.15, clear: 20, warn: 36, auto: 11 }, lend: { airstrike: 1 },
+    banner: { wall: ['HORDA GIGANTE!', 'TOQUE EM AÉREO'] }, next: 'tem gente presa na estrada' },
+  2: { cage: { at: 0.31, soldiers: 40, hold: 0.6 }, grow: { from: 0.4, by: 1.5 },
+    banner: { cage: ['SOLDADOS PRESOS!', 'QUEBRE A JAULA'] }, next: 'uma arma que atravessa todo mundo' },
+  3: { weapon: 'laser', grow: { from: 0.45, by: 3 }, next: 'um reforço de quatro patas' },
+  4: { dog: { at: 0.2, spec: 'attack' }, grow: { from: 0.25, by: 1.5 },
+    banner: { dog: 'O CÃO DE GUERRA CHEGOU!' }, own: 'O cão volta na Operação 10. Para levar sempre: QUARTEL, aba ITENS.', next: 'um chefão que não aceita perder' },
+  5: { rises: true, banner: { rise: ['ELE LEVANTOU FURIOSO!', 'RECUE!'] }, next: 'vai esquentar' },
+  6: { weapon: 'flame', grow: { from: 0.48, by: 3 }, next: 'um reforço de 40 toneladas' },
+  7: { tank: { at: 0.31 }, grow: { from: 0.45, by: 1.75 }, banner: { tank: 'UM TANQUE DO NOSSO LADO!' }, next: 'uma carta dourada' },
+  8: { elite: true, banner: { elite: ['CARTA ELITE!', 'PASSE PELA DOURADA'] }, own: 'Para ela aparecer mais: QUARTEL, melhoria Carta rara.', next: 'leve casaco' },
+  9: { theme: 'snow', steer: 0.75, soft: { to: 0.25, by: 0.8 }, grow: { to: 0.42, by: 0.5 }, scene: { label: 'Nevasca', rule: 'A rua congelou: o batalhão demora mais para virar' }, next: 'tudo junto contra um gigante' },
+  10: { weapon: 'laser', dog: { at: 0.15, spec: 'attack' }, tank: { at: 0.6 }, giant: { seconds: 24, auto: 6 }, lend: { airstrike: 1 }, grow: { from: 0.25, by: 1.25 },
+    banner: { dog: 'O CÃO VOLTOU!', weapon: 'O LASER VOLTOU!', tank: 'O TANQUE VOLTOU!', giant: ['CHEFÃO GIGANTE!', 'TODOS CONTRA ELE!'] }, next: 'um chefão que corre' },
+});
+// A weapon lent for one operation: its barrel takes this many seconds of the squad's fire (an ordinary one takes 1,5).
+export const LENT_HOLD = 0.8;
+// How long what joins on the road takes to catch up with the squad, so it is seen coming.
+export const JOIN_SECONDS = 1.4;
 // From operation 50 on the boss walks in faster, chases harder and punches faster.
 export const BOSS_LATE = deepFreeze({ fromLevel: 50, speed: 4, chargerSpeed: 6, chase: 4, killRate: 10, lossShare: 0.5, efficiency: 0.65 });
 // From operation 60 on each punch hits twice as hard (two soldiers, or double damage on the tank).
@@ -260,11 +305,12 @@ export const THEMES = deepFreeze({
   base: { label: 'Base militar', rule: 'Campo minado: minas no chão explodem quem passar por cima', mines: { every: 45, radius: 0.55, kills: 8 } },
 });
 
-// River stage: an optional extra stage after operations `first`, `first + every`... (15, 25, 35...), played once each.
+// River stage: an extra stage after operations `first`, `first + every`... (5, 15, 25, 35...), played once each (the one
+// after 5 is from 2026-12-22, a break and a prize right after the boss that gets up).
 // No boss: the end of the road is the finish. A current sways the squad sideways (up to `push` units each way, in a
 // smooth wave of `period` s); hordes are `hordeHp` as tough and red gates take `redGate` of their soldiers; a win pays `pay` times what
 // the operation pays. It is meant to be won most of the time (the autopilot with no upgrades wins about 13 in 14).
-export const BONUS = deepFreeze({ first: 15, every: 10, pay: 3, hordeHp: 0.4, redGate: 0.5, current: { push: 1.8, period: 8 } });
+export const BONUS = deepFreeze({ first: 5, every: 10, pay: 3, hordeHp: 0.4, redGate: 0.5, current: { push: 1.8, period: 8 } });
 
 // Achievements (medals): kept forever, each unlocked once. `stat` goals add up over runs (`save.stats`), `level` is the
 // highest operation won, the others are checked in progress.js (`checkAchievements`). Their count shows on the ranking.
@@ -289,7 +335,8 @@ export const ACHIEVEMENTS = deepFreeze({
 export const ACHIEVEMENT_STATS = deepFreeze(['kills', 'dogs', 'cards', 'river', 'stars3', 'runs', 'wins', 'bosses', 'lost', 'items', 'best', 'seconds', 'dailies']);
 
 // Daily challenge (the owner asked): one operation a day (Brasília time), the same for everyone (operation between minOp
-// and maxOp and the weapons drawn from the date), open once `from` operations are won. Any number of tries. A win pays
+// and maxOp and the weapons drawn from the date), open once `from` operations are won (it was 30 until 2026-12-22: only 3
+// of the 9 outside players ever got there, and everybody plays it with the same gear). Any number of tries. A win pays
 // the player `playerShare` of a win of that operation (the owner asked) and the rest goes to the day's pot, and when the day is over the 1st of the day's board
 // (most soldiers alive at the end) takes the whole pot. At most one win every `potEvery` s per player adds to it.
 // Daily challenge score (no shared ceiling, the owner saw everyone stuck at the same soldier count): `kill` per zombie,
@@ -335,7 +382,7 @@ export function gateTopOf(tuning, n, gate) {
 export const SURVEY = deepFreeze({ id: '2026-12-21', fromLevel: 5, afterWins: 10, earlyUntil: 10, textMax: 500,
   choices: [['easy', 'ESTÁ FÁCIL'], ['ok', 'ESTÁ BOM'], ['hard', 'ESTÁ DIFÍCIL']] });
 
-export const DAILY = deepFreeze({ from: 30, minOp: 40, maxOp: 160, mixFrom: '2026-12-18', potEvery: 30, playerShare: 0.3,
+export const DAILY = deepFreeze({ from: 10, minOp: 40, maxOp: 160, mixFrom: '2026-12-18', potEvery: 30, playerShare: 0.3,
   points: { kill: 1, soldier: 10, boss: 600, bossPerSecond: 10 }, maxScore: 50000,
   // From `varietyFrom` on (the owner asked, 2026-12-18) each day also draws, apart from the operation: the scene (any
   // land one), the boss (any of the six), two weapons of `weapons` plus Sniper or Escopeta beside the first, the

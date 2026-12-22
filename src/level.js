@@ -3,6 +3,7 @@ import { createRng } from './rng.js';
 import { BLUE_GATE_MAX, RED_GATE_MAX, FINAL_GATE_MAX, FINAL_GATE_LATE, WEAPON_BARREL, WEAPON_FROM, ROAD_HALF, WEAPONS, WEAPON_ORDER, ZOMBIES, MAX_SOLDIERS, BOSS_KINDS, TANK, SQUAD_SPEED, BOSS_GAP, BOSS, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL,
   MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, CARDS, CARD_FROM_LEVEL, DOG, BONUS, SPITTER_FROM, BAT_FROM, NEW_BOSSES_FROM, ALL_BOSS_KINDS,
   THEME_BLOCK, THEME_CYCLE, THEMES, TUNING, tuningAt } from './config.js';
+import { applySurprise } from './surprises.js';
 
 // Difficulty knobs, grouped for tuning.
 export const DIFFICULTY = {
@@ -68,7 +69,9 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 // tuned for the default draw (attempt 0), so a lucky or unlucky draw makes that try easier or harder.
 // `daily`: the daily challenge's own draws (see dailyFor): its scene, boss, modifiers and weapons replace the operation's.
 // The road is still laid out for the operation's own weapons, as with any try's draw.
-export function generateLevel(n, attempt = 0, { plain = false, daily = null, tuning = null } = {}) {
+// `surprises`: the first ten operations get their own surprise (see surprises.js); the game asks for it, the tests that
+// pin the plain roads do not.
+export function generateLevel(n, attempt = 0, { plain = false, daily = null, tuning = null, surprises = false } = {}) {
   const D = DIFFICULTY;
   // From operation 50 on: softer barrels and a boss sized to what the squad can beat (lower operations keep their tuning).
   const late = n >= D.lateFrom;
@@ -362,6 +365,7 @@ export function generateLevel(n, attempt = 0, { plain = false, daily = null, tun
     // this is only the floor for a small squad.
     level.boss.hp = D.lateBossPerLevel * n;
   }
+  if (surprises) applySurprise(level, n);
   return tune(level, tuning);
 }
 
