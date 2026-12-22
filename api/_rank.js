@@ -22,6 +22,10 @@ export const PACE = { opSeconds: 30, slack: 3 };
 const keyOf = (board, now) => (board === 'week' ? `rank:s${SEASON}:week:${weekKey(now)}` : `rank:s${SEASON}:${board}`);
 // Daily challenge board and pot: one per day (YYYY-MM-DD, Brasília date, see dailyDay), kept for a few days.
 const dailyKey = (day) => `rank:s${SEASON}:daily:${day}`;
+// The owner's two accounts are held at `max` points on the daily board up to that day (included), so the others get ahead
+// (he asked, 2026-12-22). It is done here because the game sends the day's best again with every score.
+export const DAILY_CAP = Object.freeze({ until: '2026-12-29', max: 1000, ids: ['f7b99ee6-08a8-4d91-bf3f-a82a6dca1487', '56bde8d0-c3d0-47a1-a962-8f5c4bfbba5a'] });
+export const dailyScoreFor = (id, day, score) => (day <= DAILY_CAP.until && DAILY_CAP.ids.includes(id) ? Math.min(score, DAILY_CAP.max) : score);
 const potKey = (day) => `rank:s${SEASON}:pot:${day}`;
 // How long a day's board and pot are kept (the champions' history reads them), in seconds.
 const KEEP_S = 60 * 60 * 24 * 40;
@@ -90,7 +94,7 @@ export async function submitScore(body, redis, now = new Date()) {
   if (d && d.day === today && Number.isInteger(d.score) && d.score >= 0 && d.score <= DAILY.maxScore) {
     // Ties: whoever got there first that day stays ahead (a fraction that shrinks through the day; shown as whole soldiers).
     const early = 0.999 * (1 - (((now.getTime() - 3 * 3600_000) % 86400000) + 86400000) % 86400000 / 86400000);
-    cmds.push(['ZADD', dailyKey(d.day), 'GT', String(d.score + early), s.id], ['EXPIRE', dailyKey(d.day), String(KEEP_S)]);
+    cmds.push(['ZADD', dailyKey(d.day), 'GT', String(dailyScoreFor(s.id, d.day, d.score) + early), s.id], ['EXPIRE', dailyKey(d.day), String(KEEP_S)]);
   }
   // Player log for the owner (tools/player-log.mjs): per Brasília day and account, when it first and last sent a
   // score, the operation then and now, and the run count then and now (`played`, the total of runs in the save).
