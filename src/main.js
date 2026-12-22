@@ -683,6 +683,7 @@ function afterSteps(events) {
     if (e.type === 'bossDog') ui.toast('O CHEFÃO SOLTOU UM CACHORRO!', 'bad');
     if (e.type === 'mineBlast') ui.toast(e.killed ? `MINA! -${e.killed}` : 'MINA!', 'bad');
     if (e.type === 'barrelDestroyed' && e.cage) ui.toast(`${e.reward.count} LIVRES!`, 'info');
+    if (e.type === 'item' && e.lent) ui.surprise(null); // it did what the banner asked for
     if (e.type === 'bossRose') ui.surprise(SURPRISES[game.level.surprise]?.banner?.rise ?? 'ELE LEVANTOU!', 'bad boss');
     if (e.type === 'surprise') { const text = SURPRISES[game.level.surprise]?.banner?.[e.id]; if (text) ui.surprise(text, { wall: 'bad', giant: 'bad boss' }[e.id] ?? 'good'); }
     if (e.type === 'bossSplit') ui.toast('O DIVISOR SOLTOU DOIS BRUTAMONTES!', 'bad');
