@@ -146,6 +146,17 @@ test('nobody goes without a lent weapon: its barrel opens when touched, without 
   }
 });
 
+test('the cage also opens when the squad goes round it, so the soldiers always join', () => {
+  const g = createGame(level(2)), cage = g.barrels.find((b) => b.cage);
+  g.zombies = []; g.gates = []; g.barrels = [cage];
+  addSoldiers(g, 10);
+  g.squad.z = cage.z - 3; g.squad.x = ROAD_HALF - 0.6;
+  for (const s of g.soldiers) s.x = g.squad.x;
+  for (let i = 0; i < 60 * 4; i++) { if (cage.alive) cage.hp = 1e9; stepGame(g, 1 / 60, { targetX: g.squad.x }); }
+  assert.equal(cage.alive, false);
+  assert.ok(g.soldiers.length >= 11 + SURPRISES[2].cage.soldiers - 1, `${g.soldiers.length}`);
+});
+
 test('the win screen teases the operation that really comes next', () => {
   const save = { level: 6, pet: { owned: false }, upgrades: {} };
   assert.equal(winLines(save, 5, { river: 5 }).coming, 'AGORA: O RIO, COM O TRIPLO DE MOEDAS');

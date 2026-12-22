@@ -226,8 +226,9 @@ function runSurprise(game) {
     if (told.wall && ahead <= S.wall.auto) { told.wallGone = true; lentGoesOff(); }
     if (ahead === Infinity) told.wallGone = true;
   }
-  // Nobody goes without the lent weapon (the hordes ahead count on it): its barrel also opens as the squad goes past it.
-  if (S.weapon && squad.weapon !== S.weapon) for (const b of game.barrels) if (b.alive && b.lent && b.z < squad.z) damageBarrel(game, b, Infinity);
+  // Nobody goes without the lent weapon nor the soldiers of the cage (the hordes ahead count on them): they also open as
+  // the squad goes past.
+  if (S.weapon || S.cage) for (const b of game.barrels) if (b.alive && b.z < squad.z && (b.cage || (b.lent && squad.weapon !== S.weapon))) damageBarrel(game, b, Infinity);
   if (S.cage && !told.cage && game.barrels.some((b) => b.cage && b.z - squad.z <= SURPRISE_AHEAD)) tell('cage');
   if (S.elite && !told.elite && game.cards.length && game.cards[0].z - squad.z <= SURPRISE_AHEAD) tell('elite');
   if (S.giant && game.phase === 'boss') {
