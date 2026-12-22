@@ -59,8 +59,8 @@ test('ties: more first places, then seconds, then thirds, then who got there fir
   assert.deepEqual(rows.map((r) => r.place), [1, 2, 3]);
 });
 
-test('the prizes are fixed: 15.000, 10.000 and 5.000 coins, whatever the operation', () => {
-  assert.deepEqual([0, 1, 2].map((i) => champPrize(i, 591)), [15000, 10000, 5000]);
-  assert.deepEqual([0, 1, 2].map((i) => champPrize(i, 20)), [15000, 10000, 5000]);
+test('the prizes are fixed: 30.000, 20.000 and 10.000 coins, whatever the operation', () => {
+  assert.deepEqual([0, 1, 2].map((i) => champPrize(i, 591)), [30000, 20000, 10000]);
+  assert.deepEqual([0, 1, 2].map((i) => champPrize(i, 20)), [30000, 20000, 10000]);
   assert.equal(champPrize(3, 500), 0);
 });

@@ -78,6 +78,7 @@ export const UPDATES = Object.freeze([
     'As dez primeiras operações ficaram com cara nova: horda gigante, soldados presos numa jaula, armas emprestadas, cão, tanque, nevasca e um chefão que levanta furioso na 5.',
     'O Desafio do Dia agora abre depois da Operação 10 (era 30), com o mesmo equipamento máximo para todo mundo.',
     'A primeira fase bônus no rio agora vem depois da Operação 5.',
+    'O prêmio do campeonato semanal do Desafio do Dia dobrou: 30.000, 20.000 e 10.000 moedas para os três primeiros.',
     'Quem perde o 1º lugar do Desafio do Dia agora é avisado no menu, com quantos pontos precisa para voltar ao topo.',
     'Conta nova vai direto para o jogo: os avisos do menu só aparecem depois da primeira vitória.',
     'O ataque aéreo ganhou avião e as bombas caem uma atrás da outra.',
