@@ -61,7 +61,7 @@ test('the war dog can get a name (cleaned up, short), kept in the save', async (
 
 test('in the boss fight the war dog bites the boss too: PET.bossShare of its life each bite', async () => {
   const { PET } = await import('../src/config.js');
-  assert.equal(PET.bossShare, 0.005);
+  assert.equal(PET.bossShare, 0.01);
   const g = createGame(emptyLevel({ length: 20, boss: { hp: 1e6 } }), { pet: true });
   addSoldiers(g, 9);
   for (let i = 0; i < 60 * 30 && !g.boss.active; i++) run(g, 1 / 60);

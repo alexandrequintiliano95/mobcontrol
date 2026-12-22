@@ -85,6 +85,7 @@ export const UPDATES = Object.freeze([
     'O Desafio do Dia agora abre depois da Operação 10 (era 30), com o mesmo equipamento máximo para todo mundo.',
     'A primeira fase bônus no rio agora vem depois da Operação 5.',
     'Quem perde o 1º lugar do ranking SEMANAL também é avisado, com quantas vitórias faltam para voltar ao topo.',
+    'Cão de guerra mais forte: morde com o dobro da força nos zumbis e no chefão (1% da vida dele por mordida; 1,5% com a especialização Ataque).',
     'Ranking SEMANAL com prêmio: quem fizer mais vitórias na semana ganha 30.000, 20.000 e 10.000 moedas (1º, 2º e 3º) quando ela fecha, domingo à meia-noite.',
     'O prêmio do campeonato semanal do Desafio do Dia dobrou: 30.000, 20.000 e 10.000 moedas para os três primeiros.',
     'Quem perde o 1º lugar do Desafio do Dia agora é avisado no menu, com quantos pontos precisa para voltar ao topo.',

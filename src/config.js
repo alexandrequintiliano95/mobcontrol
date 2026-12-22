@@ -187,7 +187,7 @@ export const SURPRISES = deepFreeze({
   7: { tank: { at: 0.31 }, grow: { from: 0.45, by: 1.75 }, banner: { tank: 'UM TANQUE DO NOSSO LADO!' }, next: 'uma carta dourada' },
   8: { elite: true, banner: { elite: ['CARTA ELITE!', 'PASSE PELA DOURADA'] }, own: 'Para ela aparecer mais: QUARTEL, melhoria Carta rara.', next: 'leve casaco' },
   9: { theme: 'snow', steer: 0.75, soft: { to: 0.25, by: 0.8 }, grow: { to: 0.42, by: 0.5 }, scene: { label: 'Nevasca', rule: 'A rua congelou: o batalhão demora mais para virar' }, next: 'tudo junto contra um gigante' },
-  10: { weapon: 'laser', dog: { at: 0.15, spec: 'attack' }, tank: { at: 0.6 }, giant: { seconds: 24, auto: 6 }, lend: { airstrike: 1 }, grow: { from: 0.25, by: 1.25 },
+  10: { weapon: 'laser', dog: { at: 0.15, spec: 'attack' }, tank: { at: 0.6 }, giant: { seconds: 35, auto: 6 }, lend: { airstrike: 1 }, grow: { from: 0.25, by: 1.25 },
     banner: { dog: 'O CÃO VOLTOU!', weapon: 'O LASER VOLTOU!', tank: 'O TANQUE VOLTOU!', giant: ['CHEFÃO GIGANTE!', 'TODOS CONTRA ELE!'] }, next: 'um chefão que corre' },
 });
 // A weapon lent for one operation: its barrel takes this many seconds of the squad's fire (an ordinary one takes 1,5).
@@ -405,7 +405,7 @@ export const ITEM_PRICE = deepFreeze({ from: 100, perLevel: 0.005 });
 // War dog: a pet bought once in the barracks (the owner asked). It runs beside the squad and bites the nearest zombie
 // within `range` ahead every `every` s, as hard as `soldiers` soldiers firing the squad's weapon. Not on the river.
 // `bossShare`: in the boss fight, with no zombie to bite, it bites the boss for that share of its life (the owner asked).
-export const PET = deepFreeze({ label: 'Cão de guerra', nameMax: 14, cost: 15000, range: 10, every: 0.6, soldiers: 4, side: 1.2, bossShare: 0.005 });
+export const PET = deepFreeze({ label: 'Cão de guerra', nameMax: 14, cost: 15000, range: 10, every: 0.6, soldiers: 8, side: 1.2, bossShare: 0.01 });
 
 // War dog specializations (the owner asked, 2026-12-18): one equipped at a time, switched for free between runs.
 // Ataque comes with the dog (and is given to everyone who already had it); the others cost `cost` each.
@@ -417,8 +417,8 @@ export const PET = deepFreeze({ label: 'Cão de guerra', nameMax: 14, cost: 1500
 // guard: stops the first `bites` bites of the boss dogs, and holds a guard, ready again `every` s after it is used,
 //   that stops one blast (bomb zombie), mine or puddle.
 export const PET_SPECS = deepFreeze({
-  attack: { label: 'Ataque', cost: 0, damage: 1.5, bossShare: 0.0075, prefers: ['dog', 'bomber', 'spitter', 'bat', 'shield', 'brute', 'fatty'],
-    tip: 'Morde mais forte e vai primeiro nos zumbis especiais.', perks: ['+50% de dano nos zumbis', 'Prioriza cachorros zumbis, zumbis-bomba, cuspidores e outros especiais', 'Cada mordida no chefão tira 0,75% da vida dele'] },
+  attack: { label: 'Ataque', cost: 0, damage: 1.5, bossShare: 0.015, prefers: ['dog', 'bomber', 'spitter', 'bat', 'shield', 'brute', 'fatty'],
+    tip: 'Morde mais forte e vai primeiro nos zumbis especiais.', perks: ['+50% de dano nos zumbis', 'Prioriza cachorros zumbis, zumbis-bomba, cuspidores e outros especiais', 'Cada mordida no chefão tira 1,5% da vida dele'] },
   rescue: { label: 'Resgate', cost: 5000, every: 20, back: 5,
     tip: 'Traz soldados feridos de volta para o batalhão.', perks: ['A cada 20 soldados perdidos, 5 voltam', 'Nunca passa de 300 soldados', 'Continua mordendo zumbis e chefão'] },
   sniffer: { label: 'Farejador', cost: 5000, mark: 30, reach: 12, oneIn: 2, findChance: 0.5, findFrom: 0.2, findTo: 0.85, findCoins: 0.2,
