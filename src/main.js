@@ -428,19 +428,19 @@ function menuPopups() {
   if (state !== 'menu' || popupOpen || DEMO) return;
   if (auth && prizesDay && prizesDay !== dailyDay()) { checkPrizes().catch(() => {}).then(() => { ui.show('menu', menuData()); menuPopups(); }); return; }
   const news = newsFor(storageOrNull(), save.level <= 1 && !auth);
-  if (news) { popupOpen = true; ui.news(news); return; }
+  if (news) { popupOpen = true; popupKind = 'news'; ui.news(news); return; }
   // The survey (SURVEY): once per account, for whoever has played a few runs; it only closes with an answer.
   if (needsFeedback()) { popupOpen = true; popupKind = 'feedback'; fbChoice = null; ui.feedback(null, '', save.level <= SURVEY.earlyUntil); return; }
   // Medals won before they paid prizes: paid once here (after the cloud save, so never twice).
   const coinsBefore = save.coins;
   checkAchievements(save, null);
   if (save.coins !== coinsBefore) { persist(); ui.show('menu', menuData()); }
-  if (prizeNote.pot > 0 || prizeNote.champ.length || prizeNote.emperor) { const note = prizeNote; prizeNote = { pot: 0, champ: [], emperor: false }; popupOpen = true; ui.potWon(note); ui.show('menu', menuData()); return; }
+  if (prizeNote.pot > 0 || prizeNote.champ.length || prizeNote.emperor) { const note = prizeNote; prizeNote = { pot: 0, champ: [], emperor: false }; popupOpen = true; popupKind = null; ui.potWon(note); ui.show('menu', menuData()); return; }
   if (auth && emailAsk && !emailAskedNow) { emailAskedNow = true; popupOpen = true; popupKind = 'email'; ui.askEmail(); return; }
   const got = claimStreak(save, today());
   if (got) {
     persist();
-    popupOpen = true;
+    popupOpen = true; popupKind = null;
     ui.streak(got, save.level);
     ui.show('menu', menuData());
     return;
@@ -562,9 +562,12 @@ ui.onAction((action) => {
         });
         break;
       }
+      // Only closing the news itself marks it seen: closing any other popup (prize, promotion, chest) used to mark the
+      // newest news seen too, so a player could miss it without ever seeing it (the owner, 2026-12-22).
+      if (popupKind === 'news') markNewsSeen(storageOrNull());
+      popupKind = null;
       popupOpen = false;
       ui.closePopup();
-      markNewsSeen(storageOrNull());
       menuPopups();
       break;
     case 'invite-later': ui.hideInvite(); break;
@@ -601,7 +604,7 @@ ui.onAction((action) => {
         if (buyTraining(save, id)) {
           persist(); shareScore(); audio.play('recruit'); haptics.buzz('medium');
           const after = rankOf(meritOf(save));
-          if (after.index > before.index) { popupOpen = true; ui.promoted(after); audio.play('win'); }
+          if (after.index > before.index) { popupOpen = true; popupKind = null; ui.promoted(after); audio.play('win'); }
           shopMedals = checkAchievements(save, null);
           persist();
         }

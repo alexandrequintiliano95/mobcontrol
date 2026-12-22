@@ -3,7 +3,8 @@
 // they saw (the owner asked: those who saw the earlier ones should see only the new), under the newest batch's title.
 const batch = (id, title, items) => Object.freeze({ id, title, items: Object.freeze(items.map((it) => Object.freeze(it))) });
 export const NEWS_BATCHES = Object.freeze([
-  batch('2026-12-22a', 'CARTAS NOVAS: DEMOLIDOR E CAÇA-CHEFÃO!', [
+  // Republished as 22b: on some devices the 22a was marked seen without showing (see popup-close in main.js).
+  batch('2026-12-22b', 'CARTAS NOVAS: DEMOLIDOR E CAÇA-CHEFÃO!', [
     ['Demolidor', 'Por 12 segundos, o dano em barris e portões dobra. Bom para pegar a arma ou o tanque sem bater no barril e para virar portão vermelho.'],
     ['Caça-chefão', 'Fica guardada até o chefão aparecer. Na luta, cada tiro nele tira 40% a mais.'],
     ['Saíram', 'Perfurante e Escudo deram lugar às cartas novas.'],
