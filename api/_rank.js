@@ -22,6 +22,8 @@ export const PACE = { opSeconds: 30, slack: 3 };
 const keyOf = (board, now) => (board === 'week' ? `rank:s${SEASON}:week:${weekKey(now)}` : `rank:s${SEASON}:${board}`);
 // Daily challenge board and pot: one per day (YYYY-MM-DD, Brasília date, see dailyDay), kept for a few days.
 const dailyKey = (day) => `rank:s${SEASON}:daily:${day}`;
+// Who lost the top of a day's daily board and was not told yet: account id -> when (see lostLead).
+const lostKey = (day) => `rank:s${SEASON}:lost:${day}`;
 // The owner's two accounts are held at `max` points on the daily board up to that day (included), so the others get ahead
 // (he asked, 2026-12-22). It is done here because the game sends the day's best again with every score.
 export const DAILY_CAP = Object.freeze({ until: '2026-12-29', max: 1000, ids: ['f7b99ee6-08a8-4d91-bf3f-a82a6dca1487', '56bde8d0-c3d0-47a1-a962-8f5c4bfbba5a'] });
@@ -94,7 +96,12 @@ export async function submitScore(body, redis, now = new Date()) {
   if (d && d.day === today && Number.isInteger(d.score) && d.score >= 0 && d.score <= DAILY.maxScore) {
     // Ties: whoever got there first that day stays ahead (a fraction that shrinks through the day; shown as whole soldiers).
     const early = 0.999 * (1 - (((now.getTime() - 3 * 3600_000) % 86400000) + 86400000) % 86400000 / 86400000);
-    cmds.push(['ZADD', dailyKey(d.day), 'GT', String(dailyScoreFor(s.id, d.day, d.score) + early), s.id], ['EXPIRE', dailyKey(d.day), String(KEEP_S)]);
+    const mine = dailyScoreFor(s.id, d.day, d.score) + early;
+    const [front] = await redis([['ZREVRANGE', dailyKey(d.day), '0', '0', 'WITHSCORES']]);
+    if (front?.length && front[0] !== s.id && mine > Number(front[1])) {
+      cmds.push(['HSET', lostKey(d.day), front[0], String(now.getTime())], ['HDEL', lostKey(d.day), s.id], ['EXPIRE', lostKey(d.day), String(60 * 60 * 48)]);
+    }
+    cmds.push(['ZADD', dailyKey(d.day), 'GT', String(mine), s.id], ['EXPIRE', dailyKey(d.day), String(KEEP_S)]);
   }
   // Player log for the owner (tools/player-log.mjs): per Brasília day and account, when it first and last sent a
   // score, the operation then and now, and the run count then and now (`played`, the total of runs in the save).
@@ -298,6 +305,17 @@ export async function playerLog(day, redis) {
 
 // Where the asking player stands on a day's daily board: place, points, the one just above, the leader, how many
 // played, the pot and the time left in that (Brasília) day. Asked once after each daily result, never per frame.
+// Whether the asking player lost the top of today's daily challenge and was not told yet: { lost } with who is in front now,
+// or null. `seen`: the `at` of the notice the player just saw, which is then over (on every device).
+export async function lostLead(body, redis, now = new Date()) {
+  const user = await sessionUser(body?.token, redis);
+  if (!user) return { status: 401, ok: false, lost: null };
+  const day = dailyDay(now), [at] = await redis([['HGET', lostKey(day), user.id]]);
+  if (!at) return { status: 200, ok: true, lost: null };
+  const st = Number(body?.seen) === Number(at) ? null : await dailyStanding({ token: body.token, day }, redis, now);
+  if (!st || !(st.rank > 1) || !st.leader) { await redis([['HDEL', lostKey(day), user.id]]); return { status: 200, ok: true, lost: null }; }
+  return { status: 200, ok: true, lost: { at: Number(at), day, leader: st.leader.name, score: st.leader.score, mine: st.score, rank: st.rank, pot: st.pot, endsIn: st.endsIn } };
+}
 export async function dailyStanding(body, redis, now = new Date()) {
   const user = await sessionUser(body?.token, redis);
   if (!user) return { status: 401, ok: false, error: 'Entre na sua conta.' };

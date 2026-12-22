@@ -368,6 +368,16 @@ export function createUi(doc) {
       const title = note.champ.length && !note.pot ? 'PRÊMIO DO CAMPEONATO!' : note.pot ? 'VOCÊ LEVOU O POTE!' : 'VOCÊ É O IMPERADOR!';
       this.popup({ tag: 'DESAFIO DO DIA', title, body: lines.map((t) => { const p = doc.createElement('p'); p.textContent = t; return p; }), button: 'OK' });
     },
+    // Somebody took the top of today's challenge from this player (see lostLead in api/_rank.js).
+    leadLost(l) {
+      const f = (n) => n.toLocaleString('pt-BR'), left = Math.max(1, Math.round(l.endsIn / 60000));
+      const time = left >= 60 ? `${Math.floor(left / 60)} h${left % 60 ? ` ${left % 60} min` : ''}` : `${left} min`;
+      const body = [`${l.leader} está em 1º no desafio do dia, com ${f(l.score)} pontos. Você caiu para ${l.rank}º, com ${f(l.mine)}.`,
+        `Faça ${f(l.score + 1)} ou mais para voltar ao topo${l.pot > 0 ? ` e levar o pote de ${f(l.pot)} moedas` : ''}. O desafio fecha em ${time}.`].map((t) => { const p = doc.createElement('p'); p.textContent = t; return p; });
+      const later = doc.createElement('button');
+      later.className = 'ghost'; later.dataset.action = 'lead-later'; later.textContent = 'DEPOIS';
+      this.popup({ tag: 'DESAFIO DO DIA', title: 'VOCÊ PERDEU A LIDERANÇA!', body: [...body, later], button: 'JOGAR O DESAFIO' });
+    },
     // Asks an account made before sign-up wanted an e-mail for one (kept only with the account, never shown).
     askEmail(message = '') {
       const p = doc.createElement('p');

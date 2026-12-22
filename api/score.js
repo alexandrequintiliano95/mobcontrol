@@ -1,7 +1,7 @@
 // POST /api/score: a player's latest totals ({ id, name, level, stars, missions, coins, week, weekWins }).
-import { submitScore, claimPot, addDailyWin, listPrizes, ackPrizes, redisFromEnv, reply, dailyStanding, dailyHistory, readChamp } from './_rank.js';
+import { submitScore, claimPot, addDailyWin, listPrizes, ackPrizes, redisFromEnv, reply, dailyStanding, lostLead, dailyHistory, readChamp } from './_rank.js';
 
-const ACTIONS = { claimPot, dailyWin: addDailyWin, prizes: listPrizes, ackPrizes, standing: dailyStanding, history: dailyHistory, champ: readChamp };
+const ACTIONS = { claimPot, dailyWin: addDailyWin, prizes: listPrizes, ackPrizes, standing: dailyStanding, lead: lostLead, history: dailyHistory, champ: readChamp };
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return reply(res, { status: 405, ok: false });

@@ -248,3 +248,29 @@ test("the owner's two accounts stay at 1000 points at most in the daily challeng
   }
   assert.equal(dailyScoreFor(ID, '2026-12-22', 2985), 2985);
 });
+
+test('whoever is overtaken at the top of the daily challenge is told once, unless they are back in front', async () => {
+  const { lostLead } = await import('../api/_rank.js');
+  const { dailyDay } = await import('../src/progress.js');
+  const redis = fakeRedis(), day = dailyDay(NOW), who = {};
+  for (const n of ['Ana', 'Bia', 'Caio']) who[n] = await signUp({ username: n, password: 'segredo1', email: `${n}@x.com` }, redis);
+  const send = async (n, sc) => { await redis([['DEL', `rank:wait:${who[n].user.id}`]]); return submitScore(score({ token: who[n].token, daily: { day, score: sc } }), redis, NOW); };
+  const ask = async (n, seen) => (await lostLead({ token: who[n].token, seen }, redis, NOW)).lost;
+  await send('Caio', 100); await send('Ana', 500);
+  await send('Bia', 300); // not in front: nobody lost anything to her
+  await send('Ana', 500); // the same again
+  assert.equal(await ask('Ana'), null);
+  assert.equal(await ask('Bia'), null, 'never led');
+  await send('Bia', 620);
+  const lost = await ask('Ana');
+  assert.deepEqual([lost.leader, lost.score, lost.mine, lost.rank, lost.day], ['Bia', 620, 500, 2, day]);
+  assert.ok(await ask('Ana'), 'asked again before it was seen: still there');
+  assert.equal(await ask('Ana', lost.at), null, 'seen');
+  assert.equal(await ask('Ana'), null);
+  await send('Ana', 700);
+  assert.equal(await ask('Ana'), null);
+  assert.equal((await ask('Bia')).leader, 'Ana');
+  await send('Bia', 900);
+  assert.equal(await ask('Bia'), null, 'back in front');
+  assert.equal((await lostLead({ token: 'nope-nope-nope-nope-nope' }, redis, NOW)).status, 401);
+});

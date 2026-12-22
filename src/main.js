@@ -16,7 +16,7 @@ import { WEAPONS, CARDS, THEMES, WEEKEND_EVENTS, ITEMS, PET_SPECS, SURVEY, SURPR
 import { winLines } from './surprises.js';
 import { surveyDue, dailyJustOpened, winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked, dailyDay, dailyPoints, dailyLoadout, petIsGold, namePet, applyPrizes, buyPetSpec, pickPetSpec, petFindReward, splitAt, splitNote, standingLines, grantEmperor, wornSkin, toggleEmperor } from './progress.js';
 import { newsFor, markNewsSeen } from './news.js';
-import { sendScore, loadBoard, sendDailyWin, fetchStanding, fetchHistory, fetchChamp, fetchPrizes, ackPrizes } from './ranking.js';
+import { sendScore, loadBoard, sendDailyWin, fetchStanding, fetchHistory, fetchChamp, fetchPrizes, fetchLostLead, ackPrizes } from './ranking.js';
 import { weekKey } from './week.js';
 import { needsUpdate, applyUpdate } from './update.js';
 import { prankFor, PRANK } from './prank.js';
@@ -259,6 +259,19 @@ async function checkPrizes() {
   if (up.ok && auth && kept.length) await ackPrizes(auth.token, kept);
 }
 
+// The top of today's challenge, lost to somebody else: told once on the menu. Only asked for whoever played it today, at
+// most once a minute.
+let leadNote = null, leadAsked = 0;
+async function checkLead() {
+  if (DEMO || !auth || !cloud.mine() || save.daily?.day !== dailyDay() || Date.now() - leadAsked < 60000) return;
+  leadAsked = Date.now();
+  const who = auth.user.id, r = await fetchLostLead(auth.token);
+  if (!r || auth?.user.id !== who) return;
+  leadNote = r.lost;
+  if (leadNote) menuPopups();
+}
+function leadSeen() { if (auth && leadNote) fetchLostLead(auth.token, leadNote.at); leadNote = null; popupKind = null; popupOpen = false; ui.closePopup(); }
+
 // This device's save and the account's, kept in step (see cloud.js): the one further ahead stays, on both sides.
 const cloud = createCloud({
   save, account: () => auth && { token: auth.token, id: auth.user.id }, pull: pullSave, push: pushSave, signedOut, taken: saveTaken,
@@ -451,6 +464,7 @@ function menuPopups() {
   checkAchievements(save, null);
   if (save.coins !== coinsBefore) { persist(); ui.show('menu', menuData()); }
   if (prizeNote.pot > 0 || prizeNote.champ.length || prizeNote.emperor) { const note = prizeNote; prizeNote = { pot: 0, champ: [], emperor: false }; popupOpen = true; popupKind = null; ui.potWon(note); ui.show('menu', menuData()); return; }
+  if (leadNote?.day === dailyDay() && auth) { popupOpen = true; popupKind = 'lead'; ui.leadLost(leadNote); return; }
   if (auth && emailAsk && !emailAskedNow) { emailAskedNow = true; popupOpen = true; popupKind = 'email'; ui.askEmail(); return; }
   const got = claimStreak(save, today());
   if (got) {
@@ -476,7 +490,7 @@ function setState(next) {
   if (next === 'menu' && updateWaiting) { applyUpdate(); return; }
   if (next === 'menu' && mustLogIn()) next = 'account';
   state = next;
-  if (next === 'menu') { ui.show('menu', menuData()); ready.then(menuPopups); }
+  if (next === 'menu') { ui.show('menu', menuData()); ready.then(menuPopups).then(checkLead); }
   else if (next === 'shop') { refreshMissions(save, today()); persist(); ui.show('shop', { save, tab: shopTab }); }
   else if (next === 'account') { leaveAnyway = false; gate = mustLogIn(); ui.show('account'); ui.account({ name: userName(), gate }); }
   else if (next === 'help') ui.show('help');
@@ -557,8 +571,10 @@ ui.onAction((action) => {
     case 'email-later':
       popupKind = null; popupOpen = false; ui.closePopup(); menuPopups();
       break;
+    case 'lead-later': leadSeen(); menuPopups(); break;
     case 'popup-close':
       if (!popupOpen) break;
+      if (popupKind === 'lead') { leadSeen(); if (dailyUnlocked(save)) { levelNumber = save.level; play(null, dailyFor(dailyDay())); } break; }
       if (popupKind === 'feedback') {
         if (!fbChoice) { ui.feedback(null, 'Escolha uma das opções para continuar.', save.level <= SURVEY.earlyUntil); break; }
         save.feedback = { id: SURVEY.id, choice: fbChoice, text: ui.feedbackTyped().slice(0, SURVEY.textMax), sent: false };
@@ -912,6 +928,7 @@ function comeBack() {
   if (here && here.user.id !== auth?.user.id) { location.reload(); return; }
   if (here) auth = here;
   ready = Promise.all([ready, cloud.back()]).catch(() => {});
+  ready.then(checkLead);
 }
 // Leaving the screen, where timers may stop: what is waiting to go up goes now.
 document.addEventListener('visibilitychange', () => { if (document.hidden) cloud.flush(true); else comeBack(); });
