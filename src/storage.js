@@ -11,6 +11,9 @@ const MAX_COINS = 1e9;
 const zeros = (table) => Object.fromEntries(Object.keys(table).map((id) => [id, 0]));
 const noUpgrades = () => zeros(UPGRADES);
 const count = (v) => (Number.isFinite(v) && v > 0 ? Math.min(1e9, Math.floor(v)) : 0);
+// A time in milliseconds. (These went through `count` until 2026-12-22, whose limit is far below today's times: every
+// loaded save got the same one, and "on a tie, the newest" never worked.)
+export const stampOf = (v) => (Number.isFinite(v) && v > 0 ? Math.min(Number.MAX_SAFE_INTEGER, Math.floor(v)) : 0);
 // Missions as saved (see refreshMissions in progress.js), or null when missing or broken: fresh ones are drawn then.
 function validMissions(m) {
   const one = (x) => x && MISSION_TYPES[x.type] && [x.goal, x.reward, x.progress].every((v) => Number.isFinite(v) && v >= 0)
@@ -107,9 +110,9 @@ export function normalizeSave(data) {
     upgrades,
     ...extras(data),
     ...ranking(data, coins),
-    updatedAt: count(data.updatedAt),
+    updatedAt: stampOf(data.updatedAt),
     // When the owner set this save back by hand in the database (see pickSave).
-    ...(count(data.reset) ? { reset: count(data.reset) } : {}),
+    ...(stampOf(data.reset) ? { reset: stampOf(data.reset) } : {}),
     prankSeen: count(data.prankSeen),
     streak: streakOf(data.streak),
     training: trainingOf(data.training),
@@ -167,15 +170,43 @@ export function mergePrizes(winner, loser) {
   return winner;
 }
 
-// Of two saves of the same account (this device and the cloud), the one further ahead; on a tie, the newest.
+// What only one of two saves has and cannot be lost with it: prizes, with their coins, the day's best daily challenge
+// run and the answer to the survey (it would be asked again). Goes into the one that stays; returns whether anything did.
+export function carryOver(winner, loser) {
+  const prizes = Object.keys(loser.prizes ?? {}).some((id) => !(id in (winner.prizes ?? {})));
+  const a = winner.daily ?? {}, b = loser.daily ?? {};
+  const daily = (b.day ?? '') > (a.day ?? '') || (b.day === a.day && (b.best ?? 0) > (a.best ?? 0));
+  const answer = (loser.feedback?.id ?? '') > (winner.feedback?.id ?? '');
+  if (prizes) mergePrizes(winner, loser);
+  if (daily) winner.daily = loser.daily;
+  if (answer) winner.feedback = loser.feedback;
+  return prizes || daily || answer;
+}
+
+// Which of two saves of the same account is further ahead: above 0 it is `a`, below 0 it is `b`, 0 when they are level.
+// Numbers that only ever go up: the operation and, on the same one, the runs played and then the daily challenges won.
+const num = (v) => (Number.isFinite(v) ? v : 0);
+export function progressOrder(a, b) {
+  // A save the owner set back by hand in the database (a newer `reset`) wins even over a more advanced one, or the
+  // device would send its old progress right back (it happened with the test account in 2026-12-19).
+  return num(a.reset) - num(b.reset) || num(a.level) - num(b.level)
+    || num(a.stats?.runs) - num(b.stats?.runs) || num(a.stats?.dailies) - num(b.stats?.dailies);
+}
+
+// Whether the account's cloud save stays, instead of `save` taking its place: the one further ahead stays. When the two
+// are level it depends on what the device had seen: `base` is the time of the cloud save it goes on from. A different
+// one there now means another device wrote since, and that one stays. With `base` null (not known) the newest stays.
+export function cloudWins(save, cloud, base, savedAt = save.updatedAt) {
+  const order = progressOrder(save, cloud);
+  if (order !== 0) return order < 0;
+  return base === null ? num(cloud.updatedAt) > num(savedAt) : num(cloud.updatedAt) !== base;
+}
+
+// Of two saves of the same account, the one further ahead; on a tie, the newest.
 export function pickSave(a, b) {
   if (!b) return a;
   if (!a) return b;
-  // A save the owner set back by hand in the database (a newer `reset`) wins even over a more advanced one, or the
-  // device would send its old progress right back (it happened with the test account in 2026-12-19).
-  if ((a.reset ?? 0) !== (b.reset ?? 0)) return (a.reset ?? 0) > (b.reset ?? 0) ? a : b;
-  if (a.level !== b.level) return a.level > b.level ? a : b;
-  return (b.updatedAt ?? 0) > (a.updatedAt ?? 0) ? b : a;
+  return cloudWins(a, b, null) ? b : a;
 }
 
 // The save as it is stored (and uploaded to the account).
@@ -186,8 +217,12 @@ export const saveData = (save) => ({
   training: save.training ?? trainingOf(), bonusDone: save.bonusDone ?? 0, soundsOff: save.soundsOff ?? [], achievements: save.achievements ?? [], medalsPaid: save.medalsPaid ?? [], pet: save.pet ?? petOf(null), daily: save.daily ?? { day: '', best: 0, paid: false, splits: null }, potChecked: save.potChecked ?? '', stats: save.stats ?? statsOf(), prizes: save.prizes ?? {}, potPending: save.potPending ?? null, emperor: save.emperor ?? null, titles: save.titles ?? 0, feedback: save.feedback ?? null, ...(save.surveyStart ? { surveyStart: save.surveyStart } : {}),
 });
 
-// Stores the save, stamped with when (`now`), so two devices of one account can tell which is newer.
-export function saveSave(save, storage = defaultStorage(), now = Date.now()) {
-  save.updatedAt = now;
+// When the save last changed, so two devices of one account can tell which is newer. Always later than the time it had,
+// even when this device's clock is behind the one that wrote it. `at`: a given time, to keep a save as it came.
+export function stampSave(save, at = null) { save.updatedAt = at ?? Math.max(Date.now(), num(save.updatedAt) + 1); }
+
+// Stores the save, stamped.
+export function saveSave(save, storage = defaultStorage(), at = null) {
+  stampSave(save, at);
   try { storage?.setItem(SAVE_KEY, JSON.stringify(saveData(save))); } catch { /* ignore */ }
 }

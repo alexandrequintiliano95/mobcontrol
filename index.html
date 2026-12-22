@@ -211,6 +211,21 @@
 
     <div id="fps" hidden></div>
   </div>
-  <script type="module" src="src/main.js"></script>
+  <script>
+    // Right after a new version, on a weak signal, some files can come new from the network and others old from the cache
+    // (sw.js), and the game does not even start: the menu stays dead, on Operation 1. The rest keeps arriving meanwhile,
+    // so it is loaded again, 3 times at most. A canvas on the stage means that it did start.
+    function startAgain() {
+      if (document.querySelector('#stage canvas')) return;
+      try {
+        var tries = Number(sessionStorage.getItem('esquadrao-z/start-again')) || 0;
+        if (tries >= 3) return;
+        sessionStorage.setItem('esquadrao-z/start-again', tries + 1);
+      } catch (e) { return; }
+      setTimeout(function () { location.reload(); }, 3000);
+    }
+    addEventListener('error', startAgain);
+  </script>
+  <script type="module" src="src/main.js" onerror="startAgain()"></script>
 </body>
 </html>

@@ -6,6 +6,7 @@ import { scrypt, randomBytes, randomUUID, timingSafeEqual, createHash } from 'no
 import { promisify } from 'node:util';
 import { SEASON, RECORD, recordsRuns } from '../src/config.js';
 import { dailyDay } from '../src/progress.js';
+import { cloudWins, normalizeSave, progressOrder } from '../src/storage.js';
 
 const hashOf = promisify(scrypt);
 export const LOGIN = { maxFails: 8, lockSeconds: 15 * 60, sessionDays: 180, minPassword: 6, maxPassword: 100, maxSaveBytes: 100_000, signupsPerHour: 5 };
@@ -103,35 +104,50 @@ export async function logOut(token, redis) {
 
 const signedOut = { status: 401, ok: false, error: 'Entre na sua conta de novo.' };
 
-export async function putSave(token, save, redis) {
+// `base`: the time of the cloud save this device goes on from (0: it saw none). When the account has another one now, some
+// other device wrote since: this upload is refused and that save comes back in the answer, for the device to settle
+// which one stays and send again (see src/cloud.js). Games from before 2026-12-22 do not send `base`, and only the save
+// further ahead stays. Either way the cloud save never goes back: a device left open on an old save used to put it over
+// a newer one (Operation 183 became 165 just by opening the barracks on the other device).
+export async function putSave(token, save, redis, base = null) {
   const user = await sessionUser(token, redis);
   if (!user) return signedOut;
   if (!save || typeof save !== 'object' || Array.isArray(save)) return { status: 400, ok: false, error: 'save inválido' };
   const json = JSON.stringify(save);
   if (json.length > LOGIN.maxSaveBytes) return { status: 413, ok: false, error: 'save grande demais' };
-  await redis([['SET', `save:s${SEASON}:${user.id}`, json]]);
+  // A page still open on the season before (it reloads by itself soon) does not put its save among the ones of this one.
+  if (save.season !== SEASON) return { status: 400, ok: false, error: 'save de outra temporada' };
+  const key = `save:s${SEASON}:${user.id}`;
+  const [raw] = await redis([['GET', key]]);
+  // Compared as the game reads it, or a save it reads in another way would be refused forever.
+  const old = parsed(raw), kept = old?.season === SEASON ? normalizeSave(old) : null;
+  const refused = kept && (Number.isFinite(base) ? kept.updatedAt !== base || progressOrder(save, kept) < 0 : cloudWins(save, kept, null));
+  if (refused) return { status: 409, ok: false, error: 'Esta conta tem um progresso mais novo.', save: old };
+  await redis([['SET', key, json]]);
   return { status: 200, ok: true };
 }
 
-async function logOpen(id, redis, now) {
+const parsed = (raw) => { try { return raw ? JSON.parse(raw) : null; } catch { return null; } };
+
+// `opened`: the game was opened. Coming back to one left open only moves the day's last time, unless it is the first
+// sign of the player that day.
+async function logOpen(id, redis, now, opened) {
   const key = `log:s${SEASON}:${dailyDay(now)}`, t = now.getTime();
   const [old] = await redis([['HGET', key, id]]);
   let log = null;
   try { log = old ? JSON.parse(old) : null; } catch { log = null; }
-  log = log ? { ...log, last: Math.max(log.last ?? t, t), opens: (log.opens ?? 0) + 1 }
-    : { first: t, last: t, from: null, to: null, runs0: null, runs1: null, opens: 1 };
+  log = log ? { ...log, last: Math.max(log.last ?? t, t), opens: (log.opens ?? 0) + (opened ? 1 : 0) }
+    : { first: t, last: t, from: null, to: null, runs0: null, runs1: null, opens: opened ? 1 : 0 };
   await redis([['HSET', key, id, JSON.stringify(log)], ['EXPIRE', key, String(60 * 60 * 24 * 90)]]);
 }
 
-export async function getSave(token, redis, now = new Date()) {
+export async function getSave(token, redis, now = new Date(), opened = true) {
   const user = await sessionUser(token, redis);
   if (!user) return signedOut;
   // The game loads the save every time it opens: the owner's player log (see playerLog in _rank.js) counts it.
-  await logOpen(user.id, redis, now).catch(() => {});
+  await logOpen(user.id, redis, now, opened).catch(() => {});
   const [raw] = await redis([['GET', `save:s${SEASON}:${user.id}`]]);
-  let save = null;
-  try { save = raw ? JSON.parse(raw) : null; } catch { save = null; }
-  return { status: 200, ok: true, user, save };
+  return { status: 200, ok: true, user, save: parsed(raw) };
 }
 
 // Whether the signed-in account has an e-mail (accounts from before e-mails were asked do not), and setting or changing

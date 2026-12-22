@@ -78,6 +78,7 @@ export const UPDATES = Object.freeze([
     'Carta nova Demolidor: dano dobrado em barris e portões por 12 segundos.',
     'Carta nova Caça-chefão: guardada até o chefão, dá 40% a mais de dano nele durante a luta.',
     'As cartas Perfurante e Escudo saíram do jogo.',
+    'Quem joga em mais de um aparelho não perde mais progresso: vale sempre o mais adiantado, e o outro se atualiza sozinho ao voltar para o jogo.',
   ]],
   ['19/12/2026', [
     'Portão vermelho: para virar positivo, o batalhão precisa acertar todos os tiros desde que o portão entra no alcance. Da Operação 31 em diante, ele vira no máximo um quarto do tamanho (um -60 vai até +15).',

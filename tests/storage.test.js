@@ -4,7 +4,7 @@ import { loadSave, saveSave, SAVE_KEY, normalizeSave, pickSave } from '../src/st
 import { SEASON } from '../src/config.js';
 
 const UP = { damage: 0, rate: 0, squad: 0, tank: 0, arsenal: 0, cardTime: 0, cardChoice: 0, rareCard: 0 };
-const EXTRA = { items: { grenade: 0, airstrike: 0, medkit: 0, speed: 0 }, missions: null, skins: ['blue'], skin: 'blue', rank: { stars: 0, missions: 0, coins: 0, week: '', weekWins: 0 }, updatedAt: 0, prankSeen: 0, streak: { day: '', count: 0 }, training: { damage: 0, rate: 0, tank: 0, cardTime: 0 }, bonusDone: 0, soundsOff: [], achievements: [], medalsPaid: [], stats: { kills: 0, dogs: 0, cards: 0, river: 0, stars3: 0, runs: 0, wins: 0, bosses: 0, lost: 0, items: 0, best: 0, seconds: 0 }, pet: { owned: false, on: false, name: '', specs: [], spec: null }, daily: { day: '', best: 0, paid: false, splits: null }, potChecked: '', prizes: {}, potPending: null, emperor: null, titles: 0, feedback: null };
+const EXTRA = { items: { grenade: 0, airstrike: 0, medkit: 0, speed: 0 }, missions: null, skins: ['blue'], skin: 'blue', rank: { stars: 0, missions: 0, coins: 0, week: '', weekWins: 0 }, updatedAt: 0, prankSeen: 0, streak: { day: '', count: 0 }, training: { damage: 0, rate: 0, tank: 0, cardTime: 0 }, bonusDone: 0, soundsOff: [], achievements: [], medalsPaid: [], stats: { kills: 0, dogs: 0, cards: 0, river: 0, stars3: 0, runs: 0, wins: 0, bosses: 0, lost: 0, items: 0, best: 0, seconds: 0, dailies: 0 }, pet: { owned: false, on: false, name: '', specs: [], spec: null }, daily: { day: '', best: 0, paid: false, splits: null }, potChecked: '', prizes: {}, potPending: null, emperor: null, titles: 0, feedback: null };
 const DEFAULTS = { level: 1, sound: true, vibe: true, seen: ['rifle'], coins: 0, upgrades: UP, ...EXTRA };
 const mem = (data = {}) => ({ data, getItem(k) { return k in this.data ? this.data[k] : null; }, setItem(k, v) { this.data[k] = String(v); } });
 test('a fresh device starts at operation 1 with sound and vibration on', () => assert.deepEqual(loadSave(mem()), DEFAULTS));
@@ -111,4 +111,37 @@ test('a save set back by hand in the database (newer reset) wins over a more adv
   assert.equal(pickSave(cloud, later), later, 'with the same mark, the more advanced wins as before');
   const { SEASON } = await import('../src/config.js');
   assert.equal(normalizeSave({ season: SEASON, level: 90, reset: 150 }).reset, 150, 'the mark is kept');
+});
+
+test('the time a save changed is kept to the millisecond (it was cut to a billion, so after a reload every save tied)', async () => {
+  const { SEASON } = await import('../src/config.js');
+  const phone = normalizeSave({ season: SEASON, level: 183, coins: 100, updatedAt: 1797900000000 });
+  const cloud = normalizeSave({ season: SEASON, level: 183, coins: 5000, updatedAt: 1797940000000 });
+  assert.equal(phone.updatedAt, 1797900000000);
+  assert.equal(pickSave(phone, cloud), cloud, 'on the same operation, the newest wins');
+  assert.equal(normalizeSave({ season: SEASON, level: 90, reset: 1797940000000 }).reset, 1797940000000);
+});
+test('on the same operation, the save with more runs played is further ahead, whatever the clocks say', () => {
+  const played = { level: 30, stats: { runs: 101 }, updatedAt: 100 }, idle = { level: 30, stats: { runs: 100 }, updatedAt: 900 };
+  assert.equal(pickSave(played, idle), played);
+  assert.equal(pickSave(idle, played), played);
+  assert.equal(pickSave({ level: 31, stats: { runs: 1 } }, played).level, 31, 'the operation comes first');
+});
+test('each change stamps the save later than the one before, even when the clock went back', () => {
+  const s = mem();
+  const save = { level: 3, sound: true, vibe: true, updatedAt: Date.now() + 3600_000 };
+  const before = save.updatedAt;
+  saveSave(save, s);
+  assert.equal(save.updatedAt, before + 1);
+  assert.equal(loadSave(s).updatedAt, before + 1);
+});
+test('an upload over a save this device has not seen only goes in when it is further ahead', async () => {
+  const { cloudWins } = await import('../src/storage.js');
+  const cloud = { level: 30, stats: { runs: 100 }, updatedAt: 500 };
+  assert.equal(cloudWins({ level: 30, stats: { runs: 100 }, updatedAt: 900 }, cloud, 500), false, 'it goes on from the one in the cloud');
+  assert.equal(cloudWins({ level: 30, stats: { runs: 100 }, updatedAt: 900 }, cloud, 400), true, 'another device wrote since, and this one played nothing more');
+  assert.equal(cloudWins({ level: 29, stats: { runs: 100 }, updatedAt: 900 }, cloud, 500), true, 'never back');
+  assert.equal(cloudWins({ level: 30, stats: { runs: 101 }, updatedAt: 900 }, cloud, 400), false, 'further ahead');
+  assert.equal(cloudWins({ level: 30, stats: { runs: 100 }, updatedAt: 900 }, cloud, null), false, 'not known what it saw: the newest');
+  assert.equal(cloudWins({ level: 200, stats: { runs: 900 }, updatedAt: 900 }, { ...cloud, reset: 7 }, 500), true, 'set back by hand in the database');
 });

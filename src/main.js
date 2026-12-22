@@ -5,8 +5,9 @@ import { autopilot } from './autopilot.js';
 import { createView } from './render/view.js';
 import { createUi } from './ui.js';
 import { createInput } from './input.js';
-import { loadSave, saveSave, normalizeSave, pickSave, saveData, mergePrizes, MAX_LEVEL, loadOwner, saveOwner, isOwnSave, freshSaveFor } from './storage.js';
-import { OLD_HOSTS, NEW_ORIGIN, packMove, unpackMove } from './move.js';
+import { loadSave, saveSave, normalizeSave, pickSave, saveData, mergePrizes, MAX_LEVEL, saveOwner, loadOwner } from './storage.js';
+import { createCloud } from './cloud.js';
+import { OLD_HOSTS, NEW_ORIGIN, packMove, unpackMove, movedFits } from './move.js';
 import { loadAuth, saveAuth, signUp, logIn, logOut, pushSave, pullSave, emailStatus, setEmail, renameUser, sendFeedback, sendRecord } from './account.js';
 import { startRecord, recordStep, recordItem, finishRecord } from './recorder.js';
 import { newPickupAhead } from './discovery.js';
@@ -39,17 +40,18 @@ const save = loadSave();
 // The game moved address (see move.js): the old one hands its save and login over to the new one; the new one keeps
 // the more advanced save and the login, if it has none yet.
 if (OLD_HOSTS.includes(location.hostname) && navigator.onLine !== false) {
-  location.replace(`${NEW_ORIGIN}/${packMove(saveData(save), loadAuth())}`);
+  location.replace(`${NEW_ORIGIN}/${packMove(saveData(save), loadAuth(), loadOwner())}`);
 } else {
   const moved = unpackMove(location.hash);
   if (moved) {
     history.replaceState(null, '', location.pathname + location.search);
     const incoming = normalizeSave(moved.save);
-    if (pickSave(save, incoming) === incoming) {
+    if (movedFits(moved, loadAuth(), loadOwner()) && pickSave(save, incoming) === incoming) {
       mergePrizes(incoming, save);
       for (const k of Object.keys(save)) delete save[k];
       Object.assign(save, incoming);
       saveSave(save);
+      if (moved.auth?.user?.id) saveOwner(moved.auth.user.id);
     }
     if (moved.auth?.token && !loadAuth()) saveAuth(moved.auth);
   }
@@ -179,7 +181,7 @@ let gate = false;
 let shareRetry = 0;
 // Answers the status of the send that counted (after the retry, if one was needed).
 const shareScore = () => {
-  if (!auth || testRun()) return Promise.resolve(0);
+  if (!auth || testRun() || !cloud.mine()) return Promise.resolve(0);
   return sendScore({ ...rankingScore(save, weekKey()), token: auth.token }).then((status) => {
     if (status !== 429 || shareRetry) return status;
     return new Promise((done) => { shareRetry = setTimeout(() => { shareRetry = 0; done(shareScore()); }, 6000); });
@@ -211,7 +213,7 @@ let standLines = null;
 let potNote = null;
 async function sendPot(show = false) {
   const w = save.potPending;
-  if (!auth || !w) { if (show) potNote = null; return; }
+  if (!auth || !w || !cloud.mine()) { if (show) potNote = null; return; }
   if (show) potNote = 'sending';
   const r = await sendDailyWin(auth.token, w.day, w.stars);
   if (r) {
@@ -231,10 +233,11 @@ let prizeNote = { pot: 0, champ: [], emperor: false };
 // asked on opening, so a champion who kept the game open past midnight had the crown on the boards but not the emperor).
 let prizesDay = null;
 async function checkPrizes() {
-  if (!auth) return;
+  if (!auth || !cloud.mine()) return;
   prizesDay = dailyDay();
+  const who = auth.user.id;
   const r = await fetchPrizes(auth.token);
-  if (!r?.ok) return;
+  if (!r?.ok || auth?.user.id !== who) return;
   // Yesterday's daily champion: the emperor for today (and the count of titles, for the barracks).
   if (r.emperor) { const fresh = save.emperor?.day !== r.emperor; grantEmperor(save, r.emperor, r.titles); if (fresh) prizeNote.emperor = true; persist(); }
   else if (r.titles > (save.titles ?? 0)) { save.titles = r.titles; persist(); }
@@ -243,61 +246,28 @@ async function checkPrizes() {
   const added = applyPrizes(save, r.prizes);
   if (added > 0) {
     for (const p of fresh) if (p.kind === 'champ') prizeNote.champ.push(p); else prizeNote.pot += p.coins;
-    saveSave(save);
+    cloud.store();
   }
-  const up = await pushSave(auth.token, saveData(save));
-  if (up.ok) await ackPrizes(auth.token, r.prizes.map((p) => p.id));
+  const up = await cloud.send();
+  const kept = r.prizes.map((p) => p.id).filter((id) => id in (save.prizes ?? {}));
+  if (up.ok && auth && kept.length) await ackPrizes(auth.token, kept);
 }
 
+// This device's save and the account's, kept in step (see cloud.js): the one further ahead stays, on both sides.
+const cloud = createCloud({
+  save, account: () => auth && { token: auth.token, id: auth.user.id }, pull: pullSave, push: pushSave, signedOut, taken: saveTaken,
+});
 // Saves on this device and, signed in, sends the save to the account a moment later (several changes, one upload).
-let pushTimer = 0;
-function persist() {
-  saveSave(save);
-  if (!auth) return;
-  clearTimeout(pushTimer);
-  pushTimer = setTimeout(() => { if (auth) pushSave(auth.token, saveData(save)).then((r) => { if (r.status === 401) signedOut(); }); }, 1500);
-}
+function persist() { cloud.changed(); }
 function signedOut() { auth = null; saveAuth(null); if (state === 'menu') setState('menu'); }
-
-// Brings in the account's cloud save when it is further ahead than this device's (or newer, on the same operation).
-async function syncFromCloud() {
-  if (!auth) return;
-  const r = await pullSave(auth.token);
-  if (r.status === 401) { signedOut(); return; }
-  if (!r.ok) return;
-  const remote = r.save ? normalizeSave(r.save) : null;
-  // This device's save is someone else's (another account was here): the account's own save, or a fresh start, takes
-  // its place, so a new or different account never gets that progress (see isOwnSave in storage.js).
-  const own = isOwnSave(loadOwner(), auth.user.id);
-  saveOwner(auth.user.id);
-  if (!own) {
-    const next = remote ?? freshSaveFor(save);
-    for (const k of Object.keys(save)) delete save[k];
-    Object.assign(save, next);
-    saveSave(save, undefined, next.updatedAt || Date.now());
-    levelNumber = flags.level !== null ? levelNumber : save.level;
-    applySettings(save);
-    ui.setToggles(save);
-    if (!remote) pushSave(auth.token, saveData(save));
-    if (state === 'menu') { newGame(); setState('menu'); }
-    return;
-  }
-  if (remote && pickSave(save, remote) === remote) {
-    // Prizes only this device got come along (see mergePrizes).
-    mergePrizes(remote, save);
-    // The prize for days in a row goes by the newest day either save has.
-    const streak = save.streak?.day > (remote.streak?.day ?? '') ? save.streak : remote.streak;
-    for (const k of Object.keys(save)) delete save[k];
-    Object.assign(save, remote, { streak });
-    saveSave(save, undefined, remote.updatedAt);
-    levelNumber = flags.level !== null ? levelNumber : save.level;
-    applySettings(save);
-    ui.setToggles(save);
-    if (state === 'menu') { newGame(); setState('menu'); }
-  } else {
-    if (remote) { mergePrizes(save, remote); saveSave(save); }
-    pushSave(auth.token, saveData(save));
-  }
+// Another save (the account's, or what another tab stored) took this one's place: show it. `other`: the one before was
+// another account's, and so was the run going on, if any: it is dropped.
+function saveTaken(other = false) {
+  if (flags.level === null) levelNumber = save.level;
+  applySettings(save);
+  ui.setToggles(save);
+  if (state === 'menu' || (other && state !== 'account')) { bonusOp = null; dailyRun = null; newGame(); setState('menu'); }
+  else if (state === 'shop') { refreshMissions(save, today()); ui.show('shop', { save, tab: shopTab }); }
 }
 
 async function accountAction(kind) {
@@ -306,13 +276,44 @@ async function accountAction(kind) {
   const r = kind === 'signup' ? await signUp(username, password, email) : await logIn(username, password);
   if (!r.ok) { ui.account({ name: null, gate, message: r.error ?? 'Não foi possível continuar.' }); return; }
   auth = { token: r.token, user: r.user };
+  // Nobody comes in before the account's own save does: whatever was played until then would be on the progress of
+  // whoever was on this device, or on a fresh one.
+  if (!(await cloud.open()) && !(await cloud.open())) {
+    if (auth) logOut(auth.token);
+    auth = null;
+    ui.account({ name: null, gate, message: kind === 'signup' ? 'Sua conta foi criada, mas a conexão caiu. Toque em ENTRAR para continuar.' : 'A conexão caiu antes de o seu progresso chegar. Tente de novo.' });
+    return;
+  }
   saveAuth(auth);
-  await syncFromCloud();
   await checkEmail().catch(() => {});
   shareScore();
   ui.account({ name: userName(), good: true, message: kind === 'signup' ? 'Conta criada! Seu progresso agora fica salvo na nuvem.' : 'Bem-vindo de volta!' });
   // Coming from the required login: straight on to the menu.
   if (gate) { gate = false; setState('menu'); }
+}
+
+// Signing out: the progress stays on the device, and stays this account's (whoever comes in next does not get it).
+let leaveAnyway = false;
+async function leaveAccount() {
+  const was = auth;
+  if (was) {
+    ui.account({ name: userName(), busy: true, good: true, message: 'Saindo...' });
+    // What did not go up yet goes first: the save of the next account to come in here takes this one's place. When it
+    // cannot go, the player is told, and leaves all the same by asking again.
+    const late = new Promise((done) => { setTimeout(done, 8000, { ok: false, status: 0 }); });
+    const up = leaveAnyway ? { ok: true } : await Promise.race([cloud.leave(), late]);
+    if (!up.ok && auth) {
+      leaveAnyway = true;
+      ui.account({ name: userName(), message: `${up.status === 0 ? 'Sem conexão: seu' : 'Seu'} último progresso ainda não subiu para a conta. Tente de novo daqui a pouco, ou toque em SAIR outra vez para sair mesmo assim.` });
+      return;
+    }
+    logOut(was.token);
+  }
+  leaveAnyway = false;
+  auth = null; saveAuth(null); emailAsk = null;
+  if (state !== 'account') setState('account');
+  gate = mustLogIn();
+  ui.account({ name: null, gate, good: true, message: 'Você saiu. O progresso continua neste aparelho.' });
 }
 
 async function showRank(tab = rankTab) {
@@ -412,7 +413,7 @@ const needsFeedback = () => {
 };
 function sendPendingFeedback() {
   const f = save.feedback;
-  if (!auth || !f || f.sent || f.id !== SURVEY.id) return;
+  if (!auth || !f || f.sent || f.id !== SURVEY.id || !cloud.mine()) return;
   sendFeedback(auth.token, f.id, f.choice, f.text, save.level).then((r) => { if (r.ok && save.feedback === f) { f.sent = true; persist(); } });
 }
 async function checkEmail() {
@@ -425,8 +426,8 @@ function storageOrNull() { try { return localStorage; } catch { return null; } }
 const weekendEvent = () => (DEMO ? null : WEEKEND_EVENTS[eventFor(new Date())] ?? null);
 const menuData = () => ({ event: weekendEvent(), daily: DEMO || !dailyUnlocked(save) ? null : { ...dailyFor(dailyDay()), best: save.daily?.day === dailyDay() ? save.daily.best : 0 }, level: levelNumber, coins: save.coins, user: userName(), rank: rankOf(meritOf(save)), bonus: DEMO ? null : bonusFor(save) });
 function menuPopups() {
-  if (state !== 'menu' || popupOpen || DEMO) return;
-  if (auth && prizesDay && prizesDay !== dailyDay()) { checkPrizes().catch(() => {}).then(() => { ui.show('menu', menuData()); menuPopups(); }); return; }
+  if (state !== 'menu' || popupOpen || DEMO || (auth && !cloud.mine())) return;
+  if (auth && prizesDay && prizesDay !== dailyDay()) { checkPrizes().catch(() => {}).then(() => { if (state === 'menu') { ui.show('menu', menuData()); menuPopups(); } }); return; }
   const news = newsFor(storageOrNull(), save.level <= 1 && !auth);
   if (news) { popupOpen = true; popupKind = 'news'; ui.news(news); return; }
   // The survey (SURVEY): once per account, for whoever has played a few runs; it only closes with an answer.
@@ -463,7 +464,7 @@ function setState(next) {
   state = next;
   if (next === 'menu') { ui.show('menu', menuData()); ready.then(menuPopups); }
   else if (next === 'shop') { refreshMissions(save, today()); persist(); ui.show('shop', { save, tab: shopTab }); }
-  else if (next === 'account') { gate = mustLogIn(); ui.show('account'); ui.account({ name: userName(), gate }); }
+  else if (next === 'account') { leaveAnyway = false; gate = mustLogIn(); ui.show('account'); ui.account({ name: userName(), gate }); }
   else if (next === 'help') ui.show('help');
   else if (next === 'sound') { ui.show('sound'); ui.setToggles(save); }
   else if (next === 'rank') showRank();
@@ -530,13 +531,7 @@ ui.onAction((action) => {
       });
       break;
     }
-    case 'acc-logout':
-      // The progress stays on the device, and stays this account's (whoever comes in next does not get it).
-      if (auth) { saveOwner(auth.user.id); logOut(auth.token); }
-      auth = null; saveAuth(null); emailAsk = null;
-      gate = mustLogIn();
-      ui.account({ name: null, gate, good: true, message: 'Você saiu. O progresso continua neste aparelho.' });
-      break;
+    case 'acc-logout': leaveAccount(); break;
     case 'email-later':
       popupKind = null; popupOpen = false; ui.closePopup(); menuPopups();
       break;
@@ -724,7 +719,7 @@ function afterSteps(events) {
       stars = game.phase === 'won' ? starsFor(game.soldiers.length, peak) : 0;
       earned = testRun() ? 0 : Math.round((game.phase === 'won' ? bonusCoins(n, stars) : lossCoins(n, game.squad.z / game.level.length)) * (weekendEvent()?.coins ?? 1));
       save.coins += earned;
-      save.bonusDone = Math.max(save.bonusDone ?? 0, n);
+      if (n < save.level || flags.level !== null) save.bonusDone = Math.max(save.bonusDone ?? 0, n);
       missionsDone = [];
       medalsDone = tallyRun(game.phase === 'won', { bonus: true, stars });
       if (!testRun()) recordRun(save, { won: false, stars: 0, coins: earned, missions: 0 }, weekKey());
@@ -736,7 +731,8 @@ function afterSteps(events) {
     if (game.phase === 'won') {
       stars = starsFor(game.soldiers.length, peak);
       earned = winCoins(n, stars, game.level.modifiers?.length ?? 0);
-      save.level = Math.max(save.level, n + 1);
+      // Not when the save was set back during the run (by hand in the database): that operation is ahead of it now.
+      if (n <= save.level || flags.level !== null) save.level = Math.max(save.level, n + 1);
       levelNumber = save.level;
     } else earned = lossCoins(n, game.squad.z / game.level.length);
     earned = Math.round(earned * (weekendEvent()?.coins ?? 1));
@@ -849,12 +845,28 @@ function frame(now) {
 
 newGame();
 // Signed in: bring in the cloud save if it is ahead, and keep this device's place on the boards current.
-ready = syncFromCloud().catch(() => {}).then(() => sendPendingFeedback()).then(() => checkEmail().catch(() => {})).then(() => sendPot().catch(() => {})).then(() => checkPrizes().catch(() => {}));
+ready = cloud.open().catch(() => {}).then(() => sendPendingFeedback()).then(() => checkEmail().catch(() => {})).then(() => sendPot().catch(() => {})).then(() => checkPrizes().catch(() => {}));
 ready.then(shareScore);
 setState('menu');
 // New versions: checked now, whenever the game comes back to the screen, and every 5 minutes while it is open.
 checkUpdate();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
+// Back on the screen (or in this window), or with the connection back: another tab or device may have played this
+// account meanwhile, and what was played offline goes up. The notices on the menu wait for it.
+function comeBack() {
+  if (document.hidden) return;
+  // Another tab came in, with another account: this page starts over with the one this device has now. With the same
+  // account, only the session is a new one.
+  const here = loadAuth();
+  if (here && here.user.id !== auth?.user.id) { location.reload(); return; }
+  if (here) auth = here;
+  ready = Promise.all([ready, cloud.back()]).catch(() => {});
+}
+// Leaving the screen, where timers may stop: what is waiting to go up goes now.
+document.addEventListener('visibilitychange', () => { if (document.hidden) cloud.flush(true); else comeBack(); });
+addEventListener('pagehide', () => cloud.flush(true));
+addEventListener('focus', comeBack);
+addEventListener('online', comeBack);
 setInterval(checkUpdate, 5 * 60 * 1000);
 if (DEMO) play();
 requestAnimationFrame(frame);

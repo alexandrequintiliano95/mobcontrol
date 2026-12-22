@@ -18,6 +18,7 @@ const ASSETS = [
   './src/audio.js',
   './src/autopilot.js',
   './src/clock.js',
+  './src/cloud.js',
   './src/config.js',
   './src/champ.js',
   './src/device.js',

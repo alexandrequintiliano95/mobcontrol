@@ -1,4 +1,4 @@
-// POST /api/account { action: signup | login | logout | save | load | emailStatus | setEmail | rename | feedback | record, username?, password?, email?, token?, save? }.
+// POST /api/account { action: signup | login | logout | save | load | emailStatus | setEmail | rename | feedback | record, username?, password?, email?, token?, save?, base?, back? }.
 import { signUp, logIn, logOut, putSave, getSave, emailStatus, setEmail, renameUser, sendFeedback, saveRecord } from './_account.js';
 import { redisFromEnv, reply } from './_rank.js';
 
@@ -13,8 +13,8 @@ export default async function handler(req, res) {
     const out = b.action === 'signup' ? await signUp(b, redis, Date.now(), ip)
       : b.action === 'login' ? await logIn(b, redis)
       : b.action === 'logout' ? await logOut(b.token, redis)
-      : b.action === 'save' ? await putSave(b.token, b.save, redis)
-      : b.action === 'load' ? await getSave(b.token, redis)
+      : b.action === 'save' ? await putSave(b.token, b.save, redis, b.base)
+      : b.action === 'load' ? await getSave(b.token, redis, new Date(), b.back !== true)
       : b.action === 'emailStatus' ? await emailStatus(b.token, redis)
       : b.action === 'setEmail' ? await setEmail(b, redis)
       : b.action === 'rename' ? await renameUser(b, redis)

@@ -48,3 +48,19 @@ test('the install guide fits the device and browser', async () => {
   const desktop = installGuide('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0 Safari/537.36', false);
   assert.equal(desktop.kind, 'desktop');
 });
+
+test('a page whose files came half new and half old, and could not start, is loaded again 3 times at most, and never once the game is on', () => {
+  const html = readFileSync('index.html', 'utf8');
+  const code = html.match(/<script>([\s\S]*?)<\/script>\s*<script type="module" src="src\/main\.js" onerror="startAgain\(\)">/)[1];
+  const page = (kept, canvas) => {
+    let loads = 0;
+    const store = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)) };
+    const start = new Function('document', 'sessionStorage', 'location', 'setTimeout', 'addEventListener', `${code}; return startAgain;`)(
+      { querySelector: () => canvas }, store, { reload: () => loads++ }, (f) => f(), () => {});
+    start();
+    return loads;
+  };
+  const kept = new Map();
+  assert.equal(page(kept, {}), 0, 'the game is on: an error in the middle of a run reloads nothing');
+  assert.deepEqual([1, 2, 3, 4, 5].map(() => page(kept, null)), [1, 1, 1, 0, 0]);
+});

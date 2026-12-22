@@ -430,6 +430,9 @@ export function dailyResult(save, day, { won, points, stars, splits = null }) {
   // The player gets DAILY.playerShare of the win; the rest goes to the day's pot (added by the server).
   const paid = Math.round(winCoins(dailyFor(day).op, stars) * DAILY.playerShare);
   save.coins = (save.coins ?? 0) + paid;
+  // Counted apart (a daily run is not in `runs`): it tells which of two devices is ahead (progressOrder in storage.js).
+  const st = (save.stats ??= {});
+  st.dailies = (st.dailies ?? 0) + 1;
   return paid;
 }
 // What a daily win of operation `op` with `stars` adds to the day's pot (the part the player does not get).

@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { SEASON } from '../src/config.js';
 import { cleanUsername, signUp, logIn, sessionUser, putSave, getSave, logOut, LOGIN } from '../api/_account.js';
 import { fakeRedis } from './helpers/redis.js';
 
@@ -43,8 +44,8 @@ test('the cloud save belongs to the session; logging out ends the session', asyn
   const r = fakeRedis();
   const { token } = await signUp({ username: 'Ana', password: 'segredo1', email: 'teste@exemplo.com' }, r);
   assert.deepEqual((await getSave(token, r)).save, null);
-  assert.equal((await putSave(token, { level: 12, coins: 5 }, r)).status, 200);
-  assert.deepEqual((await getSave(token, r)).save, { level: 12, coins: 5 });
+  assert.equal((await putSave(token, { season: SEASON, level: 12, coins: 5 }, r)).status, 200);
+  assert.deepEqual((await getSave(token, r)).save, { season: SEASON, level: 12, coins: 5 });
   assert.equal((await putSave('bad-token', { level: 99 }, r)).status, 401);
   assert.equal((await putSave(token, { junk: 'x'.repeat(200000) }, r)).status, 413);
   assert.equal((await putSave(token, 'not an object', r)).status, 400);
@@ -200,4 +201,78 @@ test('recorded runs: every account sends them (but the ones in RECORD.skip), and
   assert.equal(recs.length, 1);
   assert.equal(recs[0].meta.op, 3);
   assert.ok(user.id);
+});
+
+test('the cloud save never goes back: an older one is refused and the one kept comes back in the answer', async () => {
+  const r = fakeRedis();
+  const { token } = await signUp({ username: 'Ana', password: 'segredo1', email: 'teste@exemplo.com' }, r);
+  const at183 = { season: SEASON, level: 183, coins: 3385, stats: { runs: 190 }, updatedAt: 1797900000000 };
+  assert.equal((await putSave(token, at183, r)).status, 200);
+  // Another device, left open on Operation 165, just opens the barracks (its save is stamped now).
+  const old = await putSave(token, { season: SEASON, level: 165, coins: 90, stats: { runs: 160 }, updatedAt: 1797940000000 }, r);
+  assert.equal(old.status, 409);
+  assert.equal(old.ok, false);
+  assert.deepEqual(old.save, at183);
+  assert.deepEqual((await getSave(token, r)).save, at183);
+  // The same operation with fewer runs, or older, is behind too.
+  assert.equal((await putSave(token, { ...at183, stats: { runs: 189 }, updatedAt: 1797950000000 }, r)).status, 409);
+  assert.equal((await putSave(token, { ...at183, coins: 1, updatedAt: 1797800000000 }, r)).status, 409);
+  assert.equal((await putSave(token, { season: SEASON, junk: true }, r)).status, 409);
+  // Going on from it is fine.
+  assert.equal((await putSave(token, { ...at183, coins: 3300, updatedAt: 1797950000000 }, r)).status, 200);
+  assert.equal((await putSave(token, { ...at183, level: 184, updatedAt: 1797950000001 }, r)).status, 200);
+  assert.equal((await getSave(token, r)).save.level, 184);
+});
+test('a device says which cloud save it goes on from: what another device wrote since is not lost', async () => {
+  const r = fakeRedis();
+  const { token } = await signUp({ username: 'Ana', password: 'segredo1', email: 'teste@exemplo.com' }, r);
+  const start = { season: SEASON, level: 50, coins: 1000, stats: { runs: 60 }, updatedAt: 1797900000000 };
+  await putSave(token, start, r, 0);
+  const bought = { ...start, coins: 200, updatedAt: 1797900050000 };
+  assert.equal((await putSave(token, bought, r, start.updatedAt)).status, 200);
+  const other = await putSave(token, { ...start, updatedAt: 1797900090000 }, r, start.updatedAt);
+  assert.equal(other.status, 409, 'it had only seen the first one');
+  assert.deepEqual(other.save, bought);
+  // Even further ahead it has to see what is there first (a prize only that save has must not be lost).
+  const ahead = { ...start, stats: { runs: 61 }, updatedAt: 1797900090000 };
+  assert.equal((await putSave(token, ahead, r, start.updatedAt)).status, 409);
+  assert.equal((await putSave(token, ahead, r, bought.updatedAt)).status, 200);
+  assert.equal((await putSave(token, { ...start, level: 49, updatedAt: 1797900099000 }, r, ahead.updatedAt)).status, 409, 'and never back');
+});
+test('a save set back by hand in the database stays: the phone cannot send its old progress over it', async () => {
+  const r = fakeRedis();
+  const { token, user } = await signUp({ username: 'Ana', password: 'segredo1', email: 'teste@exemplo.com' }, r);
+  await r([['SET', `save:s3:${user.id}`, JSON.stringify({ season: SEASON, level: 90, stats: { runs: 100 }, updatedAt: 1797940000000, reset: 1797940000000 })]]);
+  assert.equal((await putSave(token, { season: SEASON, level: 153, stats: { runs: 199 }, updatedAt: 1797950000000 }, r)).status, 409);
+  assert.equal((await putSave(token, { season: SEASON, level: 91, stats: { runs: 101 }, updatedAt: 1797950000000, reset: 1797940000000 }, r)).status, 200);
+});
+test('coming back to a game left open is not an opening in the player log', async () => {
+  const r = fakeRedis();
+  const { token, user } = await signUp({ username: 'Ana', password: 'segredo1', email: 'teste@exemplo.com' }, r);
+  const day = new Date('2026-12-22T15:00:00Z'), next = new Date('2026-12-23T15:00:00Z');
+  const log = async (d) => JSON.parse((await r([['HGET', `log:s3:${d}`, user.id]]))[0]);
+  await getSave(token, r, day);
+  await getSave(token, r, new Date(day.getTime() + 60_000), false);
+  assert.deepEqual([(await log('2026-12-22')).opens, (await log('2026-12-22')).last], [1, day.getTime() + 60_000]);
+  await getSave(token, r, next, false);
+  assert.deepEqual([(await log('2026-12-23')).opens, (await log('2026-12-23')).first], [0, next.getTime()], 'the day still has its mark');
+});
+test('a page still open on the season before never gets its save among the new ones, nor locks the account', async () => {
+  const r = fakeRedis();
+  const { token, user } = await signUp({ username: 'Ana', password: 'segredo1', email: 'teste@exemplo.com' }, r);
+  const key = `save:s${SEASON}:${user.id}`;
+  const before = { season: SEASON - 1, level: 183, stats: { runs: 500 }, updatedAt: 1797900000000 };
+  assert.equal((await putSave(token, before, r, 0)).status, 400);
+  assert.equal(await r([['GET', key]]).then(([v]) => v), null);
+  // One that is there anyway counts as none, as it does for the game.
+  await r([['SET', key, JSON.stringify(before)]]);
+  assert.equal((await putSave(token, { season: SEASON, level: 2, stats: { runs: 1 }, updatedAt: 1797900000001 }, r, 0)).status, 200);
+  assert.equal((await getSave(token, r)).save.level, 2);
+});
+test('a save put in the database by hand is compared as the game reads it', async () => {
+  const r = fakeRedis();
+  const { token, user } = await signUp({ username: 'Ana', password: 'segredo1', email: 'teste@exemplo.com' }, r);
+  await r([['SET', `save:s${SEASON}:${user.id}`, JSON.stringify({ season: SEASON, level: 90.5, stats: { runs: 100 }, updatedAt: 1797940000000.7, reset: 1797940000000.2 })]]);
+  const next = { season: SEASON, level: 90, stats: { runs: 101 }, updatedAt: 1797950000000, reset: 1797940000000 };
+  assert.equal((await putSave(token, next, r, 1797940000000)).status, 200);
 });
