@@ -440,7 +440,9 @@ const menuData = () => ({ event: weekendEvent(), daily: DEMO || !dailyUnlocked(s
 function menuPopups() {
   if (state !== 'menu' || popupOpen || DEMO || (auth && !cloud.mine())) return;
   if (auth && prizesDay && prizesDay !== dailyDay()) { checkPrizes().catch(() => {}).then(() => { if (state === 'menu') { ui.show('menu', menuData()); menuPopups(); } }); return; }
-  const news = newsFor(storageOrNull(), save.level <= 1 && !auth);
+  // Nothing stands between a new player and the first run: news, daily prize and app notice wait for the first win.
+  if (save.level <= 1) return;
+  const news = newsFor(storageOrNull(), false);
   if (news) { popupOpen = true; popupKind = 'news'; ui.news(news); return; }
   // The survey (SURVEY): once per account, for whoever has played a few runs; it only closes with an answer.
   if (needsFeedback()) { popupOpen = true; popupKind = 'feedback'; fbChoice = null; ui.feedback(null, '', save.level <= SURVEY.earlyUntil); return; }

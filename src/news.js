@@ -78,6 +78,7 @@ export const UPDATES = Object.freeze([
     'As dez primeiras operações ficaram com cara nova: horda gigante, soldados presos numa jaula, armas emprestadas, cão, tanque, nevasca e um chefão que levanta furioso na 5.',
     'O Desafio do Dia agora abre depois da Operação 10 (era 30), com o mesmo equipamento máximo para todo mundo.',
     'A primeira fase bônus no rio agora vem depois da Operação 5.',
+    'Conta nova vai direto para o jogo: os avisos do menu só aparecem depois da primeira vitória.',
     'O ataque aéreo ganhou avião e as bombas caem uma atrás da outra.',
     'Carta nova Demolidor: dano dobrado em barris e portões por 12 segundos.',
     'Carta nova Caça-chefão: guardada até o chefão, dá 40% a mais de dano nele durante a luta.',
