@@ -45,6 +45,7 @@ test('Operation 1: a wall of zombies from side to side, and an air strike lent f
   assert.equal(useItem(g, 'airstrike'), true, 'the lent one works with none in stock');
   assert.equal(g.itemsUsed, 0, 'it does not count as an item used');
   assert.equal(g.lent.airstrike, 0);
+  for (let i = 0; i < 90; i++) stepGame(g, 1 / 60, autopilot(g));
   assert.equal(g.zombies.filter((z) => z.wall && z.alive).length, 0, 'the whole wall blows up');
 });
 test('nobody touched the button: the air strike comes on its own before the wall arrives', () => {

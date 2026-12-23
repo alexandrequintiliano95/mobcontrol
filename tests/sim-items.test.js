@@ -23,7 +23,19 @@ test('a grenade blows up the zombies a bit ahead, not the far ones', () => {
 test('the air strike item wipes the zombies on screen', () => {
   const g = createGame(emptyLevel({ zombies: [walker(1, 3, 20), walker(2, -3, 40), walker(3, 0, 200)] }), { items: items({ airstrike: 1 }) });
   useItem(g, 'airstrike');
+  run(g, 1.2);
   assert.deepEqual(g.zombies.map((z) => z.alive), [false, false, true]);
+});
+test('the air strike kills each zombie when the jet passes over it, with the bombs (the owner asked)', async () => {
+  const { AIR_STRIKE } = await import('../src/config.js');
+  const g = createGame(emptyLevel({ zombies: [walker(1, 3, 12), walker(2, -3, 40)] }), { items: items({ airstrike: 1 }) });
+  useItem(g, 'airstrike');
+  assert.deepEqual(g.zombies.map((z) => z.alive), [true, true], 'nobody dies on the tap');
+  const reach = (z) => (z + AIR_STRIKE.behind) / AIR_STRIKE.speed;
+  run(g, reach(12) + 0.05);
+  assert.deepEqual(g.zombies.map((z) => z.alive), [false, true], 'the near one goes first');
+  run(g, reach(40) - reach(12));
+  assert.deepEqual(g.zombies.map((z) => z.alive), [false, false]);
 });
 test('the medkit brings back half the soldiers lost in the run', () => {
   const g = createGame(emptyLevel(), { items: items({ medkit: 1 }) });
@@ -116,6 +128,7 @@ test('zombies killed by a grenade or an air strike count like shot ones (free so
   run(g2, 0.05);
   const n = g2.soldiers.length;
   useItem(g2, 'airstrike');
+  run(g2, 1);
   assert.equal(g2.kills, 20);
   assert.equal(g2.soldiers.length, n + 1, '20 kills give the free soldier');
 });

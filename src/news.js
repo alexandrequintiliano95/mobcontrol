@@ -6,7 +6,7 @@ export const NEWS_BATCHES = Object.freeze([
   batch('2026-12-23', 'UNIFORMES DE CAMPEÃO!', [
     ['Fênix', 'Uniforme novo para o campeão do Desafio do Dia: armadura branca e laranja com asas de fogo, tiros alaranjados e cão branco com laranja. Vale a partir do desafio de hoje, para vestir no dia seguinte.'],
     ['Imperador da semana', 'O Imperador agora é de quem vencer mais operações na semana (RANKING, aba CAMPEONATO, botão OPERAÇÕES): vestido a semana seguinte inteira, com coroa no ranking.'],
-    ['Ataque aéreo', 'O avião do Ataque aéreo agora passa mais devagar.'],
+    ['Ataque aéreo', 'O avião do Ataque aéreo agora passa mais devagar, e cada zumbi morre quando as bombas caem em cima dele.'],
   ]),
   batch('2026-12-22c', 'RANKING SEMANAL COM PRÊMIO!', [
     ['Ranking semanal', 'Quem vencer mais operações na semana ganha moedas quando ela fecha, domingo à meia-noite: 30.000 para o 1º, 20.000 para o 2º e 10.000 para o 3º. Veja em RANKING, aba CAMPEONATO, botão OPERAÇÕES.'],
@@ -88,7 +88,7 @@ export const UPDATES = Object.freeze([
   ['23/12/2026', [
     'Uniforme novo, a Fênix, para o campeão do Desafio do Dia, a partir do desafio de 23/12.',
     'O Imperador agora vai para quem vencer mais operações na semana, e fica vestido a semana seguinte inteira.',
-    'O avião do Ataque aéreo passa mais devagar.',
+    'O avião do Ataque aéreo passa mais devagar, e os zumbis morrem quando as bombas caem em cima deles.',
   ]],
   ['22/12/2026', [
     'As dez primeiras operações ficaram com cara nova: horda gigante, soldados presos numa jaula, armas emprestadas, cão, tanque, nevasca e um chefão que levanta furioso na 5.',

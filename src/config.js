@@ -255,6 +255,10 @@ export const CARDS = deepFreeze({
 });
 
 // Items bought in the barracks and used with a button during a run (at most `perRun` of each per run).
+// The air strike's jet (item and Bombardeio card): it crosses the road from `behind` the squad at `speed`, and each
+// zombie in the strip dies when the jet passes over it, with the bombs (the owner asked, 2026-12-23; it was 110, then 66,
+// and he found it too fast both times).
+export const AIR_STRIKE = deepFreeze({ speed: 45, behind: 8 });
 export const ITEMS = deepFreeze({
   // In the boss fight the grenade is thrown at the boss when it is within `bossReach`.
   grenade: { label: 'Granada', tip: 'Explode os zumbis à frente; no chefão, é jogada em cima dele (4% da vida)', cost: 40, perRun: 3, ahead: 11, radius: 5, bossDamage: 0.04, bossReach: 18 },

@@ -4,7 +4,7 @@ import {
   BULLET_SPEED, BULLET_RANGE, KILL_REWARD, BARREL_RADIUS, RECRUIT_SPEED, WEAPONS, bossDps, BOSS_GAP,
   GATE_PER_DAMAGE, GATE_MAX, GATE_FULL_SQUAD, TANK, ZOMBIES, ZOMBIE_ACTIVATE_DIST, ZOMBIE_HOMING, BOSS, BOSS_LATE, BOSS_HIGH,
   CARDS, MODIFIERS, UPGRADE_TOUGHNESS, PLATOON, DOG, ITEMS, WEAPON_BARREL, BOSS_MINIONS, BOSS_SPECIALS, BOSS_RISE, SURPRISES, LENT_HOLD, JOIN_SECONDS, THEMES, PET, PET_SPECS, weaponDps, TUNING, tuningAt, gateTopOf,
-} from './config.js';
+ AIR_STRIKE } from './config.js';
 import { formationOffsets, formationHalfWidth, formationRadius, platoonOf, platoonCount } from './formation.js';
 import { createRng } from './rng.js';
 
@@ -182,6 +182,7 @@ export function stepGame(game, dt, input) {
   game.time += dt;
   moveSquad(game, dt, input);
   runSurprise(game);
+  runStrikes(game);
   sizeBarrels(game);
   moveSoldiers(game, dt);
   fixRedGates(game);
@@ -515,16 +516,26 @@ function applyCard(game, id) {
 }
 
 // Bombs along the road ahead: every zombie up to `range` in front of the squad dies.
+// The jet flies in from behind the squad and each zombie dies when it passes over it (`runStrikes`), with the bombs.
 function airStrike(game, range) {
   const from = game.squad.z, to = game.squad.z + range;
   game.events.push({ type: 'airStrike', x: game.squad.x, from, to });
-  const count = game.zombies.length;
-  for (let i = 0; i < count; i++) {
-    const zb = game.zombies[i];
-    if (!zb.alive || zb.z <= from || zb.z > to) continue;
-    killZombie(game, zb, { blast: false });
-    countKill(game);
+  (game.strikes ??= []).push({ from, to, at: game.time });
+}
+function runStrikes(game) {
+  if (!game.strikes?.length) return;
+  for (const s of game.strikes) {
+    const over = Math.min(s.to, s.from - AIR_STRIKE.behind + AIR_STRIKE.speed * (game.time - s.at));
+    const count = game.zombies.length;
+    for (let i = 0; i < count; i++) {
+      const zb = game.zombies[i];
+      if (!zb.alive || zb.z <= s.from - 2 || zb.z > over) continue;
+      killZombie(game, zb, { blast: false });
+      countKill(game);
+    }
+    s.done = over >= s.to;
   }
+  game.strikes = game.strikes.filter((s) => !s.done);
 }
 
 // Box around every soldier (and the squad's spot, where new soldiers appear), widened by `pad`. A zombie outside it

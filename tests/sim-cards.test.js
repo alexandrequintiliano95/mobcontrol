@@ -63,7 +63,7 @@ test('fury fires more shots', () => {
 });
 test('the air strike wipes the zombies ahead, not those far away', () => {
   const g = createGame(emptyLevel({ cards: [card(['airstrike', 'airstrike'], 1)], zombies: [walker(1, 2, 20, 1e9), walker(2, -2, 30, 1e9), walker(3, 0, 300, 1e9)] }));
-  run(g, 0.5);
+  run(g, 1.2);
   assert.equal(eventsOf(g, 'airStrike').length, 1);
   assert.deepEqual(g.zombies.map((z) => z.alive), [false, false, true]);
 });
