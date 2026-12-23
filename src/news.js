@@ -3,6 +3,11 @@
 // they saw (the owner asked: those who saw the earlier ones should see only the new), under the newest batch's title.
 const batch = (id, title, items) => Object.freeze({ id, title, items: Object.freeze(items.map((it) => Object.freeze(it))) });
 export const NEWS_BATCHES = Object.freeze([
+  batch('2026-12-23', 'UNIFORMES DE CAMPEÃO!', [
+    ['Fênix', 'Uniforme novo para o campeão do Desafio do Dia: armadura branca e laranja com asas de fogo, tiros alaranjados e cão branco com laranja. Vale a partir do desafio de hoje, para vestir no dia seguinte.'],
+    ['Imperador da semana', 'O Imperador agora é de quem vencer mais operações na semana (RANKING, aba CAMPEONATO, botão OPERAÇÕES): vestido a semana seguinte inteira, com coroa no ranking.'],
+    ['Ataque aéreo', 'O avião do Ataque aéreo agora passa mais devagar.'],
+  ]),
   batch('2026-12-22c', 'RANKING SEMANAL COM PRÊMIO!', [
     ['Ranking semanal', 'Quem vencer mais operações na semana ganha moedas quando ela fecha, domingo à meia-noite: 30.000 para o 1º, 20.000 para o 2º e 10.000 para o 3º. Veja em RANKING, aba CAMPEONATO, botão OPERAÇÕES.'],
     ['Campeonato em dobro', 'O campeonato do Desafio do Dia agora paga 30.000, 20.000 e 10.000 moedas.'],
@@ -80,6 +85,11 @@ export function newsFor(storage, isNewPlayer) {
 export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id); } catch { /* ignore */ } }
 
 export const UPDATES = Object.freeze([
+  ['23/12/2026', [
+    'Uniforme novo, a Fênix, para o campeão do Desafio do Dia, a partir do desafio de 23/12.',
+    'O Imperador agora vai para quem vencer mais operações na semana, e fica vestido a semana seguinte inteira.',
+    'O avião do Ataque aéreo passa mais devagar.',
+  ]],
   ['22/12/2026', [
     'As dez primeiras operações ficaram com cara nova: horda gigante, soldados presos numa jaula, armas emprestadas, cão, tanque, nevasca e um chefão que levanta furioso na 5.',
     'O Desafio do Dia agora abre depois da Operação 10 (era 30), com o mesmo equipamento máximo para todo mundo.',

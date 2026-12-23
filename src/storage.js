@@ -86,7 +86,7 @@ export function loadSave(storage = defaultStorage()) {
 
 // Any stored or downloaded save, repaired into a valid one (defaults for anything missing or nonsense).
 export function normalizeSave(data) {
-  const fresh = () => ({ ...DEFAULTS, seen: [...DEFAULTS.seen], upgrades: noUpgrades(), ...extras(), ...ranking(), updatedAt: 0, prankSeen: 0, streak: streakOf(), training: trainingOf(), bonusDone: 0, soundsOff: [], achievements: [], medalsPaid: [], stats: statsOf(), pet: petOf(null), daily: { day: '', best: 0, paid: false, splits: null }, potChecked: '', prizes: {}, potPending: null, emperor: null, titles: 0, feedback: null });
+  const fresh = () => ({ ...DEFAULTS, seen: [...DEFAULTS.seen], upgrades: noUpgrades(), ...extras(), ...ranking(), updatedAt: 0, prankSeen: 0, streak: streakOf(), training: trainingOf(), bonusDone: 0, soundsOff: [], achievements: [], medalsPaid: [], stats: statsOf(), pet: petOf(null), daily: { day: '', best: 0, paid: false, splits: null }, potChecked: '', prizes: {}, potPending: null, emperor: null, weekCrown: null, titles: 0, feedback: null });
   if (!data || typeof data !== 'object' || Array.isArray(data)) return fresh();
   // A save from another season starts over; only the sound and vibration settings carry on.
   if (data.season !== SEASON) {
@@ -121,7 +121,8 @@ export function normalizeSave(data) {
     achievements: achievementsOf(data.achievements),
     medalsPaid: achievementsOf(data.medalsPaid),
     pet: petOf(data.pet),
-    emperor: data.emperor && /^\d{4}-\d{2}-\d{2}$/.test(data.emperor.day) && typeof data.emperor.on === 'boolean' ? { day: data.emperor.day, on: data.emperor.on } : null,
+    emperor: data.emperor && /^\d{4}-\d{2}-\d{2}$/.test(data.emperor.day) && typeof data.emperor.on === 'boolean' ? { day: data.emperor.day, on: data.emperor.on, ...(data.emperor.skin === 'phoenix' && { skin: 'phoenix' }) } : null,
+    weekCrown: data.weekCrown && /^\d{4}-\d{2}-\d{2}$/.test(data.weekCrown.from) && /^\d{4}-\d{2}-\d{2}$/.test(data.weekCrown.until) && typeof data.weekCrown.on === 'boolean' ? { from: data.weekCrown.from, until: data.weekCrown.until, on: data.weekCrown.on } : null,
     titles: Number.isInteger(data.titles) && data.titles > 0 ? data.titles : 0,
     // The survey this account answered ({ id, choice, text, sent }), so it is asked once, on any device.
     feedback: data.feedback && typeof data.feedback.id === 'string' && ['easy', 'ok', 'hard'].includes(data.feedback.choice)
@@ -214,7 +215,7 @@ export const saveData = (save) => ({
   season: SEASON, level: save.level, sound: save.sound, vibe: save.vibe, seen: save.seen ?? [...DEFAULTS.seen], coins: save.coins ?? 0, upgrades: save.upgrades ?? noUpgrades(),
   items: save.items, missions: save.missions, skins: save.skins, skin: save.skin, rank: save.rank, updatedAt: save.updatedAt ?? 0, ...(save.reset ? { reset: save.reset } : {}),
   prankSeen: save.prankSeen ?? 0, streak: save.streak ?? streakOf(),
-  training: save.training ?? trainingOf(), bonusDone: save.bonusDone ?? 0, soundsOff: save.soundsOff ?? [], achievements: save.achievements ?? [], medalsPaid: save.medalsPaid ?? [], pet: save.pet ?? petOf(null), daily: save.daily ?? { day: '', best: 0, paid: false, splits: null }, potChecked: save.potChecked ?? '', stats: save.stats ?? statsOf(), prizes: save.prizes ?? {}, potPending: save.potPending ?? null, emperor: save.emperor ?? null, titles: save.titles ?? 0, feedback: save.feedback ?? null, ...(save.surveyStart ? { surveyStart: save.surveyStart } : {}),
+  training: save.training ?? trainingOf(), bonusDone: save.bonusDone ?? 0, soundsOff: save.soundsOff ?? [], achievements: save.achievements ?? [], medalsPaid: save.medalsPaid ?? [], pet: save.pet ?? petOf(null), daily: save.daily ?? { day: '', best: 0, paid: false, splits: null }, potChecked: save.potChecked ?? '', stats: save.stats ?? statsOf(), prizes: save.prizes ?? {}, potPending: save.potPending ?? null, emperor: save.emperor ?? null, weekCrown: save.weekCrown ?? null, titles: save.titles ?? 0, feedback: save.feedback ?? null, ...(save.surveyStart ? { surveyStart: save.surveyStart } : {}),
 });
 
 // When the save last changed, so two devices of one account can tell which is newer. Always later than the time it had,

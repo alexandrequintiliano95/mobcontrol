@@ -9,7 +9,8 @@ import { jetGeometry } from './geometry.js';
 const CAP = { blasts: 30, particles: 700, goo: 200, rings: 40, texts: 10 };
 const FIRE = [0xffd34d, 0xff9f1c, 0xff6b2c, 0x6b6b6b];
 const GOO = [0x7fbf4d, 0x5c9a32, 0xa6d96a];
-const JET = { speed: 110, behind: 8, height: 7 };
+// The jet of the air strike (the owner found it too fast at 110: it crosses at 66 now; the bombs follow it).
+const JET = { speed: 66, behind: 8, height: 7 };
 
 function instanced(geometry, material, count, color = true) {
   const m = new InstancedMesh(geometry, material, count);

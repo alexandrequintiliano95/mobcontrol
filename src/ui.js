@@ -1,6 +1,6 @@
 // DOM interface: HUD, menus and toasts. Buttons carry data-action attributes.
 import { WEAPONS, UPGRADES, MODIFIERS, CARDS, COINS, ITEMS, SKINS, STREAK, BOSS_NAMES, ACHIEVEMENTS, PET, PET_SPECS, DAILY, SURVEY } from './config.js';
-import { itemCost, upgradeCost, missionText, missionPay, upgradeLocked, streakPay, trainCost, canTrain, meritOf, rankOf, dailyDay, wornSkin, emperorReady } from './progress.js';
+import { itemCost, upgradeCost, missionText, missionPay, upgradeLocked, streakPay, trainCost, canTrain, meritOf, rankOf, dailyDay, wornSkin, emperorReady, weekCrownReady } from './progress.js';
 import { helpSections } from './help.js';
 import { SOUND_GROUPS } from './audio.js';
 import { UPDATES } from './news.js';
@@ -49,6 +49,10 @@ const crownIcon = (doc) => svgOf(doc, '0 0 24 18', 'crown-icon', [
   ['path', { d: 'M2 15 L3 4 L8 9 L12 2 L16 9 L21 4 L22 15 Z', fill: '#f2b705', stroke: '#7a5400', 'stroke-width': 1 }],
   ['rect', { x: 2, y: 14, width: 20, height: 3, rx: 1, fill: '#c98a12' }],
   ['circle', { cx: 12, cy: 10, r: 1.8, fill: '#ff3030' }]]);
+// The Phoenix's flame, beside the name of yesterday's daily champion (from 2026-12-24 on).
+const flameIcon = (doc) => svgOf(doc, '0 0 16 20', 'flame-icon', [
+  ['path', { d: 'M8 1 C9 6 14 8 13 13 C12.5 17 10 19 8 19 C5 19 3 17 3 13.5 C3 10.5 5.5 9 6 6 C7 8 7.5 9 8.5 9.5 C9 7 8 4 8 1 Z', fill: '#ff6a1a', stroke: '#8a2a00', 'stroke-width': 0.8 }],
+  ['path', { d: 'M8 10 C9 12.5 11 13.5 10.5 15.8 C10.2 17.3 9.2 18 8 18 C6.6 18 5.6 17 5.7 15.5 C5.8 13.8 7.3 13 8 10 Z', fill: '#ffd23f' }]]);
 // Daily titles (days won): a small trophy with the count.
 function titlesBadge(doc, n) {
   const wrap = doc.createElement('span');
@@ -294,6 +298,8 @@ export function createUi(doc) {
         const who = el(r.gold ? 'rank-who gold' : 'rank-who', '');
         // Yesterday's daily champion: a crown and the emperor's own frame (black and gold) for the day.
         if (r.crown) { const frame = el('emperor-name', ''); frame.append(crownIcon(doc), el('emperor-text', r.name)); who.append(frame); }
+        // From 2026-12-24 on, yesterday's daily champion wears the Phoenix: a flame and a frame of fire.
+        else if (r.phoenix) { const frame = el('phoenix-name', ''); frame.append(flameIcon(doc), el('phoenix-text', r.name)); who.append(frame); }
         else if (r.gold) { const frame = el('gold-name', ''); frame.append(el('gold-text', r.name)); who.append(frame); }
         else who.append(el('rank-name', r.name));
         // The rank emblem beside every name (the row of a player outside the top 50 has no merit: no emblem there).
@@ -387,9 +393,10 @@ export function createUi(doc) {
       if (note.pot > 0) lines.push(`Você terminou em 1º no desafio do dia e levou o pote: +${note.pot.toLocaleString('pt-BR')} moedas.`);
       for (const c of note.champ) lines.push(`Você terminou o campeonato da semana em ${c.place}º lugar: +${c.coins.toLocaleString('pt-BR')} moedas.`);
       for (const c of note.week ?? []) lines.push(`Você terminou a semana em ${c.place}º lugar no ranking SEMANAL: +${c.coins.toLocaleString('pt-BR')} moedas.`);
-      if (note.emperor) lines.push('Como campeão de ontem, o uniforme IMPERADOR é seu até a meia-noite (já está vestido; dá para trocar no Quartel, aba Visual).');
-      const title = note.week?.length && !note.champ.length && !note.pot ? 'PRÊMIO DA SEMANA!' : note.champ.length && !note.pot ? 'PRÊMIO DO CAMPEONATO!' : note.pot ? 'VOCÊ LEVOU O POTE!' : 'VOCÊ É O IMPERADOR!';
-      this.popup({ tag: 'DESAFIO DO DIA', title, body: lines.map((t) => { const p = doc.createElement('p'); p.textContent = t; return p; }), button: 'OK' });
+      if (note.emperor) lines.push(`Como campeão de ontem, o uniforme ${note.emperor === 'phoenix' ? 'FÊNIX' : 'IMPERADOR'} é seu até a meia-noite (já está vestido; dá para trocar no Quartel, aba Visual).`);
+      if (note.weekCrown) lines.push('Você venceu mais operações na semana passada: o uniforme IMPERADOR é seu até domingo à meia-noite (já está vestido; dá para trocar no Quartel, aba Visual).');
+      const title = note.week?.length && !note.champ.length && !note.pot ? 'PRÊMIO DA SEMANA!' : note.champ.length && !note.pot ? 'PRÊMIO DO CAMPEONATO!' : note.pot ? 'VOCÊ LEVOU O POTE!' : note.emperor === 'phoenix' ? 'VOCÊ É A FÊNIX!' : 'VOCÊ É O IMPERADOR!';
+      this.popup({ tag: note.weekCrown && !note.emperor && !note.pot && !note.champ.length ? 'RANKING SEMANAL' : 'DESAFIO DO DIA', title, body: lines.map((t) => { const p = doc.createElement('p'); p.textContent = t; return p; }), button: 'OK' });
     },
     // The owner's joke (prank.js): one step of it.
     joke(s) { const p = doc.createElement('p'); p.textContent = s.text; this.popup({ tag: s.tag, title: s.title, body: s.text ? [p] : [], button: s.button }); },
@@ -606,9 +613,10 @@ export function createUi(doc) {
         }) : [];
         rows = [el('h3', 'shop-head', 'MASCOTE'), petRow, ...(pet.owned ? [nameRow, el('h3', 'shop-head', 'ESPECIALIZAÇÃO DO CÃO'), ...specRows] : []), el('h3', 'shop-head', 'ITENS'), ...rows];
       } else if (tab === 'skins') {
-        const today = dailyDay(), emperorOn = wornSkin(save, today) === 'emperor';
+        const today = dailyDay(), wearing = wornSkin(save, today), prized = wearing !== save.skin;
+        const emperorOn = emperorReady(save, today) && save.emperor.on, weekOn = !emperorOn && weekCrownReady(save, today) && save.weekCrown.on;
         rows = Object.entries(SKINS).map(([id, sk]) => {
-          const owned = save.skins?.includes(id), worn = save.skin === id && !emperorOn;
+          const owned = save.skins?.includes(id), worn = save.skin === id && !prized;
           const r = row(sk.label, owned ? (worn ? 'Em uso' : 'Toque para usar') : 'Uniforme do esquadrão', null,
             owned ? button(`skin-pick:${id}`, worn ? 'EM USO' : 'USAR', worn) : button(`skin-buy:${id}`, String(sk.cost), coins < sk.cost), worn ? 'worn' : '');
           const sw = el('div', 'shop-swatch');
@@ -617,11 +625,17 @@ export function createUi(doc) {
           return r;
         });
         // The emperor: only for yesterday's daily champion, today (looks only; the uniform from before comes back).
+        if (weekCrownReady(save, today)) {
+          const r = row('Imperador', 'Exclusivo de quem venceu mais operações na semana passada, até domingo à meia-noite', null,
+            button('weekcrown-toggle', weekOn ? 'EM USO' : 'USAR', weekOn), weekOn ? 'worn emperor' : 'emperor');
+          r.prepend(el('div', 'shop-swatch emperor'));
+          rows.unshift(r);
+        }
         if (emperorReady(save, today)) {
-          const r = row('Imperador', 'Exclusivo do campeão do desafio de ontem, até a meia-noite', null,
-            button('emperor-toggle', emperorOn ? 'EM USO' : 'USAR', emperorOn), emperorOn ? 'worn emperor' : 'emperor');
-          const sw = el('div', 'shop-swatch emperor');
-          r.prepend(sw);
+          const phoenix = save.emperor.skin === 'phoenix';
+          const r = row(phoenix ? 'Fênix' : 'Imperador', 'Exclusivo do campeão do desafio de ontem, até a meia-noite', null,
+            button('emperor-toggle', emperorOn ? 'EM USO' : 'USAR', emperorOn), emperorOn ? `worn ${phoenix ? 'phoenix' : 'emperor'}` : phoenix ? 'phoenix' : 'emperor');
+          r.prepend(el('div', `shop-swatch ${phoenix ? 'phoenix' : 'emperor'}`));
           rows.unshift(r);
         }
         if (save.titles > 0) rows.unshift(el('p', 'shop-note', `Você já venceu o desafio do dia ${save.titles} ${save.titles === 1 ? 'vez' : 'vezes'}.`));

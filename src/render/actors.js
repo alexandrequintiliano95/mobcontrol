@@ -3,7 +3,7 @@ import {
   InstancedMesh, Mesh, MeshLambertMaterial, MeshBasicMaterial, MeshStandardMaterial, BoxGeometry, CircleGeometry, PlaneGeometry, ConeGeometry,
   OctahedronGeometry, RingGeometry, Object3D, Color, Matrix4, DynamicDrawUsage, PMREMGenerator, CanvasTexture, EquirectangularReflectionMapping, SRGBColorSpace,
 } from 'three';
-import { soldierGeometry, legGeometry, zombieGeometry, zombieLegGeometry, rocketGeometry, dogGeometry, petGeometry, goldPetGeometry, petGearGeometry, orcaGeometry, goldArmorGeometry, goldLegGeometry, emperorArmorGeometry, emperorLegGeometry, emperorPetGeometry, buoyGeometry, fishGeometry, sharkGeometry, batBodyGeometry, batWingGeometry, mineGeometry } from './geometry.js';
+import { soldierGeometry, legGeometry, zombieGeometry, zombieLegGeometry, rocketGeometry, dogGeometry, petGeometry, goldPetGeometry, petGearGeometry, orcaGeometry, goldArmorGeometry, goldLegGeometry, emperorArmorGeometry, emperorLegGeometry, emperorPetGeometry, phoenixArmorGeometry, phoenixLegGeometry, phoenixPetGeometry, buoyGeometry, fishGeometry, sharkGeometry, batBodyGeometry, batWingGeometry, mineGeometry } from './geometry.js';
 import { WEAPONS, PLATOON, ZOMBIES, SKINS, BULLET_SPEED } from '../config.js';
 import { platoonCount } from '../formation.js';
 import { createLabel } from './labels.js';
@@ -77,15 +77,16 @@ export function createActors(scene, skin = 'blue', renderer = null, pet = {}) {
   // The golden uniform is a suit of polished armor: real metal reflections, a glowing visor and gem, and sparkles
   // around the squad. The other uniforms use the plain material.
   // The emperor (the daily champion's, for a day) is the same suit in black metal and gold, with a red visor.
-  const emperor = skin === 'emperor';
-  const gold = skin === 'gold' || emperor;
+  // The Phoenix (from 2026-12-23 on, the daily champion's) is the same suit in white and orange, with fire.
+  const emperor = skin === 'emperor', phoenix = skin === 'phoenix';
+  const gold = skin === 'gold' || emperor || phoenix;
   const env = gold && renderer ? goldEnvironment(renderer) : null;
-  const metalMat = gold ? new MeshStandardMaterial({ vertexColors: true, metalness: env ? 1 : 0.6, roughness: 0.16, envMap: env, envMapIntensity: 1.7, emissive: emperor ? 0x1a0400 : 0x3a2400, emissiveIntensity: 0.25 }) : null;
-  const armor = emperor ? emperorArmorGeometry() : gold ? goldArmorGeometry() : null;
+  const metalMat = gold ? new MeshStandardMaterial({ vertexColors: true, metalness: phoenix ? 0.25 : env ? 1 : 0.6, roughness: phoenix ? 0.32 : 0.16, envMap: env, envMapIntensity: 1.7, emissive: emperor ? 0x1a0400 : phoenix ? 0x3a1200 : 0x3a2400, emissiveIntensity: 0.25 }) : null;
+  const armor = emperor ? emperorArmorGeometry() : phoenix ? phoenixArmorGeometry() : gold ? goldArmorGeometry() : null;
   const soldierBodies = instanced(gold ? armor.metal : soldierGeometry({ legs: false, look }), gold ? metalMat : lambert, CAP.soldiers);
-  const soldierLegs = instanced(emperor ? emperorLegGeometry() : gold ? goldLegGeometry() : legGeometry(look.pants), gold ? metalMat : lambert, CAP.soldiers * 2);
+  const soldierLegs = instanced(emperor ? emperorLegGeometry() : phoenix ? phoenixLegGeometry() : gold ? goldLegGeometry() : legGeometry(look.pants), gold ? metalMat : lambert, CAP.soldiers * 2);
   const goldGlow = gold ? instanced(armor.glow, new MeshBasicMaterial({ vertexColors: true }), CAP.soldiers) : null;
-  const sparkles = gold ? instanced(new OctahedronGeometry(0.07, 0), new MeshBasicMaterial({ color: 0xfff1b0, transparent: true, opacity: 0.95, blending: AdditiveBlending, depthWrite: false }), SPARKLES) : null;
+  const sparkles = gold ? instanced(new OctahedronGeometry(0.07, 0), new MeshBasicMaterial({ color: phoenix ? 0xff8a2a : 0xfff1b0, transparent: true, opacity: 0.95, blending: AdditiveBlending, depthWrite: false }), SPARKLES) : null;
   const mtx = new Matrix4();
   // River stage: every soldier (and platoon) floats in a swim ring.
   const buoys = instanced(buoyGeometry(), lambert, CAP.soldiers);
@@ -114,11 +115,11 @@ export function createActors(scene, skin = 'blue', renderer = null, pet = {}) {
   const dogs = instanced(dogGeometry(), lambert, 8);
   // The war dog (pet), one mesh following game.pet.
   // Golden only on land: the river orca is always black and white (the owner asked).
-  const goldPet = (pet.gold || pet.emperor) && !pet.river;
+  const goldPet = (pet.gold || pet.emperor || pet.phoenix) && !pet.river;
   const petEnv = goldPet && renderer ? goldEnvironment(renderer) : null;
   const petMat = goldPet ? new MeshStandardMaterial({ vertexColors: true, metalness: petEnv ? 1 : 0.6, roughness: 0.18, envMap: petEnv, envMapIntensity: 1.7, emissive: 0x3a2400, emissiveIntensity: 0.25 }) : lambert;
   // On the river the dog swims along as an orca.
-  const petMesh = new Mesh(pet.river ? orcaGeometry() : pet.emperor ? emperorPetGeometry() : goldPet ? goldPetGeometry() : petGeometry(), petMat);
+  const petMesh = new Mesh(pet.river ? orcaGeometry() : pet.emperor ? emperorPetGeometry() : pet.phoenix ? phoenixPetGeometry() : goldPet ? goldPetGeometry() : petGeometry(), petMat);
   petMesh.visible = false;
   scene.add(petMesh);
   // Its specialization's gear (not on the orca), drawn over it in its own colors, so the golden dog keeps it too.
@@ -132,7 +133,7 @@ export function createActors(scene, skin = 'blue', renderer = null, pet = {}) {
   const sniffRings = instanced(new RingGeometry(1.05, 1.25, 24).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.85, depthWrite: false }), 24);
   const sniffFlags = instanced(new ConeGeometry(0.16, 0.42, 4).rotateX(Math.PI), new MeshBasicMaterial({ color: 0xffd23f }), 24);
   const petTag = pet.name ? createLabel({ width: 320, height: 64, worldHeight: 0.65 }) : null;
-  if (petTag) { petTag.set(pet.name, pet.gold || pet.emperor ? '#ffd23f' : '#ffffff'); petTag.sprite.visible = false; scene.add(petTag.sprite); }
+  if (petTag) { petTag.set(pet.name, pet.phoenix ? '#ff9a3c' : pet.gold || pet.emperor ? '#ffd23f' : '#ffffff'); petTag.sprite.visible = false; scene.add(petTag.sprite); }
   // Radioactive glow around the dog (a pulsing halo on the ground and a glowing aura), so it is easy to spot.
   const dogHalo = instanced(new CircleGeometry(1, 20).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: 0xc6ff3b, transparent: true, opacity: 0.5, blending: AdditiveBlending, depthWrite: false }), 8);
   const dogAura = instanced(new SphereGeometry(1, 12, 8), new MeshBasicMaterial({ color: 0x9dff2e, transparent: true, opacity: 0.18, blending: AdditiveBlending, depthWrite: false }), 8);
@@ -144,6 +145,8 @@ export function createActors(scene, skin = 'blue', renderer = null, pet = {}) {
   const TRACER_TINT = new Color(0xffe27a), DARK_TINT = new Color(0x141414), LASER_TINT = new Color(0x38e8ff), FLAME_TINT = [new Color(0xa8300a), new Color(0xb85a0c)];
   // The emperor's own shots: red and gold, every other tracer.
   const EMPEROR_TINT = [new Color(0xff3a2a), new Color(0xffc21f)];
+  // The Phoenix's: orange and fire yellow.
+  const PHOENIX_TINT = [new Color(0xff7a1a), new Color(0xffd23f)];
   bullets.setColorAt(0, TRACER_TINT);
   // Tank shells: a big glowing round so the cannon reads clearly.
   const shells = instanced(new SphereGeometry(0.38, 10, 8), new MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0.95, blending: AdditiveBlending, depthWrite: false }), 64);
@@ -559,7 +562,7 @@ export function createActors(scene, skin = 'blue', renderer = null, pet = {}) {
       const w = thick * (platoon ? 1.5 : 1);
       d.scale.set(w, w, len);
       d.updateMatrix();
-      bullets.setColorAt(n, bl.weapon === 'flame' ? FLAME_TINT[(bl.x * 7 | 0) & 1] : bl.weapon === 'laser' ? LASER_TINT : dark ? DARK_TINT : emperor ? EMPEROR_TINT[n & 1] : TRACER_TINT);
+      bullets.setColorAt(n, bl.weapon === 'flame' ? FLAME_TINT[(bl.x * 7 | 0) & 1] : bl.weapon === 'laser' ? LASER_TINT : dark ? DARK_TINT : emperor ? EMPEROR_TINT[n & 1] : phoenix ? PHOENIX_TINT[n & 1] : TRACER_TINT);
       bullets.setMatrixAt(n++, d.matrix);
     }
     bullets.count = n;

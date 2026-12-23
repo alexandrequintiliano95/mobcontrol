@@ -42,3 +42,37 @@ test('the emperor and the title count are kept in the save (and so in the cloud)
   assert.equal(normalizeSave({ ...saveData(save), emperor: { day: 'x', on: 1 }, titles: -4 }).emperor, null);
   assert.equal(normalizeSave({ ...saveData(save), titles: -4 }).titles, 0);
 });
+
+test('from the challenge of 2026-12-23 on, the daily champion wears the Phoenix instead (kept in the save)', async () => {
+  const save = normalizeSave(null);
+  grantEmperor(save, '2026-12-24', 1, 'phoenix');
+  assert.equal(wornSkin(save, '2026-12-24'), 'phoenix');
+  assert.equal(normalizeSave(saveData(save)).emperor.skin, 'phoenix');
+  assert.equal(wornSkin(normalizeSave(saveData(save)), '2026-12-24'), 'phoenix');
+  assert.equal(wornSkin(save, '2026-12-25'), 'blue');
+});
+
+test("the week's winner of the most operations wears the Emperor all the next week", async () => {
+  const { grantWeekCrown, toggleWeekCrown, weekCrownReady } = await import('../src/progress.js');
+  const save = normalizeSave(null);
+  grantWeekCrown(save, '2026-12-28', '2027-01-03');
+  for (const d of ['2026-12-28', '2026-12-31', '2027-01-03']) assert.equal(wornSkin(save, d), 'emperor', d);
+  assert.equal(wornSkin(save, '2027-01-04'), 'blue');
+  assert.equal(wornSkin(save, '2026-12-27'), 'blue');
+  assert.equal(weekCrownReady(save, '2026-12-30'), true);
+  toggleWeekCrown(save, '2026-12-30');
+  assert.equal(wornSkin(save, '2026-12-30'), 'blue');
+  grantWeekCrown(save, '2026-12-28', '2027-01-03');
+  assert.equal(wornSkin(save, '2026-12-30'), 'blue', 'asked again: keeps the choice');
+  toggleWeekCrown(save, '2026-12-30');
+  // The daily champion's uniform, on the day it is worn, comes first.
+  grantEmperor(save, '2026-12-30', 1, 'phoenix');
+  assert.equal(wornSkin(save, '2026-12-30'), 'phoenix');
+  assert.equal(wornSkin(save, '2026-12-31'), 'emperor');
+  const back = normalizeSave(saveData(save));
+  assert.deepEqual(back.weekCrown, { from: '2026-12-28', until: '2027-01-03', on: true });
+  assert.equal(normalizeSave({ ...saveData(save), weekCrown: { from: 'x', until: 1 } }).weekCrown, null);
+  // Picking a uniform takes both off.
+  pickSkin(save, 'blue');
+  assert.equal(wornSkin(save, '2026-12-31'), 'blue');
+});

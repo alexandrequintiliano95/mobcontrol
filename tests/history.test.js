@@ -159,3 +159,21 @@ test("the weekly board tells when the week closes and who took last week's prize
   const next = await readBoard('week', null, redis, on(9));
   assert.deepEqual(next.last.map((r) => [r.place, r.name]), [[1, 'Ana'], [2, 'Bia']]);
 });
+
+test('from the challenge of 2026-12-23 on the champion gets the Phoenix; the Emperor goes to the week of most operations', async () => {
+  const { redis, who, play } = await setup();
+  // Wednesday 23: Ana wins the challenge.
+  await play('Ana', 2, 900); await play('Bia', 2, 100);
+  const thu = await listPrizes({ token: who.Ana.token }, redis, on(3));
+  assert.equal(thu.emperor, '2026-12-24');
+  assert.equal(thu.emperorSkin, 'phoenix');
+  const board = await readBoard('level', null, redis, on(3));
+  const ana = board.rows.find((r) => r.name === 'Ana');
+  assert.deepEqual([ana.phoenix, ana.crown], [true, false]);
+  // The week of 21/12: Bia wins the most operations, and wears the Emperor from Monday 28 to Sunday 3.
+  for (const [n, w] of [['Bia', 40], ['Caio', 10]]) { await redis([['DEL', `rank:wait:${who[n].user.id}`]]); await submitScore({ level: 120, stars: 250, missions: 1, coins: 9, week: weekKey(on(4)), weekWins: w, token: who[n].token }, redis, on(4)); }
+  for (const k of [7, 10, 13]) assert.deepEqual((await listPrizes({ token: who.Bia.token }, redis, on(k))).weekCrown, { from: '2026-12-28', until: '2027-01-03' }, `day ${k}`);
+  assert.equal((await listPrizes({ token: who.Bia.token }, redis, on(14))).weekCrown, null);
+  assert.equal((await listPrizes({ token: who.Caio.token }, redis, on(8))).weekCrown, null);
+  assert.equal((await readBoard('level', null, redis, on(9))).rows.find((r) => r.name === 'Bia').crown, true);
+});

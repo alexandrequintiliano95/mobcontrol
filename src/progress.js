@@ -116,18 +116,31 @@ export function pickSkin(save, id) {
   if (!save.skins.includes(id)) return false;
   save.skin = id;
   if (save.emperor) save.emperor.on = false;
+  if (save.weekCrown) save.weekCrown.on = false;
   return true;
 }
 
 // The emperor (the owner asked, 2026-12-18): the champion of a day's daily challenge may wear it on the next day
 // (`day`, told by the server with the prizes). Looks only. It never replaces `save.skin`, so the uniform from before
 // is back by itself when the day is over. `titles`: how many days the player has won.
-export function grantEmperor(save, day, titles = save.titles ?? 0) {
+// `skin`: what the daily champion wears; the Phoenix from the challenge of 2026-12-23 on (PHOENIX_FROM in api/_rank.js).
+export function grantEmperor(save, day, titles = save.titles ?? 0, skin = 'emperor') {
   save.titles = Math.max(save.titles ?? 0, titles);
-  if (save.emperor?.day !== day) save.emperor = { day, on: true };
+  if (save.emperor?.day !== day) save.emperor = { day, on: true, ...(skin !== 'emperor' && { skin }) };
+}
+// The week's winner of the most operations wears the Emperor all the next week (Monday `from` to Sunday `until`).
+export function grantWeekCrown(save, from, until) {
+  if (save.weekCrown?.from !== from) save.weekCrown = { from, until, on: true };
+}
+export const weekCrownReady = (save, today) => !!save.weekCrown && today >= save.weekCrown.from && today <= save.weekCrown.until;
+export function toggleWeekCrown(save, today) {
+  if (!weekCrownReady(save, today)) return false;
+  save.weekCrown.on = !save.weekCrown.on;
+  return true;
 }
 export const emperorReady = (save, today) => save.emperor?.day === today;
-export const wornSkin = (save, today) => (emperorReady(save, today) && save.emperor.on ? 'emperor' : save.skin);
+export const wornSkin = (save, today) => (emperorReady(save, today) && save.emperor.on ? save.emperor.skin ?? 'emperor'
+  : weekCrownReady(save, today) && save.weekCrown.on ? 'emperor' : save.skin);
 export function toggleEmperor(save, today) {
   if (!emperorReady(save, today)) return false;
   save.emperor.on = !save.emperor.on;

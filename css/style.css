@@ -546,3 +546,18 @@ button.big.daily-btn { padding: 6px 12px; }
 .champ-sub { display: flex; gap: 6px; justify-content: center; margin: 0 0 6px; }
 .champ-sub button { flex: 1; max-width: 160px; min-height: 30px; padding: 4px 8px; border-radius: 10px; font-size: 11px; font-weight: 900; background: rgba(255, 255, 255, 0.08); border: 2px solid rgba(255, 255, 255, 0.25); color: #fff; }
 .champ-sub button.on { background: linear-gradient(180deg, #ffd23f, #f2b705); color: #1b1d2a; border-color: #1b1d2a; }
+/* The Phoenix (yesterday's daily champion, from 2026-12-24 on): a flame and a frame of fire, alive like the emperor's. */
+.phoenix-name { display: inline-flex; align-items: center; gap: 2px; padding: 1px 5px 1px 3px; max-width: 100%; box-sizing: border-box; overflow: hidden; vertical-align: middle; border-radius: 8px;
+  background: linear-gradient(135deg, #2a0d02, #5a1a04 60%, #2a0d02); border: 1.5px solid #ff7a1a; animation: phoenix-glow 1.4s ease-in-out infinite; }
+.phoenix-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.7em; letter-spacing: -0.2px; font-weight: 900;
+  background-image: linear-gradient(115deg, #ff6a1a 0%, #ffb347 30%, #fff1c2 42%, #ff3a12 50%, #fff1c2 58%, #ffb347 70%, #ff6a1a 100%);
+  background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 3px rgba(255, 106, 26, 0.85)); animation: gold-sheen 2s linear infinite; }
+.rank-who.gold:has(.phoenix-name) { overflow: hidden; }
+.flame-icon { width: 10px; height: 13px; flex: none; animation: flame-flicker 0.9s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes phoenix-glow {
+  0%, 100% { border-color: #ff7a1a; box-shadow: 0 0 8px rgba(255, 122, 26, 0.6), inset 0 0 6px rgba(255, 210, 63, 0.3); }
+  50% { border-color: #ffd23f; box-shadow: 0 0 16px rgba(255, 90, 20, 0.9), inset 0 0 9px rgba(255, 106, 26, 0.5); }
+}
+@keyframes flame-flicker { 50% { transform: scale(1.12, 0.92) rotate(-4deg); filter: drop-shadow(0 0 4px #ffb347) brightness(1.3); } }
+.shop-swatch.phoenix { background: linear-gradient(135deg, #f3eee6 0 45%, #ff6a1a 45% 55%, #f3eee6 55%); box-shadow: 0 0 8px #ff7a1a; }

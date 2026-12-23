@@ -14,7 +14,7 @@ import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
 import { WEAPONS, CARDS, THEMES, WEEKEND_EVENTS, ITEMS, PET_SPECS, SURVEY, SURPRISES, DAILY, recordsRuns } from './config.js';
 import { winLines } from './surprises.js';
-import { surveyDue, dailyJustOpened, winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked, dailyDay, dailyPoints, dailyLoadout, petIsGold, namePet, applyPrizes, buyPetSpec, pickPetSpec, petFindReward, splitAt, splitNote, standingLines, grantEmperor, wornSkin, toggleEmperor } from './progress.js';
+import { surveyDue, dailyJustOpened, winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked, dailyDay, dailyPoints, dailyLoadout, petIsGold, namePet, applyPrizes, buyPetSpec, pickPetSpec, petFindReward, splitAt, splitNote, standingLines, grantEmperor, grantWeekCrown, toggleWeekCrown, wornSkin, toggleEmperor } from './progress.js';
 import { newsFor, markNewsSeen } from './news.js';
 import { sendScore, loadBoard, sendDailyWin, fetchStanding, fetchHistory, fetchChamp, fetchPrizes, fetchLostLead, ackPrizes } from './ranking.js';
 import { weekKey } from './week.js';
@@ -234,7 +234,7 @@ async function sendPot(show = false) {
 // id, kept in the save), and the server is told only once the save with them is in the cloud, so a cut connection or
 // another device can neither lose nor double one.
 // Prizes the server had waiting, shown once on the menu: pots, championship places and the emperor.
-let prizeNote = { pot: 0, champ: [], week: [], emperor: false };
+let prizeNote = { pot: 0, champ: [], week: [], emperor: false, weekCrown: false };
 // The Brasília day the prizes were last asked for: the game also asks again when the day turns with it open (it only
 // asked on opening, so a champion who kept the game open past midnight had the crown on the boards but not the emperor).
 let prizesDay = null;
@@ -245,8 +245,11 @@ async function checkPrizes() {
   const r = await fetchPrizes(auth.token);
   if (!r?.ok || auth?.user.id !== who) return;
   // Yesterday's daily champion: the emperor for today (and the count of titles, for the barracks).
-  if (r.emperor) { const fresh = save.emperor?.day !== r.emperor; grantEmperor(save, r.emperor, r.titles); if (fresh) prizeNote.emperor = true; persist(); }
+  // From the challenge of 2026-12-23 on the champion wears the Phoenix; the Emperor goes to last week's winner of the most
+  // operations, for the whole week.
+  if (r.emperor) { const fresh = save.emperor?.day !== r.emperor; grantEmperor(save, r.emperor, r.titles, r.emperorSkin === 'phoenix' ? 'phoenix' : 'emperor'); if (fresh) prizeNote.emperor = r.emperorSkin === 'phoenix' ? 'phoenix' : 'emperor'; persist(); }
   else if (r.titles > (save.titles ?? 0)) { save.titles = r.titles; persist(); }
+  if (r.weekCrown) { const fresh = save.weekCrown?.from !== r.weekCrown.from; grantWeekCrown(save, r.weekCrown.from, r.weekCrown.until); if (fresh) { prizeNote.weekCrown = true; persist(); } }
   if (!r.prizes?.length) return;
   const fresh = r.prizes.filter((p) => !save.prizes?.[p.id]);
   const added = applyPrizes(save, r.prizes);
@@ -469,7 +472,7 @@ function menuPopups() {
   const coinsBefore = save.coins;
   checkAchievements(save, null);
   if (save.coins !== coinsBefore) { persist(); ui.show('menu', menuData()); }
-  if (prizeNote.pot > 0 || prizeNote.champ.length || prizeNote.week.length || prizeNote.emperor) { const note = prizeNote; prizeNote = { pot: 0, champ: [], week: [], emperor: false }; popupOpen = true; popupKind = null; ui.potWon(note); ui.show('menu', menuData()); return; }
+  if (prizeNote.pot > 0 || prizeNote.champ.length || prizeNote.week.length || prizeNote.emperor || prizeNote.weekCrown) { const note = prizeNote; prizeNote = { pot: 0, champ: [], week: [], emperor: false, weekCrown: false }; popupOpen = true; popupKind = null; ui.potWon(note); ui.show('menu', menuData()); return; }
   if (leadNote?.day === dailyDay() && auth) { popupOpen = true; popupKind = 'lead'; ui.leadLost(leadNote); return; }
   if (weekNote?.week === weekKey() && auth) { popupOpen = true; popupKind = 'weekLead'; ui.weekLeadLost(weekNote); return; }
   if (auth && emailAsk && !emailAskedNow) { emailAskedNow = true; popupOpen = true; popupKind = 'email'; ui.askEmail(); return; }
@@ -640,7 +643,7 @@ ui.onAction((action) => {
         return;
       }
       if (kind === 'rank-tab') { showRank(id); return; }
-      const buy = { buy: buyUpgrade, 'item-buy': buyItem, 'skin-buy': buySkin, 'skin-pick': pickSkin, 'pet-buy': buyPet, 'pet-toggle': togglePet, 'pet-spec-buy': buyPetSpec, 'pet-spec-pick': pickPetSpec, 'emperor-toggle': (sv) => toggleEmperor(sv, dailyDay()) }[kind];
+      const buy = { buy: buyUpgrade, 'item-buy': buyItem, 'skin-buy': buySkin, 'skin-pick': pickSkin, 'pet-buy': buyPet, 'pet-toggle': togglePet, 'pet-spec-buy': buyPetSpec, 'pet-spec-pick': pickPetSpec, 'emperor-toggle': (sv) => toggleEmperor(sv, dailyDay()), 'weekcrown-toggle': (sv) => toggleWeekCrown(sv, dailyDay()) }[kind];
       if (kind === 'tab') { shopTab = id; ui.show('shop', { save, tab: shopTab }); }
       else if (kind === 'train') {
         const before = rankOf(meritOf(save));

@@ -23,7 +23,7 @@ export function createView(container) {
     for (const e of extras) e.dispose?.();
     world = buildWorld(scene, game.level);
     stage.setTheme(game.level.bonus ? 'river' : game.level.theme ?? (game.level.number % 2 === 0 ? 'city' : 'desert'), (game.level.modifiers ?? []).includes('night'));
-    actors = createActors(scene, game.skin, renderer, { gold: !!game.petGold, emperor: game.skin === 'emperor', name: game.petName ?? '', river: !!game.level.bonus, spec: game.pet?.spec ?? SURPRISES[game.level.surprise]?.dog?.spec ?? null });
+    actors = createActors(scene, game.skin, renderer, { gold: !!game.petGold, emperor: game.skin === 'emperor', phoenix: game.skin === 'phoenix', name: game.petName ?? '', river: !!game.level.bonus, spec: game.pet?.spec ?? SURPRISES[game.level.surprise]?.dog?.spec ?? null });
     extras = view.extraFactories.map((make) => make(scene, game));
     camX = game.squad.x * 0.4;
     warmUp();
