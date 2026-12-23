@@ -461,7 +461,8 @@ function menuPopups() {
   if (state !== 'menu' || popupOpen || DEMO || (auth && !cloud.mine())) return;
   if (auth && prizesDay && prizesDay !== dailyDay()) { checkPrizes().catch(() => {}).then(() => { if (state === 'menu') { ui.show('menu', menuData()); menuPopups(); } }); return; }
   // The owner's joke for one friend (prank.js): before anything else, once per device.
-  if (auth && quizFor(auth.user.id, storageOrNull())) { popupOpen = true; popupKind = 'quiz0'; ui.joke(QUIZ.steps[0]); return; }
+  const quiz = auth ? quizFor(auth.user.id, storageOrNull()) : false;
+  if (quiz !== false) { popupOpen = true; popupKind = `quiz${quiz}`; ui.joke(QUIZ.steps[quiz]); return; }
   // Nothing stands between a new player and the first run: news, daily prize and app notice wait for the first win.
   if (save.level <= 1) return;
   const news = newsFor(storageOrNull(), false);
@@ -584,7 +585,7 @@ ui.onAction((action) => {
     case 'lead-later': if (popupKind === 'weekLead') weekSeen(); else leadSeen(); menuPopups(); break;
     case 'popup-close':
       if (!popupOpen) break;
-      if (popupKind === 'quiz0') { popupKind = 'quiz1'; ui.joke(QUIZ.steps[1]); break; }
+      if (popupKind === 'quiz0') { quizFor(auth?.user.id, storageOrNull()); popupKind = 'quiz1'; ui.joke(QUIZ.steps[1]); break; }
       if (popupKind === 'weekLead') { weekSeen(); levelNumber = save.level; play(DEMO || testRun() ? null : bonusFor(save)); break; }
       if (popupKind === 'lead') { leadSeen(); if (dailyUnlocked(save)) { levelNumber = save.level; play(null, dailyFor(dailyDay())); } break; }
       if (popupKind === 'feedback') {

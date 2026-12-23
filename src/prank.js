@@ -27,11 +27,14 @@ export const QUIZ = Object.freeze({
     Object.freeze({ tag: 'QUIZ', title: 'KKKKKKKK TROXA', text: '', button: 'OK' }),
   ]),
 });
-// Whether to play it now; it marks it as played on this device.
+// Which step to show now (0 or 1), or false; each step is marked as it shows, so if the game closes before the
+// second one (the bortolo saw only the first, 2026-12-23), the next opening shows that one.
 export function quizFor(id, storage) {
   try {
-    if (id !== QUIZ.id || storage?.getItem(QUIZ.key)) return false;
-    storage?.setItem(QUIZ.key, '1');
-    return true;
+    if (id !== QUIZ.id) return false;
+    const done = Number(storage?.getItem(QUIZ.key) ?? 0);
+    if (done >= QUIZ.steps.length) return false;
+    storage?.setItem(QUIZ.key, String(done + 1));
+    return done;
   } catch { return false; }
 }
