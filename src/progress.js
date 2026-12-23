@@ -139,8 +139,9 @@ export function toggleWeekCrown(save, today) {
   return true;
 }
 export const emperorReady = (save, today) => save.emperor?.day === today;
-export const wornSkin = (save, today) => (emperorReady(save, today) && save.emperor.on ? save.emperor.skin ?? 'emperor'
-  : weekCrownReady(save, today) && save.weekCrown.on ? 'emperor' : save.skin);
+// Whoever has the week's Emperor wears only it all week (the owner asked): a daily champion's Phoenix waits.
+export const wornSkin = (save, today) => (weekCrownReady(save, today) ? (save.weekCrown.on ? 'emperor' : save.skin)
+  : emperorReady(save, today) && save.emperor.on ? save.emperor.skin ?? 'emperor' : save.skin);
 export function toggleEmperor(save, today) {
   if (!emperorReady(save, today)) return false;
   save.emperor.on = !save.emperor.on;

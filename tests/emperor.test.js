@@ -65,10 +65,13 @@ test("the week's winner of the most operations wears the Emperor all the next we
   grantWeekCrown(save, '2026-12-28', '2027-01-03');
   assert.equal(wornSkin(save, '2026-12-30'), 'blue', 'asked again: keeps the choice');
   toggleWeekCrown(save, '2026-12-30');
-  // The daily champion's uniform, on the day it is worn, comes first.
+  // Whoever has the week's Emperor wears only it all week, even after winning a daily challenge (the owner asked).
   grantEmperor(save, '2026-12-30', 1, 'phoenix');
-  assert.equal(wornSkin(save, '2026-12-30'), 'phoenix');
+  assert.equal(wornSkin(save, '2026-12-30'), 'emperor');
   assert.equal(wornSkin(save, '2026-12-31'), 'emperor');
+  toggleWeekCrown(save, '2026-12-30');
+  assert.equal(wornSkin(save, '2026-12-30'), 'blue', 'taking the Emperor off does not put the Phoenix on');
+  toggleWeekCrown(save, '2026-12-30');
   const back = normalizeSave(saveData(save));
   assert.deepEqual(back.weekCrown, { from: '2026-12-28', until: '2027-01-03', on: true });
   assert.equal(normalizeSave({ ...saveData(save), weekCrown: { from: 'x', until: 1 } }).weekCrown, null);

@@ -614,7 +614,7 @@ export function createUi(doc) {
         rows = [el('h3', 'shop-head', 'MASCOTE'), petRow, ...(pet.owned ? [nameRow, el('h3', 'shop-head', 'ESPECIALIZAÇÃO DO CÃO'), ...specRows] : []), el('h3', 'shop-head', 'ITENS'), ...rows];
       } else if (tab === 'skins') {
         const today = dailyDay(), wearing = wornSkin(save, today), prized = wearing !== save.skin;
-        const emperorOn = emperorReady(save, today) && save.emperor.on, weekOn = !emperorOn && weekCrownReady(save, today) && save.weekCrown.on;
+        const weekly = weekCrownReady(save, today), weekOn = weekly && save.weekCrown.on, emperorOn = !weekly && emperorReady(save, today) && save.emperor.on;
         rows = Object.entries(SKINS).map(([id, sk]) => {
           const owned = save.skins?.includes(id), worn = save.skin === id && !prized;
           const r = row(sk.label, owned ? (worn ? 'Em uso' : 'Toque para usar') : 'Uniforme do esquadrão', null,
@@ -631,7 +631,7 @@ export function createUi(doc) {
           r.prepend(el('div', 'shop-swatch emperor'));
           rows.unshift(r);
         }
-        if (emperorReady(save, today)) {
+        if (!weekly && emperorReady(save, today)) {
           const phoenix = save.emperor.skin === 'phoenix';
           const r = row(phoenix ? 'Fênix' : 'Imperador', 'Exclusivo do campeão do desafio de ontem, até a meia-noite', null,
             button('emperor-toggle', emperorOn ? 'EM USO' : 'USAR', emperorOn), emperorOn ? `worn ${phoenix ? 'phoenix' : 'emperor'}` : phoenix ? 'phoenix' : 'emperor');
