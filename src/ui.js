@@ -390,13 +390,15 @@ export function createUi(doc) {
     // Prizes that were waiting: { pot: coins, champ: [{ place, coins }], emperor: true when the emperor is new }.
     potWon(note) {
       const lines = [];
+      for (const g of note.gifts ?? []) { if (g.text) lines.push(String(g.text)); lines.push(`Presente: +${g.coins.toLocaleString('pt-BR')} moedas.`); }
       if (note.pot > 0) lines.push(`Você terminou em 1º no desafio do dia e levou o pote: +${note.pot.toLocaleString('pt-BR')} moedas.`);
       for (const c of note.champ) lines.push(`Você terminou o campeonato da semana em ${c.place}º lugar: +${c.coins.toLocaleString('pt-BR')} moedas.`);
       for (const c of note.week ?? []) lines.push(`Você terminou a semana em ${c.place}º lugar no ranking SEMANAL: +${c.coins.toLocaleString('pt-BR')} moedas.`);
       if (note.emperor) lines.push(`Como campeão de ontem, o uniforme ${note.emperor === 'phoenix' ? 'FÊNIX' : 'IMPERADOR'} é seu até a meia-noite (já está vestido; dá para trocar no Quartel, aba Visual).`);
       if (note.weekCrown) lines.push('Você venceu mais operações na semana passada: o uniforme IMPERADOR é seu até domingo à meia-noite (já está vestido; dá para trocar no Quartel, aba Visual).');
-      const title = note.week?.length && !note.champ.length && !note.pot ? 'PRÊMIO DA SEMANA!' : note.champ.length && !note.pot ? 'PRÊMIO DO CAMPEONATO!' : note.pot ? 'VOCÊ LEVOU O POTE!' : note.emperor === 'phoenix' ? 'VOCÊ É A FÊNIX!' : 'VOCÊ É O IMPERADOR!';
-      this.popup({ tag: note.weekCrown && !note.emperor && !note.pot && !note.champ.length ? 'RANKING SEMANAL' : 'DESAFIO DO DIA', title, body: lines.map((t) => { const p = doc.createElement('p'); p.textContent = t; return p; }), button: 'OK' });
+      const gift = note.gifts?.[0];
+      const title = gift ? String(gift.title || 'PRESENTE!') : note.week?.length && !note.champ.length && !note.pot ? 'PRÊMIO DA SEMANA!' : note.champ.length && !note.pot ? 'PRÊMIO DO CAMPEONATO!' : note.pot ? 'VOCÊ LEVOU O POTE!' : note.emperor === 'phoenix' ? 'VOCÊ É A FÊNIX!' : 'VOCÊ É O IMPERADOR!';
+      this.popup({ tag: gift ? 'PRESENTE' : note.weekCrown && !note.emperor && !note.pot && !note.champ.length ? 'RANKING SEMANAL' : 'DESAFIO DO DIA', title, body: lines.map((t) => { const p = doc.createElement('p'); p.textContent = t; return p; }), button: 'OK' });
     },
     // The owner's joke (prank.js): one step of it.
     joke(s) { const p = doc.createElement('p'); p.textContent = s.text; this.popup({ tag: s.tag, title: s.title, body: s.text ? [p] : [], button: s.button }); },

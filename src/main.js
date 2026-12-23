@@ -234,7 +234,7 @@ async function sendPot(show = false) {
 // id, kept in the save), and the server is told only once the save with them is in the cloud, so a cut connection or
 // another device can neither lose nor double one.
 // Prizes the server had waiting, shown once on the menu: pots, championship places and the emperor.
-let prizeNote = { pot: 0, champ: [], week: [], emperor: false, weekCrown: false };
+let prizeNote = { pot: 0, champ: [], week: [], gifts: [], emperor: false, weekCrown: false };
 // The Brasília day the prizes were last asked for: the game also asks again when the day turns with it open (it only
 // asked on opening, so a champion who kept the game open past midnight had the crown on the boards but not the emperor).
 let prizesDay = null;
@@ -254,7 +254,8 @@ async function checkPrizes() {
   const fresh = r.prizes.filter((p) => !save.prizes?.[p.id]);
   const added = applyPrizes(save, r.prizes);
   if (added > 0) {
-    for (const p of fresh) if (p.kind === 'champ') prizeNote.champ.push(p); else if (p.kind === 'week') prizeNote.week.push(p); else prizeNote.pot += p.coins;
+    // A gift (the owner's, written in the database: { kind: 'gift', title, text, coins }) shows with its own message.
+    for (const p of fresh) if (p.kind === 'champ') prizeNote.champ.push(p); else if (p.kind === 'week') prizeNote.week.push(p); else if (p.kind === 'gift') prizeNote.gifts.push(p); else prizeNote.pot += p.coins;
     cloud.store();
   }
   const up = await cloud.send();
@@ -473,7 +474,7 @@ function menuPopups() {
   const coinsBefore = save.coins;
   checkAchievements(save, null);
   if (save.coins !== coinsBefore) { persist(); ui.show('menu', menuData()); }
-  if (prizeNote.pot > 0 || prizeNote.champ.length || prizeNote.week.length || prizeNote.emperor || prizeNote.weekCrown) { const note = prizeNote; prizeNote = { pot: 0, champ: [], week: [], emperor: false, weekCrown: false }; popupOpen = true; popupKind = null; ui.potWon(note); ui.show('menu', menuData()); return; }
+  if (prizeNote.pot > 0 || prizeNote.champ.length || prizeNote.week.length || prizeNote.gifts.length || prizeNote.emperor || prizeNote.weekCrown) { const note = prizeNote; prizeNote = { pot: 0, champ: [], week: [], gifts: [], emperor: false, weekCrown: false }; popupOpen = true; popupKind = null; ui.potWon(note); ui.show('menu', menuData()); return; }
   if (leadNote?.day === dailyDay() && auth) { popupOpen = true; popupKind = 'lead'; ui.leadLost(leadNote); return; }
   if (weekNote?.week === weekKey() && auth) { popupOpen = true; popupKind = 'weekLead'; ui.weekLeadLost(weekNote); return; }
   if (auth && emailAsk && !emailAskedNow) { emailAskedNow = true; popupOpen = true; popupKind = 'email'; ui.askEmail(); return; }

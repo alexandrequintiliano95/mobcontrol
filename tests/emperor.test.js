@@ -79,3 +79,12 @@ test("the week's winner of the most operations wears the Emperor all the next we
   pickSkin(save, 'blue');
   assert.equal(wornSkin(save, '2026-12-31'), 'blue');
 });
+
+test('a gift from the owner (prize kind "gift") pays its coins once, like the other prizes', async () => {
+  const { applyPrizes } = await import('../src/progress.js');
+  const save = normalizeSave(null);
+  const gift = { id: 'gift:2026-12-23', kind: 'gift', title: 'FELIZ ANIVERSÁRIO!', text: 'Parabéns', coins: 50000 };
+  assert.equal(applyPrizes(save, [gift]), 50000);
+  assert.equal(applyPrizes(save, [gift]), 0, 'only once');
+  assert.equal(normalizeSave(saveData(save)).coins, save.coins);
+});
