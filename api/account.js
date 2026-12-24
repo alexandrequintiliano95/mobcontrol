@@ -1,6 +1,7 @@
-// POST /api/account { action: signup | login | logout | save | load | emailStatus | setEmail | rename | feedback | record, username?, password?, email?, token?, save?, base?, back? }.
+// POST /api/account { action: signup | login | logout | save | load | emailStatus | setEmail | rename | feedback | record | pushKey | pushSubscribe | pushUnsubscribe, username?, password?, email?, token?, save?, base?, back? }.
 import { signUp, logIn, logOut, putSave, getSave, emailStatus, setEmail, renameUser, sendFeedback, saveRecord } from './_account.js';
 import { redisFromEnv, reply } from './_rank.js';
+import { pushKey, subscribe, unsubscribe } from './_push.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return reply(res, { status: 405, ok: false });
@@ -20,6 +21,9 @@ export default async function handler(req, res) {
       : b.action === 'rename' ? await renameUser(b, redis)
       : b.action === 'feedback' ? await sendFeedback(b, redis)
       : b.action === 'record' ? await saveRecord(b, redis)
+      : b.action === 'pushKey' ? await pushKey(redis)
+      : b.action === 'pushSubscribe' ? await subscribe(b, redis)
+      : b.action === 'pushUnsubscribe' ? await unsubscribe(b, redis)
       : { status: 400, ok: false, error: 'ação desconhecida' };
     return reply(res, out);
   } catch {

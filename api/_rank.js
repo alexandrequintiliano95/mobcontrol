@@ -6,6 +6,10 @@ import { WEEK_PRIZE, SEASON, DAILY } from '../src/config.js';
 import { dailyDay, dailyFor, dailyPot } from '../src/progress.js';
 import { champStandings, weekOf, weekDays, champPrize } from '../src/champ.js';
 import { sessionUser } from './_account.js';
+import { notify } from './_push.js';
+
+// Phone notifications (see _push.js): money with the point as thousands separator.
+const coinsText = (n) => Number(n).toLocaleString('pt-BR');
 
 // Board id -> which field of a submitted score it ranks.
 export const BOARDS = { level: 'level', week: 'weekWins', missions: 'missions', stars: 'stars', coins: 'coins', merit: 'merit' };
@@ -97,13 +101,18 @@ export async function submitScore(body, redis, now = new Date()) {
   } catch { /* a broken record is replaced below */ }
   await redis([['SET', paceKey, JSON.stringify({ level: s.level, at: now.getTime() })]]);
   const cmds = [['HSET', 'rank:names', s.id, s.name], ['HSET', BADGES, s.id, `${s.merit}|${s.gold ? 1 : 0}|${s.medals ?? 0}`]];
+  // Who this score knocks off a top spot gets a phone notification (after the scores are saved).
+  const notices = [];
   for (const [board, field] of Object.entries(BOARDS)) cmds.push(['ZADD', keyOf(board, now), 'GT', String(s[field]), s.id]);
   cmds.push(['EXPIRE', keyOf('week', now), String(60 * 60 * 24 * 21)]);
   // The weekly prize: whoever this score passes at its top is told (see lostLead).
   if (!WEEK_SKIP.includes(s.id) && s.weekWins > 0) {
     const [flat] = await redis([['ZREVRANGE', keyOf('week', now), '0', '19', 'WITHSCORES']]);
     const lead = weekLeader(flat), wk = weekKey(now);
-    if (lead && lead[0] !== s.id && s.weekWins > lead[1]) cmds.push(['HSET', weekLostKey(wk), lead[0], String(now.getTime())], ['HDEL', weekLostKey(wk), s.id], ['EXPIRE', weekLostKey(wk), String(60 * 60 * 24 * 9)]);
+    if (lead && lead[0] !== s.id && s.weekWins > lead[1]) {
+      cmds.push(['HSET', weekLostKey(wk), lead[0], String(now.getTime())], ['HDEL', weekLostKey(wk), s.id], ['EXPIRE', weekLostKey(wk), String(60 * 60 * 24 * 9)]);
+      notices.push([lead[0], { tag: 'weeklead', title: 'VOCÊ PERDEU A LIDERANÇA!', body: `${s.name} passou você no prêmio semanal de operações. Vença mais operações para voltar ao 1º.` }]);
+    }
   }
   // Daily challenge: the best soldiers of today's challenge (a day that is over no longer counts: its pot is settled).
   const today = dailyDay(now), d = body?.daily;
@@ -114,6 +123,7 @@ export async function submitScore(body, redis, now = new Date()) {
     const [front] = await redis([['ZREVRANGE', dailyKey(d.day), '0', '0', 'WITHSCORES']]);
     if (front?.length && front[0] !== s.id && mine > Number(front[1])) {
       cmds.push(['HSET', lostKey(d.day), front[0], String(now.getTime())], ['HDEL', lostKey(d.day), s.id], ['EXPIRE', lostKey(d.day), String(60 * 60 * 48)]);
+      notices.push([front[0], { tag: 'lead', title: 'VOCÊ PERDEU A LIDERANÇA!', body: `${s.name} passou você no desafio de hoje. Jogue de novo para voltar ao 1º.` }]);
     }
     cmds.push(['ZADD', dailyKey(d.day), 'GT', String(mine), s.id], ['EXPIRE', dailyKey(d.day), String(KEEP_S)]);
   }
@@ -135,6 +145,7 @@ export async function submitScore(body, redis, now = new Date()) {
     : { first: t, last: t, from: s.level, to: s.level, runs0: played === null ? null : Math.max(0, played - 1), runs1: played, secs0: firstSecs, secs1: seconds };
   cmds.push(['HSET', logKey, s.id, JSON.stringify(log)], ['EXPIRE', logKey, String(60 * 60 * 24 * 90)]);
   await redis(cmds);
+  await Promise.all(notices.map(([id, msg]) => notify(redis, id, msg)));
   // Older games send a daily win along with the score (newer ones use addDailyWin, which answers whether it counted).
   const w = body?.dailyWin;
   if (w) await potAdd(s.id, w, redis, now);
@@ -187,6 +198,7 @@ export async function settleDays(redis, now = new Date()) {
     const cmds = [['HINCRBY', TITLES, champion, '1']];
     if (coins > 0 && !paid) cmds.push(['HSETNX', prizeKey(champion), `pot:${day}`, JSON.stringify({ kind: 'pot', day, coins })]);
     await redis(cmds);
+    if (coins > 0 && !paid) await notify(redis, champion, { tag: 'prize', title: 'VOCÊ LEVOU O POTE!', body: `Você terminou em 1º no desafio do dia: ${coinsText(coins)} moedas esperando por você. Abra o jogo para pegar.` });
   }
   await settleWeeks(redis, now);
 }
@@ -214,6 +226,7 @@ async function settleWeeks(redis, now) {
     if (claimed !== 'OK') continue;
     const cmds = record.filter((r) => r.coins > 0).map((r) => ['HSETNX', prizeKey(r.id), `champ:${monday}`, JSON.stringify({ kind: 'champ', week: monday, place: r.place, coins: r.coins })]);
     if (cmds.length) await redis(cmds);
+    await Promise.all(record.filter((r) => r.coins > 0).map((r) => notify(redis, r.id, { tag: 'prize', title: 'PRÊMIO DO CAMPEONATO!', body: `Você terminou o campeonato da semana em ${r.place}º lugar: ${coinsText(r.coins)} moedas esperando por você. Abra o jogo para pegar.` })));
   }
   await settleWeekBoards(redis, thisWeek);
 }
@@ -231,6 +244,7 @@ async function settleWeekBoards(redis, thisWeek) {
     const [claimed] = await redis([['SET', weekPaidKey(monday), JSON.stringify(top), 'NX', 'EX', String(KEEP_S)]]);
     if (claimed !== 'OK' || !top.length) continue;
     await redis(top.map((r) => ['HSETNX', prizeKey(r.id), `week:${monday}`, JSON.stringify({ kind: 'week', week: monday, place: r.place, coins: r.coins })]));
+    await Promise.all(top.map((r) => notify(redis, r.id, { tag: 'prize', title: 'PRÊMIO DA SEMANA!', body: `Você terminou a semana em ${r.place}º lugar nas operações: ${coinsText(r.coins)} moedas esperando por você. Abra o jogo para pegar.` })));
   }
 }
 const CHAMP_PAID = 3;

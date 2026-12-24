@@ -3,6 +3,9 @@
 // they saw (the owner asked: those who saw the earlier ones should see only the new), under the newest batch's title.
 const batch = (id, title, items) => Object.freeze({ id, title, items: Object.freeze(items.map((it) => Object.freeze(it))) });
 export const NEWS_BATCHES = Object.freeze([
+  batch('2026-12-24b', 'AVISOS NO CELULAR!', [
+    ['Notificações', 'O jogo agora pode avisar no celular quando alguém passar você no desafio do dia ou no prêmio semanal, e quando tiver prêmio esperando por você. Ele pergunta uma vez se você quer. No iPhone, só funciona com o jogo instalado na tela de início.'],
+  ]),
   batch('2026-12-24', 'SNIPER MAIS FORTE!', [
     ['Sniper', 'Cada tiro tira bem mais vida dos zumbis, e agora atravessa o escudo dos zumbis de escudo, indo direto na vida deles. No chefão e nos portões ela continua igual.'],
   ]),
@@ -89,6 +92,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 
 export const UPDATES = Object.freeze([
   ['24/12/2026', [
+    'Avisos no celular: quando alguém passar você no desafio do dia ou no prêmio semanal, e quando tiver prêmio esperando (o jogo pergunta antes).',
     'O barril do tanque não aparece mais depois do último portão, colado no chefão.',
     'Sniper mais forte nos zumbis: tiro com mais dano e que atravessa o escudo dos zumbis de escudo.',
   ]],

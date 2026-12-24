@@ -412,6 +412,14 @@ export function createUi(doc) {
       later.className = 'ghost'; later.dataset.action = 'lead-later'; later.textContent = 'DEPOIS';
       this.popup({ tag: 'DESAFIO DO DIA', title: 'VOCÊ PERDEU A LIDERANÇA!', body: [...body, later], button: 'JOGAR O DESAFIO' });
     },
+    // Phone notifications (push.js): asked once, after the first win.
+    askPush() {
+      const body = ['Quer um aviso no celular quando alguém passar você no desafio do dia ou no prêmio semanal, e quando tiver prêmio esperando por você?',
+        'Só isso: nada de propaganda.'].map((t) => { const p = doc.createElement('p'); p.textContent = t; return p; });
+      const later = doc.createElement('button');
+      later.className = 'ghost'; later.dataset.action = 'push-later'; later.textContent = 'AGORA NÃO';
+      this.popup({ tag: 'AVISOS', title: 'AVISOS NO CELULAR', body: [...body, later], button: 'ATIVAR' });
+    },
     // Somebody took the top of the weekly prize from this player (see WEEK_PRIZE).
     weekLeadLost(l) {
       const f = (n) => n.toLocaleString('pt-BR'), hours = Math.max(1, Math.round(l.endsIn / 3600000));

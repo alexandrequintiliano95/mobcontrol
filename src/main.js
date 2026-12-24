@@ -20,6 +20,7 @@ import { sendScore, loadBoard, sendDailyWin, fetchStanding, fetchHistory, fetchC
 import { weekKey } from './week.js';
 import { needsUpdate, applyUpdate } from './update.js';
 import { prankFor, PRANK, QUIZ, quizFor } from './prank.js';
+import { shouldAskPush, markPushAsked, enablePush, dropPush } from './push.js';
 import { createAudio, shotSound } from './audio.js';
 import { createHaptics, createWakeLock } from './device.js';
 import { registerServiceWorker, setupInstall } from './pwa.js';
@@ -240,6 +241,8 @@ let prizeNote = { pot: 0, champ: [], week: [], gifts: [], emperor: false, weekCr
 let prizesDay = null;
 async function checkPrizes() {
   if (!auth || !cloud.mine()) return;
+  // Notifications already allowed on this phone: keep its subscription on this account (new login, renewed subscription).
+  enablePush(auth.token, false);
   prizesDay = dailyDay();
   const who = auth.user.id;
   const r = await fetchPrizes(auth.token);
@@ -334,6 +337,7 @@ async function leaveAccount() {
       ui.account({ name: userName(), message: `${up.status === 0 ? 'Sem conexão: seu' : 'Seu'} último progresso ainda não subiu para a conta. Tente de novo daqui a pouco, ou toque em SAIR outra vez para sair mesmo assim.` });
       return;
     }
+    dropPush(was.token);
     logOut(was.token);
   }
   leaveAnyway = false;
@@ -477,6 +481,8 @@ function menuPopups() {
   if (prizeNote.pot > 0 || prizeNote.champ.length || prizeNote.week.length || prizeNote.gifts.length || prizeNote.emperor || prizeNote.weekCrown) { const note = prizeNote; prizeNote = { pot: 0, champ: [], week: [], gifts: [], emperor: false, weekCrown: false }; popupOpen = true; popupKind = null; ui.potWon(note); ui.show('menu', menuData()); return; }
   if (leadNote?.day === dailyDay() && auth) { popupOpen = true; popupKind = 'lead'; ui.leadLost(leadNote); return; }
   if (weekNote?.week === weekKey() && auth) { popupOpen = true; popupKind = 'weekLead'; ui.weekLeadLost(weekNote); return; }
+  // Phone notifications: offered once per phone, to a logged-in player (iPhone: only the installed app).
+  if (auth && shouldAskPush()) { markPushAsked(); popupOpen = true; popupKind = 'push'; ui.askPush(); return; }
   if (auth && emailAsk && !emailAskedNow) { emailAskedNow = true; popupOpen = true; popupKind = 'email'; ui.askEmail(); return; }
   const got = claimStreak(save, today());
   if (got) {
@@ -584,8 +590,10 @@ ui.onAction((action) => {
       popupKind = null; popupOpen = false; ui.closePopup(); menuPopups();
       break;
     case 'lead-later': if (popupKind === 'weekLead') weekSeen(); else leadSeen(); menuPopups(); break;
+    case 'push-later': popupKind = null; popupOpen = false; ui.closePopup(); menuPopups(); break;
     case 'popup-close':
       if (!popupOpen) break;
+      if (popupKind === 'push') { const token = auth?.token; popupKind = null; popupOpen = false; ui.closePopup(); enablePush(token).finally(() => menuPopups()); break; }
       if (popupKind === 'quiz0') { quizFor(auth?.user.id, storageOrNull()); popupKind = 'quiz1'; ui.joke(QUIZ.steps[1]); break; }
       if (popupKind === 'weekLead') { weekSeen(); levelNumber = save.level; play(DEMO || testRun() ? null : bonusFor(save)); break; }
       if (popupKind === 'lead') { leadSeen(); if (dailyUnlocked(save)) { levelNumber = save.level; play(null, dailyFor(dailyDay())); } break; }

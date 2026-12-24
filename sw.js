@@ -30,6 +30,7 @@ const ASSETS = [
   './src/level.js',
   './src/main.js',
   './src/prank.js',
+  './src/push.js',
   './src/move.js',
   './src/progress.js',
   './src/ranking.js',
@@ -93,4 +94,21 @@ self.addEventListener('fetch', (event) => {
     Promise.race([network, slow.then((hit) => hit || network)])
       .catch(async () => (await fromCache()) || Response.error()),
   );
+});
+
+// Phone notifications (api/_push.js): show the message; a tap opens the game (or brings it to the front).
+self.addEventListener('push', (event) => {
+  let msg = {};
+  try { msg = event.data ? event.data.json() : {}; } catch { msg = { title: 'Peteco', body: event.data?.text() ?? '' }; }
+  event.waitUntil(self.registration.showNotification(msg.title || 'Peteco', {
+    body: msg.body || '', tag: msg.tag || 'peteco', renotify: true, icon: './icons/icon-192.png', badge: './icons/icon-192.png', data: { url: './' },
+  }));
+});
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    if (open.length) return open[0].focus();
+    return self.clients.openWindow(event.notification.data?.url || './');
+  })());
 });
