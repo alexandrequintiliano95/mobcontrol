@@ -228,7 +228,17 @@ export function generateLevel(n, attempt = 0, { plain = false, daily = null, tun
       // Big hordes (Horda dupla with Corredores) can push the road forward slot after slot: a weapon or the tank pushed
       // into the last stretch (kept for the final gate) goes back to its own slot instead (Operation 673 had the tank
       // at 429 of 420, past the final gate, next to the boss).
-      if (z > length - 36) z = slotZ;
+      if (z > length - 36) {
+        // The free spot nearest its slot, at least 10 from every gate, card and barrel already on the road.
+        const busy = [...level.gates, ...level.cards, ...level.barrels].map((o) => o.z);
+        const free = (at) => busy.every((b) => Math.abs(b - at) >= 10);
+        let best = slotZ;
+        for (let d = 0; d <= length; d += 1) {
+          if (slotZ + d <= length - 36 && free(slotZ + d)) { best = slotZ + d; break; }
+          if (slotZ - d > 40 && free(slotZ - d)) { best = slotZ - d; break; }
+        }
+        z = best;
+      }
       const hp = Math.max(4, Math.round(expDps() * D.weaponHpSeconds * (n >= D.lateFrom ? D.lateWeaponHp : 1)));
       // Never in the middle lane: a big squad must still be able to steer clear of a weapon it does not want.
       const lane = rng.pick(LANES);
