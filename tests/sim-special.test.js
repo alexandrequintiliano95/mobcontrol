@@ -112,3 +112,14 @@ test('an explosion takes more from the platoon at its center than from those at 
   assert.ok(killed > 7 * PLATOON.areaKills, `killed ${killed}`);
   assert.ok(killed <= 10 + 6 * 6, `killed ${killed}`);
 });
+
+test('the sniper shoots through a shield zombie\'s shield, straight into its life (the owner asked, 2026-12-24)', async () => {
+  const { WEAPONS } = await import('../src/config.js');
+  const g = createGame(emptyLevel({ zombies: [{ id: 1, kind: 'shield', hp: 3, x: 0, z: 12 }] }));
+  g.squad.weapon = 'sniper';
+  const zb = g.zombies[0], shield = zb.shield;
+  run(g, 3);
+  assert.equal(zb.shield, shield, 'the shield is untouched');
+  assert.equal(zb.alive, false, 'its life went first');
+  assert.ok(WEAPONS.sniper.throughShield);
+});

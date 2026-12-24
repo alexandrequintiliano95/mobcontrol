@@ -4,7 +4,7 @@ import { WEAPONS, WEAPON_ORDER } from '../src/config.js';
 
 test('every weapon pickup up to the minigun is stronger than the one before it', () => {
   // The flamethrower and the laser (high operations) trade single-target fire for going through the horde.
-  const dps = WEAPON_ORDER.slice(0, WEAPON_ORDER.indexOf('minigun') + 1).map((id) => WEAPONS[id].damage * WEAPONS[id].rate);
+  const dps = WEAPON_ORDER.slice(0, WEAPON_ORDER.indexOf('minigun') + 1).map((id) => (WEAPONS[id].layoutDamage ?? WEAPONS[id].damage) * WEAPONS[id].rate); // as the level generator counts them
   for (let i = 1; i < dps.length; i++) assert.ok(dps[i] > dps[i - 1]);
 });
 

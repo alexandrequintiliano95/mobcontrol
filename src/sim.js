@@ -1028,7 +1028,8 @@ function hitTargets(game, b, targets) {
       }
       return true;
     }
-    damage(game, t, t.kind === 'boss' ? b.damage * (b.bossBoost ?? 1) : b.damage);
+    if (t.kind === 'zombie' && WEAPONS[b.weapon]?.throughShield) damageZombie(game, t.ref, b.damage, true);
+    else damage(game, t, t.kind === 'boss' ? b.damage * (b.bossBoost ?? 1) : b.damage);
     b.pierce--;
     if (b.pierce <= 0) return true;
   }
@@ -1041,11 +1042,11 @@ function damage(game, t, amount) {
   else if (t.kind === 'boss') damageBoss(game, t.ref, amount);
 }
 
-function damageZombie(game, zb, amount) {
+function damageZombie(game, zb, amount, throughShield = false) {
   if (!zb.alive) return;
   // A boss dog always gets its first bite in: until then, shots leave it hanging on.
   if (zb.rush && zb.kind === 'dog' && !zb.bitten) { zb.hp = Math.max(1, zb.hp - amount); return; }
-  if (zb.shield > 0) {
+  if (zb.shield > 0 && !throughShield) {
     zb.shield -= amount;
     if (zb.shield <= 0) game.events.push({ type: 'shieldBroken', id: zb.id, x: zb.x, z: zb.z });
     return;

@@ -19,9 +19,11 @@ test('the sniper hits the boss much harder than its plain damage', () => {
     const g = createGame(emptyLevel({ length: 1, boss: { hp: 1e9, kind: 'brute' } }));
     g.squad.weapon = weapon; addSoldiers(g, 9);
     run(g, 6);
-    return (g.boss.maxHp - g.boss.hp) / (10 * WEAPONS[weapon].damage * WEAPONS[weapon].rate);
+    return (g.boss.maxHp - g.boss.hp) / 10;
   };
-  assert.ok(hit('sniper') > hit('ak47') * 2, `sniper ${hit('sniper')}, ak47 ${hit('ak47')}`);
+  // Per soldier, the sniper hurts the boss much more than the AK-47, with 24 a shot (what 8 x 3 gave before 2026-12-24).
+  assert.ok(hit('sniper') > hit('ak47') * 1.5, `sniper ${hit('sniper')}, ak47 ${hit('ak47')}`);
+  assert.ok(Math.abs(WEAPONS.sniper.damage * WEAPONS.sniper.bossBoost - 24) < 1e-9);
 });
 test('the sniper reaches further than any other weapon', () => {
   for (const [id, w] of Object.entries(WEAPONS)) if (id !== 'sniper') assert.ok(S.range > (w.range ?? 30) - 1e-9 || S.range >= 30, id);

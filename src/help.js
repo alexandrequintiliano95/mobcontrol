@@ -8,7 +8,7 @@ import {
 const WEAPON_TEXT = {
   rifle: 'A arma do começo. Tiro simples e de longe.',
   smg: 'Atira o dobro de rápido que o fuzil, com dano menor.',
-  sniper: `A caçadora: tiro lento, mas que atravessa a horda inteira, vai mais longe que todas e vale ${WEAPONS.sniper.bossBoost}x no chefão. Fraca em barril e portão. Da Operação ${SNIPER_FROM_LEVEL} em diante, nas fases ímpares, aparece ao lado de outra arma: quebrou uma, a outra some.`,
+  sniper: `A caçadora: tiro lento e forte, que atravessa a horda inteira e o escudo dos zumbis de escudo, vai mais longe que todas e é a mais forte no chefão. Fraca em barril e portão. Da Operação ${SNIPER_FROM_LEVEL} em diante, nas fases ímpares, aparece ao lado de outra arma: quebrou uma, a outra some.`,
   bazooka: 'Foguete que explode e acerta vários zumbis de uma vez.',
   ak47: 'Rajada pesada que atravessa 2 zumbis. Aparece a partir da Operação 20.',
   minigun: 'Chuva de balas sem parar. Aparece a partir da Operação 25.',

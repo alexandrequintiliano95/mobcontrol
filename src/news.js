@@ -3,6 +3,9 @@
 // they saw (the owner asked: those who saw the earlier ones should see only the new), under the newest batch's title.
 const batch = (id, title, items) => Object.freeze({ id, title, items: Object.freeze(items.map((it) => Object.freeze(it))) });
 export const NEWS_BATCHES = Object.freeze([
+  batch('2026-12-24', 'SNIPER MAIS FORTE!', [
+    ['Sniper', 'Cada tiro tira bem mais vida dos zumbis, e agora atravessa o escudo dos zumbis de escudo, indo direto na vida deles. No chefão e nos portões ela continua igual.'],
+  ]),
   batch('2026-12-23', 'UNIFORMES DE CAMPEÃO!', [
     ['Fênix', 'Uniforme novo para o campeão do Desafio do Dia: armadura branca e laranja com asas de fogo, tiros alaranjados e cão branco com laranja. Vale a partir do desafio de hoje, para vestir no dia seguinte.'],
     ['Imperador da semana', 'O Imperador agora é de quem vencer mais operações na semana (RANKING, aba CAMPEONATO, botão OPERAÇÕES): vestido a semana seguinte inteira, com coroa no ranking.'],
@@ -85,6 +88,9 @@ export function newsFor(storage, isNewPlayer) {
 export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id); } catch { /* ignore */ } }
 
 export const UPDATES = Object.freeze([
+  ['24/12/2026', [
+    'Sniper mais forte nos zumbis: tiro com mais dano e que atravessa o escudo dos zumbis de escudo.',
+  ]],
   ['23/12/2026', [
     'Uniforme novo, a Fênix, para o campeão do Desafio do Dia, a partir do desafio de 23/12.',
     'O Imperador agora vai para quem vencer mais operações na semana, e fica vestido a semana seguinte inteira.',
