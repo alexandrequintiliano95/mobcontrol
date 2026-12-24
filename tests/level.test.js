@@ -131,3 +131,13 @@ test('before SNIPER_FROM_LEVEL the sniper never comes as a weapon barrel; from 2
     assert.ok(ak >= 10, `op ${n}: AK-47 in ${ak} barrels of 60 tries`);
   }
 });
+
+test('a weapon or tank barrel never lands in the last stretch, past the final gate (Operation 673 had the tank at 429 of 420)', () => {
+  const l = generateLevel(673, 24115, { tuning: 'next', surprises: true });
+  const tank = l.barrels.find((b) => b.reward.kind === 'tank');
+  assert.ok(tank.z <= l.length - 36, `tank at ${tank.z} of ${l.length}`);
+  for (let op = 80; op <= 400; op += 4) for (let a = 0; a < 3; a++) {
+    const lv = generateLevel(op, 20011 + a * 4099 + op * 31, { tuning: 'next', surprises: true });
+    for (const b of lv.barrels) if (b.reward.kind !== 'soldiers') assert.ok(b.z <= lv.length - 36, `${op}/${a}: ${b.reward.kind} at ${b.z} of ${lv.length}`);
+  }
+});

@@ -89,6 +89,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 
 export const UPDATES = Object.freeze([
   ['24/12/2026', [
+    'O barril do tanque não aparece mais depois do último portão, colado no chefão.',
     'Sniper mais forte nos zumbis: tiro com mais dano e que atravessa o escudo dos zumbis de escudo.',
   ]],
   ['23/12/2026', [

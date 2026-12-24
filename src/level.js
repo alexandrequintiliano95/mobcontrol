@@ -225,6 +225,10 @@ export function generateLevel(n, attempt = 0, { plain = false, daily = null, tun
       if (daily && reward.kind === 'weapon') reward.weapon = daily.weapons[k] ?? reward.weapon;
       if (reward.kind === 'weapon') drawWeapon = reward.weapon;
       z = spaced('barrel', slotZ);
+      // Big hordes (Horda dupla with Corredores) can push the road forward slot after slot: a weapon or the tank pushed
+      // into the last stretch (kept for the final gate) goes back to its own slot instead (Operation 673 had the tank
+      // at 429 of 420, past the final gate, next to the boss).
+      if (z > length - 36) z = slotZ;
       const hp = Math.max(4, Math.round(expDps() * D.weaponHpSeconds * (n >= D.lateFrom ? D.lateWeaponHp : 1)));
       // Never in the middle lane: a big squad must still be able to steer clear of a weapon it does not want.
       const lane = rng.pick(LANES);
