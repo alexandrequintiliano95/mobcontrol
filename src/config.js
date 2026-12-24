@@ -55,8 +55,9 @@ export const WEAPONS = deepFreeze({
   // 2026-12-24 (the owner found it too weak on the road at Operation 662): damage 14 (was 8) and throughShield (its shots go
   // past a shield zombie's shield, straight into its life). The boss and the gates take what they did with 8 (8 x 3 = 24
   // per shot on the boss, 8 on a gate): the boss was already where it should be, and with 3x it went from 16 to 34 wins
-  // in 46 (Operations 201-400, autopilot forced to it) against 5 for the minigun; like this, 22.
-  sniper: { label: 'Sniper', damage: 14, layoutDamage: 6, rate: 0.9, pierce: 99, splash: 0, range: 32, bossBoost: 24 / 14, gateBoost: 8 / 14, throughShield: true },
+  // in 46 (Operations 201-400, autopilot forced to it) against 5 for the minigun; like this, 22. The same day the owner
+  // found it too easy with 14 and asked for the middle: 11.
+  sniper: { label: 'Sniper', damage: 11, layoutDamage: 6, rate: 0.9, pierce: 99, splash: 0, range: 32, bossBoost: 24 / 11, gateBoost: 8 / 11, throughShield: true },
   bazooka: { label: 'Bazuca', damage: 7, rate: 1.5, pierce: 1, splash: 1.6, range: 25 },
   ak47: { label: 'AK-47', damage: 1.6, rate: 7, pierce: 2, splash: 0, range: 27 },
   minigun: { label: 'Minigun', damage: 1.2, rate: 14, pierce: 1, splash: 0, range: 25 },
