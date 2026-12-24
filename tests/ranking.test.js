@@ -237,14 +237,13 @@ test('player log: it keeps the time played that day (from the save total), and a
   assert.equal(row.to, 43);
 });
 
-test("the owner's two accounts stay at 1000 points at most in the daily challenge until 2026-12-29, nobody else does", async () => {
+test("the owner's two accounts stayed at 1000 points at most in the daily challenge until 2026-12-22, nobody else did", async () => {
   const { DAILY_CAP, dailyScoreFor } = await import('../api/_rank.js');
   assert.equal(DAILY_CAP.ids.length, 2);
   for (const id of DAILY_CAP.ids) {
     assert.equal(dailyScoreFor(id, '2026-12-22', 2985), 1000);
-    assert.equal(dailyScoreFor(id, '2026-12-29', 2985), 1000);
     assert.equal(dailyScoreFor(id, '2026-12-22', 640), 640);
-    assert.equal(dailyScoreFor(id, '2026-12-30', 2985), 2985, 'over by itself');
+    assert.equal(dailyScoreFor(id, '2026-12-23', 2985), 2985, 'ended on 2026-12-23 (the owner asked)');
   }
   assert.equal(dailyScoreFor(ID, '2026-12-22', 2985), 2985);
 });

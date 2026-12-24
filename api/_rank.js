@@ -26,7 +26,8 @@ const dailyKey = (day) => `rank:s${SEASON}:daily:${day}`;
 const lostKey = (day) => `rank:s${SEASON}:lost:${day}`;
 // The owner's two accounts are held at `max` points on the daily board up to that day (included), so the others get ahead
 // (he asked, 2026-12-22). It is done here because the game sends the day's best again with every score.
-export const DAILY_CAP = Object.freeze({ until: '2026-12-29', max: 1000, ids: ['f7b99ee6-08a8-4d91-bf3f-a82a6dca1487', '56bde8d0-c3d0-47a1-a962-8f5c4bfbba5a'] });
+// Ended early on 2026-12-23 (the owner asked): 22/12 was the last capped day.
+export const DAILY_CAP = Object.freeze({ until: '2026-12-22', max: 1000, ids: ['f7b99ee6-08a8-4d91-bf3f-a82a6dca1487', '56bde8d0-c3d0-47a1-a962-8f5c4bfbba5a'] });
 export const dailyScoreFor = (id, day, score) => (day <= DAILY_CAP.until && DAILY_CAP.ids.includes(id) ? Math.min(score, DAILY_CAP.max) : score);
 // Accounts on the weekly board but out of its prize. Empty: the owner's own accounts compete too (he asked, 2026-12-22).
 export const WEEK_SKIP = Object.freeze([]);
