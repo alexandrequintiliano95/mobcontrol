@@ -265,6 +265,23 @@ test('high operations: mission prizes grow with the operation like a win does, a
   assert.ok(s8.reward / s1.reward < 3, 'a fixed goal keeps the old, slower prize growth');
 });
 
+test('a survey with every comes back each time the player wins that many operations since the last answer (the owner asked)', async () => {
+  const { surveyDue } = await import('../src/progress.js');
+  const survey = { id: 'c', fromLevel: 5, every: 15 };
+  const save = { level: 700, feedback: { id: 'old', choice: 'ok' }, stats: { bosses: 100 } };
+  assert.equal(surveyDue(save, survey), false, 'the first look only marks where the player is');
+  save.stats.bosses = 114;
+  assert.equal(surveyDue(save, survey), false);
+  save.stats.bosses = 115;
+  assert.equal(surveyDue(save, survey), true, 'fifteen won since');
+  save.feedback = { id: 'c', choice: 'ok', wins: 115 };
+  assert.equal(surveyDue(save, survey), false, 'just answered');
+  save.stats.bosses = 129;
+  assert.equal(surveyDue(save, survey), false);
+  save.stats.bosses = 130;
+  assert.equal(surveyDue(save, survey), true, 'fifteen more since the answer: again');
+});
+
 test('a survey with afterWins asks only after the player wins that many operations from when it first saw it', async () => {
   const { surveyDue } = await import('../src/progress.js');
   const survey = { id: 's2', fromLevel: 5, afterWins: 10 };

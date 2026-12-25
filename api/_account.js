@@ -188,21 +188,23 @@ export async function readRecords(id, redis, count = RECORD.keep) {
 // suggestion, one answer per player and survey (the latest), kept in feedback:s<season>:<survey> for the owner
 // (tools/feedback.mjs). Never shown to other players.
 const FEEDBACK_CHOICES = ['easy', 'ok', 'hard'];
-export async function sendFeedback({ token, survey, choice, text, level } = {}, redis, now = new Date()) {
+export async function sendFeedback({ token, survey, choice, text, level, wins } = {}, redis, now = new Date()) {
   const user = await sessionUser(token, redis);
   if (!user) return { status: 401, ok: false, error: 'Entre de novo na sua conta.' };
   if (typeof survey !== 'string' || !/^[a-z0-9-]{1,20}$/.test(survey)) return { status: 400, ok: false, error: 'pesquisa desconhecida' };
   if (!FEEDBACK_CHOICES.includes(choice)) return { status: 400, ok: false, error: 'Escolha uma opção.' };
   const note = typeof text === 'string' ? text.replace(/\s+/g, ' ').trim().slice(0, 500) : '';
   const answer = { name: user.name, choice, text: note, level: Number.isInteger(level) && level > 0 ? level : null, at: now.toISOString() };
-  await redis([['HSET', `feedback:s${SEASON}:${survey}`, user.id, JSON.stringify(answer)]]);
+  // A repeating survey keeps every answer: one per player and number of wins (a resend overwrites the same one).
+  const field = Number.isInteger(wins) && wins >= 0 ? `${user.id}|${wins}` : user.id;
+  await redis([['HSET', `feedback:s${SEASON}:${survey}`, field, JSON.stringify(answer)]]);
   return { status: 200, ok: true };
 }
 // All the answers to a survey, newest first.
 export async function readFeedback(survey, redis) {
   const [flat] = await redis([['HGETALL', `feedback:s${SEASON}:${survey}`]]);
   const rows = [];
-  for (let i = 0; i + 1 < (flat ?? []).length; i += 2) { try { rows.push({ id: flat[i], ...JSON.parse(flat[i + 1]) }); } catch { /* skip */ } }
+  for (let i = 0; i + 1 < (flat ?? []).length; i += 2) { try { rows.push({ id: flat[i].split('|')[0], ...JSON.parse(flat[i + 1]) }); } catch { /* skip */ } }
   return rows.sort((a, b) => (a.at < b.at ? 1 : -1));
 }
 

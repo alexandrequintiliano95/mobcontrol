@@ -455,7 +455,7 @@ const needsFeedback = () => {
 function sendPendingFeedback() {
   const f = save.feedback;
   if (!auth || !f || f.sent || f.id !== SURVEY.id || !cloud.mine()) return;
-  sendFeedback(auth.token, f.id, f.choice, f.text, save.level).then((r) => { if (r.ok && save.feedback === f) { f.sent = true; persist(); } });
+  sendFeedback(auth.token, f.id, f.choice, f.text, save.level, f.wins).then((r) => { if (r.ok && save.feedback === f) { f.sent = true; persist(); } });
 }
 async function checkEmail() {
   if (!auth) { emailAsk = null; return; }
@@ -603,7 +603,7 @@ ui.onAction((action) => {
       if (popupKind === 'lead') { leadSeen(); if (dailyUnlocked(save)) { levelNumber = save.level; play(null, dailyFor(dailyDay())); } break; }
       if (popupKind === 'feedback') {
         if (!fbChoice) { ui.feedback(null, 'Escolha uma das opções para continuar.', save.level <= SURVEY.earlyUntil); break; }
-        save.feedback = { id: SURVEY.id, choice: fbChoice, text: ui.feedbackTyped().slice(0, SURVEY.textMax), sent: false };
+        save.feedback = { id: SURVEY.id, choice: fbChoice, text: ui.feedbackTyped().slice(0, SURVEY.textMax), sent: false, wins: save.stats?.bosses ?? 0 };
         persist();
         sendPendingFeedback();
         popupKind = null; popupOpen = false; ui.closePopup();

@@ -276,3 +276,14 @@ test('a save put in the database by hand is compared as the game reads it', asyn
   const next = { season: SEASON, level: 90, stats: { runs: 101 }, updatedAt: 1797950000000, reset: 1797940000000 };
   assert.equal((await putSave(token, next, r, 1797940000000)).status, 200);
 });
+
+test('each answer of a repeating survey is kept (one per player and number of wins)', async () => {
+  const { sendFeedback, readFeedback } = await import('../api/_account.js');
+  const redis = fakeRedis();
+  const a = await signUp({ username: 'Ana', password: 'segredo1', email: 'a@x.com' }, redis);
+  await sendFeedback({ token: a.token, survey: 'c', choice: 'ok', text: '', level: 10, wins: 15 }, redis, new Date('2026-12-25T10:00:00Z'));
+  await sendFeedback({ token: a.token, survey: 'c', choice: 'hard', text: 'difícil', level: 25, wins: 30 }, redis, new Date('2026-12-26T10:00:00Z'));
+  await sendFeedback({ token: a.token, survey: 'c', choice: 'hard', text: 'difícil', level: 25, wins: 30 }, redis, new Date('2026-12-26T10:01:00Z'));
+  const rows = await readFeedback('c', redis);
+  assert.deepEqual(rows.map((r) => [r.name, r.choice, r.id]), [['Ana', 'hard', a.user.id], ['Ana', 'ok', a.user.id]]);
+});

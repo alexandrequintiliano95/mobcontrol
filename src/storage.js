@@ -126,7 +126,7 @@ export function normalizeSave(data) {
     titles: Number.isInteger(data.titles) && data.titles > 0 ? data.titles : 0,
     // The survey this account answered ({ id, choice, text, sent }), so it is asked once, on any device.
     feedback: data.feedback && typeof data.feedback.id === 'string' && ['easy', 'ok', 'hard'].includes(data.feedback.choice)
-      ? { id: data.feedback.id, choice: data.feedback.choice, text: typeof data.feedback.text === 'string' ? data.feedback.text.slice(0, 500) : '', sent: data.feedback.sent === true } : null,
+      ? { id: data.feedback.id, choice: data.feedback.choice, text: typeof data.feedback.text === 'string' ? data.feedback.text.slice(0, 500) : '', sent: data.feedback.sent === true, ...(Number.isInteger(data.feedback.wins) && { wins: data.feedback.wins }) } : null,
     potChecked: typeof data.potChecked === 'string' ? data.potChecked : '',
     // Where the player was when the current survey was first seen (see surveyDue in progress.js).
     ...(data.surveyStart && typeof data.surveyStart.id === 'string' && Number.isInteger(data.surveyStart.wins) ? { surveyStart: { id: data.surveyStart.id, wins: data.surveyStart.wins } } : {}),
@@ -177,7 +177,8 @@ export function carryOver(winner, loser) {
   const prizes = Object.keys(loser.prizes ?? {}).some((id) => !(id in (winner.prizes ?? {})));
   const a = winner.daily ?? {}, b = loser.daily ?? {};
   const daily = (b.day ?? '') > (a.day ?? '') || (b.day === a.day && (b.best ?? 0) > (a.best ?? 0));
-  const answer = (loser.feedback?.id ?? '') > (winner.feedback?.id ?? '');
+  const fa = winner.feedback, fb = loser.feedback;
+  const answer = (fb?.id ?? '') > (fa?.id ?? '') || (!!fb && fb.id === fa?.id && (fb.wins ?? -1) > (fa.wins ?? -1));
   if (prizes) mergePrizes(winner, loser);
   if (daily) winner.daily = loser.daily;
   if (answer) winner.feedback = loser.feedback;

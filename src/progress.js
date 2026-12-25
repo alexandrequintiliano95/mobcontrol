@@ -529,7 +529,16 @@ export function standingLines(r, before) {
 // and the daily challenge not counted) from the first time this survey was seen, kept in save.surveyStart (the owner
 // asked to ask again, in 2026-12-21, only of whoever played 10 operations with the new difficulty).
 export function surveyDue(save, survey) {
-  if (save.feedback?.id === survey.id || save.level < survey.fromLevel) return false;
+  if (save.level < survey.fromLevel) return false;
+  // A repeating survey (`every`, the owner asked on 2026-12-25): asks again each `every` operations won since the last
+  // answer, or since the player first saw it.
+  if (survey.every) {
+    const wins = save.stats?.bosses ?? 0;
+    if (save.feedback?.id === survey.id && Number.isInteger(save.feedback.wins)) return wins - save.feedback.wins >= survey.every;
+    if (save.surveyStart?.id !== survey.id) { save.surveyStart = { id: survey.id, wins }; return false; }
+    return wins - save.surveyStart.wins >= survey.every;
+  }
+  if (save.feedback?.id === survey.id) return false;
   if (!survey.afterWins) return true;
   const wins = save.stats?.bosses ?? 0;
   if (save.surveyStart?.id !== survey.id) { save.surveyStart = { id: survey.id, wins }; return false; }
