@@ -86,3 +86,20 @@ test('a prize waiting (the pot) sends a notification to whoever got it; a dead s
   await notify(redis, who.Ana.user.id, { title: 'x', body: 'y', tag: 'prize' });
   assert.equal(sent.at(-1).to, 'https://push.example.com/Ana');
 });
+
+test('whoever is passed on the general board (highest operation) gets a notification', async () => {
+  const { redis, who, sent } = await setup();
+  const op = (n, level, now) => redis([['DEL', `rank:wait:${who[n].user.id}`]]).then(() =>
+    submitScore({ level, stars: 3, missions: 1, coins: 9, week: weekKey(now), weekWins: 0, token: who[n].token }, redis, now));
+  await op('Ana', 120, NOW);
+  await op('Bia', 100, NOW);
+  assert.equal(sent.filter((m) => m.tag === 'rank').length, 0, 'being below is not being passed');
+  await op('Bia', 120, new Date(NOW.getTime() + 3600_000));
+  assert.equal(sent.filter((m) => m.tag === 'rank').length, 0, 'a tie is not a pass');
+  await op('Bia', 121, new Date(NOW.getTime() + 7200_000));
+  const r = sent.filter((m) => m.tag === 'rank');
+  assert.equal(r.length, 1);
+  assert.equal(r[0].to, 'https://push.example.com/Ana');
+  assert.match(r[0].body, /Bia/);
+  assert.match(r[0].body, /121/);
+});

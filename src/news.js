@@ -92,6 +92,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 
 export const UPDATES = Object.freeze([
   ['25/12/2026', [
+    'Notificação no celular quando alguém passa você no ranking geral.',
     'No desafio do dia, o aviso de soldados a mais ou a menos agora compara com quem está em 1º (com o seu recorde, se o 1º for você).',
   ]],
   ['24/12/2026', [

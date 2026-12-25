@@ -108,6 +108,19 @@ export async function submitScore(body, redis, now = new Date()) {
   // Who this score knocks off a top spot gets a phone notification (after the scores are saved).
   const notices = [];
   for (const [board, field] of Object.entries(BOARDS)) cmds.push(['ZADD', keyOf(board, now), 'GT', String(s[field]), s.id]);
+  // The general board (highest operation): everyone this score passes is told (the owner asked, 2026-12-25).
+  const [gen] = await redis([['ZREVRANGE', keyOf('level', now), '0', '-1', 'WITHSCORES']]);
+  if (gen?.length) {
+    // Only someone already on the board passes anyone (a first score comes from nowhere, often after offline play).
+    let old = null;
+    for (let i = 0; i < gen.length; i += 2) if (gen[i] === s.id) old = Number(gen[i + 1]);
+    for (let i = 0; i < gen.length; i += 2) {
+      const v = Number(gen[i + 1]);
+      if (old !== null && gen[i] !== s.id && v >= old && v < s.level) {
+        notices.push([gen[i], { tag: 'rank', title: 'PASSARAM VOCÊ NO RANKING!', body: `${s.name} chegou à Operação ${s.level} e passou você no ranking geral. Jogue para voltar à frente.` }]);
+      }
+    }
+  }
   cmds.push(['EXPIRE', keyOf('week', now), String(60 * 60 * 24 * 21)]);
   // The weekly prize: whoever this score passes at its top is told (see lostLead).
   if (!WEEK_SKIP.includes(s.id) && s.weekWins > 0) {
