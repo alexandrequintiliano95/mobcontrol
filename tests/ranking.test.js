@@ -42,7 +42,7 @@ test('a submitted score shows up on every board, and only ever goes up', async (
   for (const k of [...redis.kv.keys()]) if (k.startsWith('rank:wait')) redis.kv.delete(k);
   await submitScore(score({ token: ana.token, level: 50 }), redis, NOW);
   const top = await readBoard('level', me, redis, NOW);
-  assert.deepEqual(top.rows, [{ rank: 1, name: 'Ana', score: 120, me: true, merit: 0, gold: false, medals: 0, titles: 0, crown: false, phoenix: false }, { rank: 2, name: 'Bia', score: 80, me: false, merit: 0, gold: false, medals: 0, titles: 0, crown: false, phoenix: false }]);
+  assert.deepEqual(top.rows, [{ rank: 1, name: 'Ana', score: 120, me: true, merit: 0, gold: false, medals: 0, titles: 0, passes: 0, crown: false, phoenix: false }, { rank: 2, name: 'Bia', score: 80, me: false, merit: 0, gold: false, medals: 0, titles: 0, passes: 0, crown: false, phoenix: false }]);
   assert.deepEqual(top.mine, { rank: 1, score: 120 });
   const coins = await readBoard('coins', me, redis, NOW);
   assert.equal(coins.rows[0].name, 'Bia');

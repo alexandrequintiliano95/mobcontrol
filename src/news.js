@@ -3,6 +3,11 @@
 // they saw (the owner asked: those who saw the earlier ones should see only the new), under the newest batch's title.
 const batch = (id, title, items) => Object.freeze({ id, title, items: Object.freeze(items.map((it) => Object.freeze(it))) });
 export const NEWS_BATCHES = Object.freeze([
+  batch('2026-12-25', 'PASSE DE TEMPORADA!', [
+    ['Começa em 1º de janeiro', 'Todo mês tem um passe novo, de graça, com 30 níveis. Vença operações (mais estrelas, mais pontos), faça missões e vença o desafio do dia para subir.'],
+    ['Prêmios', 'Cada nível dá moedas ou itens. No nível 10 vem o Cão ártico, no 20 os Tiros de gelo e no 30 o uniforme Camuflado Ártico, que só existe em janeiro e nunca mais volta.'],
+    ['Onde ver', 'Toque em PASSE no menu para ver a trilha. Quem completa ganha um selo de floco de neve ao lado do nome no ranking.'],
+  ]),
   batch('2026-12-24b', 'AVISOS NO CELULAR!', [
     ['Notificações', 'O jogo agora pode avisar no celular quando alguém passar você no desafio do dia ou no prêmio semanal, e quando tiver prêmio esperando por você. Ele pergunta uma vez se você quer. No iPhone, só funciona com o jogo instalado na tela de início.'],
   ]),
@@ -92,6 +97,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 
 export const UPDATES = Object.freeze([
   ['25/12/2026', [
+    'Passe de temporada: 30 níveis por mês, de graça, a partir de 1º de janeiro. O nível 30 de janeiro dá o uniforme Camuflado Ártico.',
     'Notificação no celular quando alguém passa você no ranking geral.',
     'No desafio do dia, o aviso de soldados a mais ou a menos agora compara com quem está em 1º (com o seu recorde, se o 1º for você).',
   ]],

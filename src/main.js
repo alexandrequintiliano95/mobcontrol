@@ -12,9 +12,9 @@ import { loadAuth, saveAuth, signUp, logIn, logOut, pushSave, pullSave, emailSta
 import { startRecord, recordStep, recordItem, finishRecord } from './recorder.js';
 import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
-import { WEAPONS, CARDS, THEMES, WEEKEND_EVENTS, ITEMS, PET_SPECS, SURVEY, SURPRISES, DAILY, recordsRuns } from './config.js';
+import { PASS, WEAPONS, CARDS, THEMES, WEEKEND_EVENTS, ITEMS, PET_SPECS, SURVEY, SURPRISES, DAILY, recordsRuns } from './config.js';
 import { winLines } from './surprises.js';
-import { surveyDue, dailyJustOpened, winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked, dailyDay, dailyPoints, dailyLoadout, petIsGold, namePet, applyPrizes, buyPetSpec, pickPetSpec, petFindReward, splitAt, splitNote, standingLines, grantEmperor, grantWeekCrown, toggleWeekCrown, weekCrownReady, wornSkin, toggleEmperor } from './progress.js';
+import { addPassXp, passOf, passReward, passGearOn, togglePassGear, surveyDue, dailyJustOpened, winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked, dailyDay, dailyPoints, dailyLoadout, petIsGold, namePet, applyPrizes, buyPetSpec, pickPetSpec, petFindReward, splitAt, splitNote, standingLines, grantEmperor, grantWeekCrown, toggleWeekCrown, weekCrownReady, wornSkin, toggleEmperor } from './progress.js';
 import { newsFor, markNewsSeen } from './news.js';
 import { sendScore, loadBoard, sendDailyWin, fetchStanding, fetchHistory, fetchChamp, fetchPrizes, fetchLostLead, ackPrizes } from './ranking.js';
 import { weekKey } from './week.js';
@@ -164,6 +164,7 @@ let shownCount = null;
 let earned = 0, stars = 1; // coins and stars of the run that just ended
 let missionsDone = []; // missions the run that just ended completed
 let medalsDone = []; // achievements the run that just ended unlocked
+let passNote = null; // season pass points and levels of the run that just ended (see addPassXp)
 let shopMedals = []; // achievements a purchase just unlocked (shown once on the barracks)
 let chest = null; // what the chest gave after a 3-star win ({ coins } or { item, count })
 let closeCall = null; // boss life left (0..1) when a run was lost close to beating it
@@ -412,6 +413,9 @@ function newGame() {
   // The war dog's look and name (render only): golden once the golden uniform was bought.
   game.petGold = petIsGold(save);
   game.petName = save.pet?.owned ? save.pet.name ?? '' : '';
+  // Season pass looks: the arctic dog and the ice shots, with any uniform.
+  game.petLook = passGearOn(save, 'pet');
+  game.shots = passGearOn(save, 'shots');
   tally = freshTally();
   splits = [null, null, null, null];
   splitNext = 0;
@@ -517,11 +521,18 @@ function setState(next) {
   else if (next === 'account') { leaveAnyway = false; gate = mustLogIn(); ui.show('account'); ui.account({ name: userName(), gate }); }
   else if (next === 'help') ui.show('help');
   else if (next === 'sound') { ui.show('sound'); ui.setToggles(save); }
+  else if (next === 'pass') {
+    // The season pass: this month's track (or the first one, before it begins) and the days left in the month.
+    const day = dailyDay(), pass = passOf(save, day), month = pass?.month ?? PASS.from;
+    const [y, m] = month.split('-').map(Number), last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const rewards = Array.from({ length: PASS.levels }, (_, i) => ({ level: i + 1, ...passReward(i + 1, month, save.level) }));
+    ui.show('pass', { pass, start: PASS.from, track: { ...PASS, rewards }, left: pass ? last - Number(day.slice(8)) + 1 : 0 });
+  }
   else if (next === 'rank') showRank();
   else if (next === 'playing') ui.show(null);
   else if (next === 'paused') ui.show('pause');
-  else if (next === 'won') ui.show('won', { level: game.level.number, soldiers: game.soldiers.length, stars, coins: earned, missions: missionsDone, medals: medalsDone, chest, invite: !bonusOp && !dailyRun && inviteLogin(game.level.number), bonus: bonusOp, daily: dailyRun && { best: save.daily?.best ?? 0, potNote, standLines, ...dailyScore }, nextBonus: bonusOp || DEMO ? null : bonusFor(save), ...firstOpsLines() });
-  else if (next === 'lost') ui.show('lost', { level: game.level.number, coins: earned, missions: missionsDone, medals: medalsDone, closeCall, bonus: bonusOp, daily: !!dailyRun, progress: game.squad.z / game.level.length,
+  else if (next === 'won') ui.show('won', { level: game.level.number, soldiers: game.soldiers.length, stars, coins: earned, missions: missionsDone, medals: medalsDone, pass: passNote, chest, invite: !bonusOp && !dailyRun && inviteLogin(game.level.number), bonus: bonusOp, daily: dailyRun && { best: save.daily?.best ?? 0, potNote, standLines, ...dailyScore }, nextBonus: bonusOp || DEMO ? null : bonusFor(save), ...firstOpsLines() });
+  else if (next === 'lost') ui.show('lost', { level: game.level.number, coins: earned, missions: missionsDone, medals: medalsDone, pass: passNote, closeCall, bonus: bonusOp, daily: !!dailyRun, progress: game.squad.z / game.level.length,
     tip: game.boss.furious ? 'Quando ele levantar, arraste para baixo: o batalhão recua e continua atirando.' : null });
   if (next === 'won' || next === 'lost' || next === 'menu') { ui.showModCard(false); ui.surprise(null); }
   if (next === 'playing') hooks.onStart();
@@ -562,6 +573,7 @@ ui.onAction((action) => {
     case 'next': levelNumber = save.level; play(DEMO || testRun() ? null : bonusFor(save)); break;
     case 'menu': levelNumber = save.level; bonusOp = null; dailyRun = null; newGame(); setState('menu'); break;
     case 'shop': setState('shop'); break;
+    case 'pass': setState('pass'); break;
     // Opened from the menu or from the pause screen; "voltar" goes back to where it came from.
     case 'help': helpFrom = state; setState('help'); break;
     case 'sound': setState('sound'); break;
@@ -657,7 +669,7 @@ ui.onAction((action) => {
         return;
       }
       if (kind === 'rank-tab') { showRank(id); return; }
-      const buy = { buy: buyUpgrade, 'item-buy': buyItem, 'skin-buy': buySkin, 'skin-pick': pickSkin, 'pet-buy': buyPet, 'pet-toggle': togglePet, 'pet-spec-buy': buyPetSpec, 'pet-spec-pick': pickPetSpec, 'emperor-toggle': (sv) => toggleEmperor(sv, dailyDay()), 'weekcrown-toggle': (sv) => toggleWeekCrown(sv, dailyDay()) }[kind];
+      const buy = { buy: buyUpgrade, 'item-buy': buyItem, 'skin-buy': buySkin, 'skin-pick': pickSkin, 'pet-buy': buyPet, 'pet-toggle': togglePet, 'pet-spec-buy': buyPetSpec, 'pet-spec-pick': pickPetSpec, 'emperor-toggle': (sv) => toggleEmperor(sv, dailyDay()), 'weekcrown-toggle': (sv) => toggleWeekCrown(sv, dailyDay()), passgear: (sv, g) => togglePassGear(sv, g.replace('.', ':')) }[kind];
       if (kind === 'tab') { shopTab = id; ui.show('shop', { save, tab: shopTab }); }
       else if (kind === 'train') {
         const before = rankOf(meritOf(save));
@@ -795,6 +807,7 @@ function afterSteps(events) {
       potNote = null;
       if (won && !testRun()) save.potPending = { day: dailyRun.day, stars };
       missionsDone = []; medalsDone = [];
+      passNote = won && !testRun() ? addPassXp(save, dailyDay(), { dailyWin: true }) : null;
       persist();
       const sent = shareScore();
       if (won && !testRun()) { sendPot(true); showStanding(dailyRun.day, sent); }
@@ -809,6 +822,7 @@ function afterSteps(events) {
       if (n < save.level || flags.level !== null) save.bonusDone = Math.max(save.bonusDone ?? 0, n);
       missionsDone = [];
       medalsDone = tallyRun(game.phase === 'won', { bonus: true, stars });
+      passNote = testRun() ? null : addPassXp(save, dailyDay(), { won: game.phase === 'won', stars });
       if (!testRun()) recordRun(save, { won: false, stars: 0, coins: earned, missions: 0 }, weekKey());
       persist();
       shareScore();
@@ -838,6 +852,7 @@ function afterSteps(events) {
       atBoss: tally.atBoss, modifiers: game.level.modifiers?.length ?? 0,
     }, today());
     medalsDone = tallyRun(won, { stars: won ? stars : 0 });
+    passNote = testRun() ? null : addPassXp(save, dailyDay(), { won, stars: won ? stars : 0, missions: missionsDone });
     if (won && stars === 3 && !testRun()) chest = openChest(save, n);
     if (!testRun()) {
       recordRun(save, { won, stars: won ? stars : 0, coins: earned + missionsDone.reduce((s, m) => s + m.paid, 0), missions: missionsDone.length }, weekKey());

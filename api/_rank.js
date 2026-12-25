@@ -16,7 +16,7 @@ export const BOARDS = { level: 'level', week: 'weekWins', missions: 'missions', 
 const TOP = 50;
 const SUBMIT_EVERY_S = 5;
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const LIMITS = { level: 9999, missions: 1e5, coins: 1e8, weekWins: 5000, merit: 1e4, medals: 50 };
+const LIMITS = { level: 9999, missions: 1e5, coins: 1e8, weekWins: 5000, merit: 1e4, medals: 50, passes: 500 };
 // The general board only rises as fast as operations can be played: the shortest road takes about 31 s, so at most one
 // operation per `opSeconds` since the last score, plus `slack`. Offline play is fine (the time passed too); an operation
 // typed in the console is cut down to what fits. The first score of an account is taken as it is.
@@ -82,7 +82,10 @@ export function checkScore(s, now = new Date(), user = null) {
   // Achievements (medals) came later still: none when missing.
   const medals = s.medals ?? 0;
   if (!whole(medals, LIMITS.medals)) return null;
-  return { id: user.id, name, level: s.level, stars, missions: s.missions, coins: s.coins, weekWins: s.week === weekKey(now) ? s.weekWins : 0, merit, gold: s.gold === true, medals };
+  // Season passes finished (the badge beside the name); 0 when missing.
+  const passes = s.passes ?? 0;
+  if (!whole(passes, LIMITS.passes)) return null;
+  return { id: user.id, name, level: s.level, stars, missions: s.missions, coins: s.coins, weekWins: s.week === weekKey(now) ? s.weekWins : 0, merit, gold: s.gold === true, medals, passes };
 }
 
 // Only a signed-in player (body.token) can send a score, and only for their own account.
@@ -104,7 +107,7 @@ export async function submitScore(body, redis, now = new Date()) {
     }
   } catch { /* a broken record is replaced below */ }
   await redis([['SET', paceKey, JSON.stringify({ level: s.level, at: now.getTime() })]]);
-  const cmds = [['HSET', 'rank:names', s.id, s.name], ['HSET', BADGES, s.id, `${s.merit}|${s.gold ? 1 : 0}|${s.medals ?? 0}`]];
+  const cmds = [['HSET', 'rank:names', s.id, s.name], ['HSET', BADGES, s.id, `${s.merit}|${s.gold ? 1 : 0}|${s.medals ?? 0}|${s.passes ?? 0}`]];
   // Who this score knocks off a top spot gets a phone notification (after the scores are saved).
   const notices = [];
   for (const [board, field] of Object.entries(BOARDS)) cmds.push(['ZADD', keyOf(board, now), 'GT', String(s[field]), s.id]);
@@ -274,8 +277,8 @@ async function people(ids, redis) {
   if (!ids.length) return [];
   const [names, badges, titles] = await redis([['HMGET', 'rank:names', ...ids], ['HMGET', BADGES, ...ids], ['HMGET', TITLES, ...ids]]);
   return ids.map((id, i) => {
-    const [merit, gold, medals] = String(badges[i] ?? '0|0|0').split('|');
-    return { name: names[i] ?? '???', merit: Number(merit) || 0, gold: gold === '1', medals: Number(medals) || 0, titles: Number(titles[i] ?? 0) };
+    const [merit, gold, medals, passes] = String(badges[i] ?? '0|0|0|0').split('|');
+    return { name: names[i] ?? '???', merit: Number(merit) || 0, gold: gold === '1', medals: Number(medals) || 0, titles: Number(titles[i] ?? 0), passes: Number(passes) || 0 };
   });
 }
 // Yesterday's champion (the emperor of today), or null.

@@ -1,5 +1,5 @@
 // Progress and settings saved on the device. Never throws (private mode, blocked storage).
-import { UPGRADES, COINS, ITEMS, MISSION_TYPES, SKINS, SEASON, TRAINING, ACHIEVEMENTS, ACHIEVEMENT_STATS, PET, PET_SPECS } from './config.js';
+import { UPGRADES, COINS, ITEMS, MISSION_TYPES, SKINS, SEASON, TRAINING, ACHIEVEMENTS, ACHIEVEMENT_STATS, PET, PET_SPECS, PASS } from './config.js';
 
 // Sound groups that can be turned off (see SOUND_GROUPS in audio.js; kept here so the save needs no audio code).
 const SOUND_GROUP_IDS = ['weapons', 'blasts', 'creatures', 'game'];
@@ -132,6 +132,11 @@ export function normalizeSave(data) {
     ...(data.surveyStart && typeof data.surveyStart.id === 'string' && Number.isInteger(data.surveyStart.wins) ? { surveyStart: { id: data.surveyStart.id, wins: data.surveyStart.wins } } : {}),
     daily: { day: typeof data.daily?.day === 'string' ? data.daily.day : '', best: Number.isInteger(data.daily?.best) ? data.daily.best : 0, paid: data.daily?.paid === true, splits: splitsOf(data.daily?.splits) },
     stats: statsOf(data.stats),
+    // Season pass: this month's points, the looks won and the months finished (see PASS in config.js).
+    ...(data.pass && /^\d{4}-\d{2}$/.test(data.pass.month) && Number.isInteger(data.pass.xp) && data.pass.xp >= 0
+      ? { pass: { month: data.pass.month, xp: data.pass.xp, ...(/^\d{4}-\d{2}-\d{2}$/.test(data.pass.dailyDay) && { dailyDay: data.pass.dailyDay }) } } : {}),
+    ...(data.passGear && Array.isArray(data.passGear.owned) ? { passGear: { owned: data.passGear.owned.filter((g) => g in PASS.gear), on: (Array.isArray(data.passGear.on) ? data.passGear.on : []).filter((g) => g in PASS.gear && data.passGear.owned.includes(g)) } } : {}),
+    ...(Array.isArray(data.passDone) ? { passDone: data.passDone.filter((m) => /^\d{4}-\d{2}$/.test(m)) } : {}),
     prizes: prizesOf(data.prizes),
     potPending: potPendingOf(data.potPending),
   };
@@ -216,7 +221,7 @@ export const saveData = (save) => ({
   season: SEASON, level: save.level, sound: save.sound, vibe: save.vibe, seen: save.seen ?? [...DEFAULTS.seen], coins: save.coins ?? 0, upgrades: save.upgrades ?? noUpgrades(),
   items: save.items, missions: save.missions, skins: save.skins, skin: save.skin, rank: save.rank, updatedAt: save.updatedAt ?? 0, ...(save.reset ? { reset: save.reset } : {}),
   prankSeen: save.prankSeen ?? 0, streak: save.streak ?? streakOf(),
-  training: save.training ?? trainingOf(), bonusDone: save.bonusDone ?? 0, soundsOff: save.soundsOff ?? [], achievements: save.achievements ?? [], medalsPaid: save.medalsPaid ?? [], pet: save.pet ?? petOf(null), daily: save.daily ?? { day: '', best: 0, paid: false, splits: null }, potChecked: save.potChecked ?? '', stats: save.stats ?? statsOf(), prizes: save.prizes ?? {}, potPending: save.potPending ?? null, emperor: save.emperor ?? null, weekCrown: save.weekCrown ?? null, titles: save.titles ?? 0, feedback: save.feedback ?? null, ...(save.surveyStart ? { surveyStart: save.surveyStart } : {}),
+  training: save.training ?? trainingOf(), bonusDone: save.bonusDone ?? 0, soundsOff: save.soundsOff ?? [], achievements: save.achievements ?? [], medalsPaid: save.medalsPaid ?? [], pet: save.pet ?? petOf(null), daily: save.daily ?? { day: '', best: 0, paid: false, splits: null }, potChecked: save.potChecked ?? '', stats: save.stats ?? statsOf(), prizes: save.prizes ?? {}, potPending: save.potPending ?? null, emperor: save.emperor ?? null, weekCrown: save.weekCrown ?? null, titles: save.titles ?? 0, feedback: save.feedback ?? null, ...(save.pass ? { pass: save.pass } : {}), ...(save.passGear ? { passGear: save.passGear } : {}), ...(save.passDone ? { passDone: save.passDone } : {}), ...(save.surveyStart ? { surveyStart: save.surveyStart } : {}),
 });
 
 // When the save last changed, so two devices of one account can tell which is newer. Always later than the time it had,

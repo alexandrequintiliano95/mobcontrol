@@ -564,7 +564,7 @@ export function createActors(scene, skin = 'blue', renderer = null, pet = {}) {
       const w = thick * (platoon ? 1.5 : 1);
       d.scale.set(w, w, len);
       d.updateMatrix();
-      bullets.setColorAt(n, bl.weapon === 'flame' ? FLAME_TINT[(bl.x * 7 | 0) & 1] : bl.weapon === 'laser' ? LASER_TINT : dark ? DARK_TINT : emperor ? EMPEROR_TINT[n & 1] : phoenix ? PHOENIX_TINT[n & 1] : arctic ? ARCTIC_TINT[n & 1] : TRACER_TINT);
+      bullets.setColorAt(n, bl.weapon === 'flame' ? FLAME_TINT[(bl.x * 7 | 0) & 1] : bl.weapon === 'laser' ? LASER_TINT : dark ? DARK_TINT : emperor ? EMPEROR_TINT[n & 1] : phoenix ? PHOENIX_TINT[n & 1] : arctic || pet.iceShots ? ARCTIC_TINT[n & 1] : TRACER_TINT);
       bullets.setMatrixAt(n++, d.matrix);
     }
     bullets.count = n;

@@ -1,5 +1,5 @@
 // Coins and permanent upgrades (the barracks). Pure functions over the save object.
-import { UPGRADES, COINS, ITEMS, SKINS, MISSION_TYPES, DAILY_MISSIONS, LONG_MISSIONS, MISSION_SERIES, STREAK, TRAINING, RANKS, BONUS, ACHIEVEMENTS, ACHIEVEMENT_STATS, CHEST, WEEKEND_EVENTS, PET, PET_SPECS, ITEM_PRICE, DAILY, ALL_BOSS_KINDS, MODIFIERS, MODIFIER_TWO_FROM } from './config.js';
+import { PASS, UPGRADES, COINS, ITEMS, SKINS, MISSION_TYPES, DAILY_MISSIONS, LONG_MISSIONS, MISSION_SERIES, STREAK, TRAINING, RANKS, BONUS, ACHIEVEMENTS, ACHIEVEMENT_STATS, CHEST, WEEKEND_EVENTS, PET, PET_SPECS, ITEM_PRICE, DAILY, ALL_BOSS_KINDS, MODIFIERS, MODIFIER_TWO_FROM } from './config.js';
 import { createRng } from './rng.js';
 import { cleanPetName } from './storage.js';
 
@@ -106,7 +106,7 @@ export const runItems = (save) => Object.fromEntries(Object.entries(ITEMS).map((
 // Looks: bought once (and worn right away), then picked for free.
 export function buySkin(save, id) {
   const skin = SKINS[id];
-  if (!skin || save.skins.includes(id) || save.coins < skin.cost) return false;
+  if (!skin || skin.pass || save.skins.includes(id) || save.coins < skin.cost) return false;
   save.coins -= skin.cost;
   save.skins.push(id);
   save.skin = id;
@@ -251,7 +251,7 @@ export function applyRun(save, r, day) {
     x.done = true;
     const paid = missionPay(x.reward, save.level ?? 1, x.type);
     save.coins += paid;
-    done.push({ ...x, paid });
+    done.push({ ...x, paid, kind: m.daily.includes(x) ? 'daily' : 'long' });
   }
   refreshMissions(save, day);
   return done;
@@ -271,7 +271,7 @@ export function recordRun(save, r, week) {
 export const rankingScore = (save, week) => ({
   level: Math.max(0, save.level - 1), stars: save.rank.stars, missions: save.rank.missions,
   coins: save.rank.coins, week, weekWins: save.rank.week === week ? save.rank.weekWins : 0,
-  merit: meritOf(save), gold: save.skin === 'gold', medals: (save.achievements ?? []).length, played: save.stats?.runs ?? 0, seconds: Math.round(save.stats?.seconds ?? 0),
+  merit: meritOf(save), gold: save.skin === 'gold', medals: (save.achievements ?? []).length, passes: (save.passDone ?? []).length, played: save.stats?.runs ?? 0, seconds: Math.round(save.stats?.seconds ?? 0),
   ...(save.daily?.day && { daily: { day: save.daily.day, score: save.daily.best, ...(save.daily.splits && { splits: save.daily.splits }) } }),
 });
 
@@ -298,7 +298,7 @@ export function checkAchievements(save, r) {
   const met = {
     untouched: r && r.won && !r.bonus && r.bossLosses === 0,
     army: r && r.atBoss >= 300,
-    wardrobe: Object.keys(SKINS).every((id) => save.skins?.includes(id)),
+    wardrobe: Object.keys(SKINS).filter((id) => !SKINS[id].pass).every((id) => save.skins?.includes(id)),
     marshal: rankOf(meritOf(save)).next === null,
   };
   const now = [];
@@ -543,4 +543,58 @@ export function surveyDue(save, survey) {
   const wins = save.stats?.bosses ?? 0;
   if (save.surveyStart?.id !== survey.id) { save.surveyStart = { id: survey.id, wins }; return false; }
   return wins - save.surveyStart.wins >= survey.afterWins;
+}
+
+const ITEM_PLURAL = { grenade: 'Granadas', airstrike: 'Ataques aéreos', medkit: 'Kits médicos', speed: 'Velocidades' };
+// Season pass (see PASS in config.js). `day`: the Brasília day ('YYYY-MM-DD').
+export const passMonth = (day) => String(day).slice(0, 7);
+export function passOf(save, day) {
+  const month = passMonth(day);
+  if (month < PASS.from) return null;
+  const xp = save.pass?.month === month ? save.pass.xp : 0;
+  return { month, xp, level: Math.min(PASS.levels, Math.floor(xp / PASS.perLevel)), season: PASS.seasons[month] ?? null };
+}
+// Points a run gives: `stars` of a win, missions done ({ kind }).
+export const passXpOf = (r) => (r.won ? PASS.xp.win + PASS.xp.star * Math.max(0, (r.stars ?? 1) - 1) : 0)
+  + (r.missions ?? []).reduce((s, m) => s + (m.kind === 'long' ? PASS.xp.longMission : PASS.xp.dailyMission), 0);
+// What a level of a month's pass gives (`op`: the player's operation, for the coins).
+export function passReward(level, month, op) {
+  const season = PASS.seasons[month];
+  if (level === PASS.levels && season?.skin) return { skin: season.skin, label: SKINS[season.skin].label };
+  if (season?.perks?.[level]) return { perk: season.perks[level], label: PASS.gear[season.perks[level]] };
+  if (PASS.items[level]) return { items: PASS.items[level], label: Object.entries(PASS.items[level]).map(([id, n]) => `${n} ${n > 1 ? ITEM_PLURAL[id] ?? ITEMS[id].label : ITEMS[id].label}`).join(' e ') };
+  const coins = Math.round(winCoins(Math.max(1, op), 3) * PASS.coins);
+  return { coins, label: `${coins.toLocaleString('pt-BR')} moedas` };
+}
+// Adds points (`r`: a run for passXpOf, `xp` as is, or `dailyWin`) and pays every level reached. Returns { xp, levels }.
+export function addPassXp(save, day, r) {
+  const p = passOf(save, day);
+  if (!p) return { xp: 0, levels: [] };
+  let xp = (r.xp ?? 0) + passXpOf(r);
+  if (r.dailyWin) {
+    if (save.pass?.dailyDay !== day) xp += PASS.xp.dailyWin;
+  }
+  save.pass = { month: p.month, xp: p.xp + xp, ...(r.dailyWin ? { dailyDay: day } : save.pass?.month === p.month && save.pass.dailyDay ? { dailyDay: save.pass.dailyDay } : {}) };
+  const now = passOf(save, day), levels = [];
+  for (let lv = p.level + 1; lv <= now.level; lv++) {
+    const got = passReward(lv, p.month, save.level ?? 1);
+    if (got.coins) save.coins += got.coins;
+    for (const [id, n] of Object.entries(got.items ?? {})) save.items[id] = (save.items[id] ?? 0) + n;
+    if (got.perk) {
+      save.passGear ??= { owned: [], on: [] };
+      if (!save.passGear.owned.includes(got.perk)) { save.passGear.owned.push(got.perk); save.passGear.on.push(got.perk); }
+    }
+    if (got.skin && !save.skins.includes(got.skin)) save.skins.push(got.skin);
+    if (lv === PASS.levels) save.passDone = [...new Set([...(save.passDone ?? []), p.month])];
+    levels.push({ level: lv, ...got });
+  }
+  return { xp, levels };
+}
+// The pass look worn for a part ('pet' or 'shots'): its kind ('arctic', 'ice'), or null.
+export const passGearOn = (save, part) => (save.passGear?.on ?? []).find((g) => g.startsWith(`${part}:`))?.split(':')[1] ?? null;
+export function togglePassGear(save, id) {
+  if (!save.passGear?.owned.includes(id)) return false;
+  const on = save.passGear.on;
+  save.passGear.on = on.includes(id) ? on.filter((g) => g !== id) : [...on.filter((g) => g.split(':')[0] !== id.split(':')[0]), id];
+  return true;
 }

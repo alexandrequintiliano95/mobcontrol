@@ -1,5 +1,5 @@
 // DOM interface: HUD, menus and toasts. Buttons carry data-action attributes.
-import { WEAPONS, UPGRADES, MODIFIERS, CARDS, COINS, ITEMS, SKINS, STREAK, BOSS_NAMES, ACHIEVEMENTS, PET, PET_SPECS, DAILY, SURVEY } from './config.js';
+import { PASS, WEAPONS, UPGRADES, MODIFIERS, CARDS, COINS, ITEMS, SKINS, STREAK, BOSS_NAMES, ACHIEVEMENTS, PET, PET_SPECS, DAILY, SURVEY } from './config.js';
 import { itemCost, upgradeCost, missionText, missionPay, upgradeLocked, streakPay, trainCost, canTrain, meritOf, rankOf, dailyDay, wornSkin, emperorReady, weekCrownReady } from './progress.js';
 import { helpSections } from './help.js';
 import { SOUND_GROUPS } from './audio.js';
@@ -137,7 +137,7 @@ export function specIcon(doc, id, gold = false) {
 
 export function createUi(doc) {
   const $ = (id) => doc.getElementById(id);
-  const screens = { menu: $('screen-menu'), pause: $('screen-pause'), won: $('screen-won'), lost: $('screen-lost'), shop: $('screen-shop'), help: $('screen-help'), rank: $('screen-rank'), account: $('screen-account'), sound: $('screen-sound') };
+  const screens = { menu: $('screen-menu'), pause: $('screen-pause'), won: $('screen-won'), lost: $('screen-lost'), shop: $('screen-shop'), help: $('screen-help'), rank: $('screen-rank'), account: $('screen-account'), sound: $('screen-sound'), pass: $('screen-pass') };
   const hud = $('hud');
   const toastEl = $('hud-toast');
   let toastTimer = 0, splitTimer = 0;
@@ -159,10 +159,34 @@ export function createUi(doc) {
 
   return {
     onAction(fn) { handler = fn; },
+    // The season pass screen: this month's level, the bar to the next one and the 30 prizes (see PASS in config.js).
+    pass({ pass, start, track, left }) {
+      const months = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+      const monthName = (m) => `${months[Number(m.slice(5)) - 1]} de ${m.slice(0, 4)}`;
+      const per = track.perLevel, done = pass ? pass.level : 0;
+      $('pass-head').textContent = pass ? `${monthName(pass.month).toUpperCase()} · NÍVEL ${done} DE ${track.levels}` : `COMEÇA EM 1º DE ${monthName(start).toUpperCase()}`;
+      const into = pass ? (done >= track.levels ? per : pass.xp - done * per) : 0;
+      $('pass-fill').style.width = `${Math.round((100 * into) / per)}%`;
+      $('pass-info').textContent = !pass ? 'Vença operações, faça missões e o desafio do dia para subir de nível. Cada nível dá um prêmio, e o 30 dá um uniforme que nunca mais volta.'
+        : done >= track.levels ? `Passe completo! Um novo começa no dia 1º.`
+          : `${into} de ${per} pontos para o nível ${done + 1}. ${left} ${left === 1 ? 'dia' : 'dias'} para acabar. Vitória dá ${track.xp.win} (+${track.xp.star} por estrela a mais), missão do dia ${track.xp.dailyMission}, missão de desafio ${track.xp.longMission} e desafio do dia vencido ${track.xp.dailyWin}.`;
+      $('pass-track').replaceChildren(...track.rewards.map((r) => {
+        const row = doc.createElement('div');
+        row.className = `pass-row${r.level <= done ? ' got' : ''}${r.skin || r.perk ? ' big' : ''}`;
+        const lv = doc.createElement('b'); lv.textContent = String(r.level);
+        const what = doc.createElement('span'); what.textContent = r.label;
+        const st = doc.createElement('i'); st.textContent = r.level <= done ? 'RECEBIDO' : r.skin ? 'EXCLUSIVO' : '';
+        row.append(lv, what, st);
+        return row;
+      }));
+      const next = $('pass-track').children[Math.max(0, done - 2)];
+      next?.scrollIntoView?.({ block: 'start' });
+    },
     show(screen, data = {}) {
       for (const [name, el] of Object.entries(screens)) el.hidden = name !== screen;
-      hud.hidden = screen === 'menu' || screen === 'shop' || screen === 'help' || screen === 'rank' || screen === 'account' || screen === 'sound';
+      hud.hidden = screen === 'menu' || screen === 'shop' || screen === 'help' || screen === 'rank' || screen === 'account' || screen === 'sound' || screen === 'pass';
       if (screen === 'help') this.help();
+      if (screen === 'pass') this.pass(data);
       if (screen === 'menu') {
         $('menu-level').textContent = `Operação ${data.level ?? 1}`;
         $('menu-coins').textContent = String(data.coins ?? 0);
@@ -189,7 +213,9 @@ export function createUi(doc) {
           const el = doc.createElement('div');
           el.textContent = `MISSÃO: ${missionText(id).toUpperCase()} +${id.paid}`;
           return el;
-        }), ...(data.medals ?? []).map((m) => {
+        }), ...(data.pass?.xp ? [Object.assign(doc.createElement('div'), { className: 'pass-line', textContent: `PASSE: +${data.pass.xp} PONTOS` })] : []),
+        ...(data.pass?.levels ?? []).map((l) => Object.assign(doc.createElement('div'), { className: 'pass-line up', textContent: `PASSE NÍVEL ${l.level}: ${l.label.toUpperCase()}` })),
+        ...(data.medals ?? []).map((m) => {
           const el = doc.createElement('div');
           el.className = 'medal';
           el.textContent = `CONQUISTA: ${m.label.toUpperCase()} +${m.reward.toLocaleString('pt-BR')}`;
@@ -309,6 +335,8 @@ export function createUi(doc) {
           const badge = el('rank-badge-mini', r.medals ? `${rk.label} · ${r.medals} ${r.medals === 1 ? 'medalha' : 'medalhas'}` : rk.label);
           // The permanent badge: how many days the player won the daily challenge.
           if (r.titles > 0) badge.append(titlesBadge(doc, r.titles));
+          // Season passes finished: a snowflake chip with the count.
+          if (r.passes > 0) badge.append(el('pass-badge', `❄ ${r.passes}`));
           who.append(badge);
           person.append(emblemEl(doc, rk.index));
         }
@@ -625,15 +653,23 @@ export function createUi(doc) {
       } else if (tab === 'skins') {
         const today = dailyDay(), wearing = wornSkin(save, today), prized = wearing !== save.skin;
         const weekly = weekCrownReady(save, today), weekOn = weekly && save.weekCrown.on, emperorOn = !weekly && emperorReady(save, today) && save.emperor.on;
-        rows = Object.entries(SKINS).map(([id, sk]) => {
+        // Pass uniforms only show once won (they are never for sale).
+        rows = Object.entries(SKINS).filter(([id, sk]) => !sk.pass || save.skins?.includes(id)).map(([id, sk]) => {
           const owned = save.skins?.includes(id), worn = save.skin === id && !prized;
-          const r = row(sk.label, owned ? (worn ? 'Em uso' : 'Toque para usar') : 'Uniforme do esquadrão', null,
+          const r = row(sk.label, sk.pass ? `Prêmio do passe${worn ? ' · em uso' : ''}` : owned ? (worn ? 'Em uso' : 'Toque para usar') : 'Uniforme do esquadrão', null,
             owned ? button(`skin-pick:${id}`, worn ? 'EM USO' : 'USAR', worn) : button(`skin-buy:${id}`, String(sk.cost), coins < sk.cost), worn ? 'worn' : '');
-          const sw = el('div', 'shop-swatch');
-          sw.style.background = `#${sk.uniform.toString(16).padStart(6, '0')}`;
+          const sw = el('div', `shop-swatch${sk.pass ? ` ${id}` : ''}`);
+          if (!sk.pass) sw.style.background = `#${sk.uniform.toString(16).padStart(6, '0')}`;
           r.prepend(sw);
           return r;
         });
+        // Looks won in the season pass (the dog, the shots): on or off, with any uniform.
+        for (const g of save.passGear?.owned ?? []) {
+          const on = save.passGear.on.includes(g);
+          const r = row(PASS.gear[g], 'Prêmio do passe · vale com qualquer uniforme', null, button(`passgear:${g.replace(':', '.')}`, on ? 'EM USO' : 'USAR', false), on ? 'worn' : '');
+          r.prepend(el('div', 'shop-swatch arctic'));
+          rows.push(r);
+        }
         // The emperor: only for yesterday's daily champion, today (looks only; the uniform from before comes back).
         if (weekCrownReady(save, today)) {
           const r = row('Imperador', 'Exclusivo de quem venceu mais operações na semana passada, até domingo à meia-noite', null,

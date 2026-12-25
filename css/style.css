@@ -561,3 +561,20 @@ button.big.daily-btn { padding: 6px 12px; }
 }
 @keyframes flame-flicker { 50% { transform: scale(1.12, 0.92) rotate(-4deg); filter: drop-shadow(0 0 4px #ffb347) brightness(1.3); } }
 .shop-swatch.phoenix { background: linear-gradient(135deg, #f3eee6 0 45%, #ff6a1a 45% 55%, #f3eee6 55%); box-shadow: 0 0 8px #ff7a1a; }
+
+/* Season pass: the button, the bar and the track of 30 prizes. */
+.pass-btn { border-color: #5fd4ff; color: #bfeeff; }
+.pass-bar { width: min(320px, 90vw); height: 12px; border-radius: 6px; background: #ffffff22; overflow: hidden; }
+.pass-bar div { height: 100%; background: linear-gradient(90deg, #5fd4ff, #e6f8ff); }
+.pass-track { display: flex; flex-direction: column; gap: 4px; width: min(340px, 92vw); max-height: 52vh; overflow-y: auto; padding-bottom: 8px; }
+.pass-row { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px; background: #ffffff10; border: 2px solid #ffffff22; font-weight: 800; font-size: 14px; text-align: left; }
+.pass-row b { font-size: 16px; color: #bfeeff; text-align: center; }
+.pass-row i { font-style: normal; font-size: 11px; color: #9be8a6; }
+.pass-row.big { border-color: #5fd4ff; background: #5fd4ff1f; }
+.pass-row.big i { color: #bfeeff; }
+.pass-row.got { opacity: 0.6; }
+.pass-row.got i { color: #9be8a6; }
+.missions-done div.pass-line { background: rgba(95, 212, 255, 0.15); border-color: #5fd4ff; color: #e6f8ff; }
+.missions-done div.pass-line.up { background: rgba(95, 212, 255, 0.28); }
+.shop-swatch.arctic { background: linear-gradient(135deg, #f4f8fb 0 30%, #8e9aa6 30% 42%, #f4f8fb 42% 62%, #4f5a66 62% 72%, #dfe6ec 72%); box-shadow: 0 0 8px #5fd4ff; }
+.pass-badge { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 6px; background: #5fd4ff33; border: 1px solid #5fd4ff; color: #e6f8ff; font-weight: 900; font-size: 11px; line-height: 15px; }

@@ -468,4 +468,21 @@ export const SKINS = deepFreeze({
   black: { label: 'Forças especiais', cost: 1600, uniform: 0x2a2d33, pants: 0x1b1d21, helmet: 0x15171b, pack: 0x33373f },
   red: { label: 'Vermelho', cost: 1600, uniform: 0xc0392b, pants: 0x7a2018, helmet: 0x8e2a20, pack: 0x9c2f24 },
   gold: { label: 'Dourado', cost: 6000, uniform: 0xe0b23a, pants: 0x9c7a1f, helmet: 0xf2c94c, pack: 0xb8901f },
+  // Prizes of the season pass (`pass`: the month): never for sale, only for who reaches level 30 that month.
+  arctic: { label: 'Camuflado Ártico', cost: 0, pass: '2027-01', uniform: 0xdfe6ec, pants: 0x8e9aa6, helmet: 0xeef3f7, pack: 0xc9d3dc },
+});
+
+// Season pass (the owner asked, 2026-12-25): every Brasília month, 30 levels of `perLevel` points each, starting over
+// on the 1st. Points: a won operation (normal or river) and its stars, each mission done, and the daily challenge won
+// (once a day). Every level pays coins (`coins` x a 3-star win of the player's operation: 232 on Operation 120), except the ones with `items`
+// and the looks of the month (`seasons`): level 10 the dog, 20 the shots, 30 the uniform, kept for good. Calibrated so
+// about 20 minutes a day (12 wins, 3 daily missions, the challenge) end it in the month.
+export const PASS = deepFreeze({
+  from: '2027-01', levels: 30, perLevel: 250, coins: 2,
+  xp: { win: 10, star: 5, dailyMission: 25, longMission: 100, dailyWin: 20 },
+  items: { 5: { grenade: 3 }, 15: { airstrike: 1, medkit: 1 }, 25: { speed: 2 } },
+  seasons: {
+    '2027-01': { name: 'Inverno', skin: 'arctic', perks: { 10: 'pet:arctic', 20: 'shots:ice' } },
+  },
+  gear: { 'pet:arctic': 'Cão ártico', 'shots:ice': 'Tiros de gelo' },
 });
