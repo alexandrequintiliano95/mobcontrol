@@ -454,7 +454,13 @@ const PHOENIX = { bright: 0xffffff, gold: 0xefe9e2, deep: 0xff7a1a, dark: 0xb826
 export const phoenixArmorGeometry = () => goldArmorGeometry(PHOENIX, { visor: 0xffc21f, gem: 0xff5a1f, fire: true });
 export const phoenixLegGeometry = () => goldLegGeometry(PHOENIX);
 export const phoenixPetGeometry = () => dogGeometry({ fur: 0xf3eee6, dark: 0xff6a1a, bone: 0xffb347, eye: 0xffc21f, glow: 0xff7a1a, mouth: 0x5a1a00, nose: 0x2a1206 });
-export function goldArmorGeometry(GOLD = GOLD_LOOK, { visor = 0x6ff3ff, gem = 0x7ff7ff, crestEdge = 0xfff3b0, crown = false, fire = false } = {}) {
+// Camuflado Ártico (the season pass prize of January 2027): white and grey armor with grey camouflage patches, an ice
+// blue visor and ice crystals on the shoulders and the helmet.
+const ARCTIC = { bright: 0xf4f8fb, gold: 0xdfe6ec, deep: 0x8e9aa6, dark: 0x4f5a66, chrome: 0x1c2630, helm: 0xeef3f7, shoulder: 0xc9d3dc };
+export const arcticArmorGeometry = () => goldArmorGeometry(ARCTIC, { visor: 0x5fd4ff, gem: 0x9fe6ff, ice: true });
+export const arcticLegGeometry = () => goldLegGeometry(ARCTIC);
+export const arcticPetGeometry = () => dogGeometry({ fur: 0xe8eef3, dark: 0x7d8a96, bone: 0xbfe9ff, eye: 0x5fd4ff, glow: 0x7fdcff, mouth: 0x1c2630, nose: 0x1c2630 });
+export function goldArmorGeometry(GOLD = GOLD_LOOK, { visor = 0x6ff3ff, gem = 0x7ff7ff, crestEdge = 0xfff3b0, crown = false, fire = false, ice = false } = {}) {
   const smooth = (r, w = 12, h = 8) => new SphereGeometry(r, w, h);
   const dome = (r) => new SphereGeometry(r, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2);
   const metal = mergeColored([
@@ -479,7 +485,14 @@ export function goldArmorGeometry(GOLD = GOLD_LOOK, { visor = 0x6ff3ff, gem = 0x
         Math.sin((k / 8) * Math.PI * 2) * 0.17, 1.09, Math.cos((k / 8) * Math.PI * 2) * 0.17)),     // crown points
       part(new ConeGeometry(0.05, 0.16, 5), GOLD.bright, -0.3, 0.76, -0.01, 0, 0, Math.PI / 5), // shoulder spikes
       part(new ConeGeometry(0.05, 0.16, 5), GOLD.bright, 0.3, 0.76, -0.01, 0, 0, -Math.PI / 5),
-    ] : fire ? [] : [part(box(0.03, 0.1, 0.3), GOLD.gold, 0, 1.05, 0.02)]),         // crest
+    ] : fire || ice ? [] : [part(box(0.03, 0.1, 0.3), GOLD.gold, 0, 1.05, 0.02)]),         // crest
+    ...(ice ? [
+      // Camouflage patches: grey blots over the white chest, arms and back pack.
+      ...[[-0.1, 0.5, -0.17, 0.13, 0.08], [0.1, 0.64, -0.17, 0.1, 0.06], [0.12, 0.47, -0.17, 0.08, 0.07], [-0.11, 0.66, -0.17, 0.06, 0.05],
+        [-0.06, 0.62, 0.235, 0.14, 0.08], [0.07, 0.49, 0.235, 0.11, 0.07]]
+        .map(([x, y, z, w, h], k) => part(box(w, h, 0.02), k % 2 ? GOLD.deep : GOLD.dark, x, y, z, 0, 0, k * 0.7)),
+      ...[-1, 1].flatMap((sd) => [part(box(0.07, 0.1, 0.02), GOLD.dark, sd * 0.235, 0.53, -0.12, -0.6), part(box(0.08, 0.05, 0.02), GOLD.deep, sd * 0.24, 0.72, -0.1, 0, 0, sd * 0.5)]),
+    ] : []),
     part(smooth(0.15), GOLD.chrome, 0, 0.82, 0),                       // face mask (dark chrome)
     part(box(0.3, 0.04, 0.05), GOLD.bright, 0, 0.92, -0.14),          // brow plate over the visor
     part(box(0.05, 0.12, 0.05), GOLD.gold, -0.13, 0.8, -0.1),         // cheek guards
@@ -494,7 +507,7 @@ export function goldArmorGeometry(GOLD = GOLD_LOOK, { visor = 0x6ff3ff, gem = 0x
     part(box(0.26, 0.055, 0.04), visor, 0, 0.84, -0.14),             // visor
     part(new IcosahedronGeometry(0.045, 0), gem, 0, 0.6, -0.18),   // chest gem
     ...(crown ? [part(new IcosahedronGeometry(0.035, 0), gem, 0, 1.02, -0.18)]          // crown jewel
-      : fire ? [] : [part(box(0.035, 0.035, 0.28), crestEdge, 0, 1.105, 0.02)]),           // crest edge
+      : fire || ice ? [] : [part(box(0.035, 0.035, 0.28), crestEdge, 0, 1.105, 0.02)]),           // crest edge
     ...(fire ? [
       // Crest of fire: three tongues of flame over the helmet.
       ...[[-0.06, 0.13, 0.04], [0, 0.2, -0.02], [0.06, 0.13, 0.06]].map(([x, h, z], k) => part(new ConeGeometry(0.05, h, 5), k === 1 ? 0xffd23f : 0xff6a1a, x, 1.02 + h / 2, z, -0.25)),
@@ -503,6 +516,12 @@ export function goldArmorGeometry(GOLD = GOLD_LOOK, { visor = 0x6ff3ff, gem = 0x
       // Wings of fire on the back: three feathers each side, fanning out and up.
       ...[-1, 1].flatMap((sd) => [0, 1, 2].map((k) => partS(new ConeGeometry(0.07, 0.55 - k * 0.1, 4), [0xff4a12, 0xff8a1f, 0xffc23a][k],
         sd * (0.22 + k * 0.08), 0.72 + k * 0.05, 0.26, 1, 1, 0.25, 0.35, 0, -sd * (0.9 + k * 0.35)))),
+    ] : []),
+    ...(ice ? [
+      // Ice crystals: a crown of shards on the helmet and clusters on the shoulders, pale blue and shining.
+      ...[[-0.07, 0.14, 0.03, 0.25], [0, 0.22, -0.01, 0], [0.07, 0.15, 0.05, -0.25]].map(([x, h, z, rz]) => part(new ConeGeometry(0.035, h, 4), 0xbfeeff, x, 1.02 + h / 2, z, -0.15, 0, rz)),
+      ...[-1, 1].flatMap((sd) => [[0.18, -0.35], [0.13, 0.1], [0.11, -0.8]].map(([h, rz], k) => part(new ConeGeometry(0.03, h, 4), k ? 0x9fe6ff : 0xdff7ff,
+        sd * (0.24 + k * 0.03), 0.78 + h / 2 - 0.04, 0.02 - k * 0.04, 0, 0, -sd * (0.35 + rz)))),
     ] : []),
   ]);
   return { metal, glow };
