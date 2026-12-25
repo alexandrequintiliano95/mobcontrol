@@ -38,6 +38,28 @@ test('the best run of the day keeps its record points; a worse one does not repl
   assert.equal(normalizeSave({ ...saveData(save), daily: { day, best: 9, paid: false, splits: [{ soldiers: 'x' }] } }).daily.splits, null);
 });
 
+test('during a try, the comparison is with the leader of the day (the owner asked); one soldier is singular', () => {
+  assert.deepEqual(splitNote({ soldiers: 72, kills: 150 }, { soldiers: 73, kills: 140 }, 'leader'),
+    { soldiers: '-1 SOLDADO EM RELAÇÃO AO 1º', kills: '+10 ZUMBIS ELIMINADOS', better: false });
+  assert.equal(splitNote({ soldiers: 73, kills: 140 }, { soldiers: 73, kills: 140 }, 'leader').soldiers, 'MESMOS SOLDADOS DO 1º');
+  assert.equal(splitNote({ soldiers: 75, kills: 140 }, { soldiers: 73, kills: 140 }).soldiers, '+2 SOLDADOS EM RELAÇÃO AO RECORDE');
+});
+
+test("the server keeps the record points of each player's best try and hands the leader's to the others", async () => {
+  const { redis, who, send } = await setup();
+  const sp = (n) => [{ soldiers: n, kills: 10 }, { soldiers: n + 1, kills: 20 }, { soldiers: n + 2, kills: 30 }, { soldiers: n + 3, kills: 40 }];
+  await send('Ana', 300, 0, sp(70));
+  await send('Bia', 250, 1000, sp(60));
+  const r = await dailyStanding({ token: who.Bia.token, day: dailyDay(NOW) }, redis, at(2000));
+  assert.deepEqual(r.leader.splits, sp(70));
+  assert.equal(r.leader.me, false);
+  const mine = await dailyStanding({ token: who.Ana.token, day: dailyDay(NOW) }, redis, at(2000));
+  assert.equal(mine.leader.me, true);
+  // Junk is not kept.
+  await send('Caio', 400, 3000, [{ soldiers: 'x' }]);
+  assert.equal((await dailyStanding({ token: who.Bia.token, day: dailyDay(NOW) }, redis, at(4000))).leader.splits, null);
+});
+
 test('the comparison says how many soldiers and zombies ahead or behind the record, green when better', () => {
   assert.deepEqual(splitNote({ soldiers: 72, kills: 150 }, { soldiers: 60, kills: 125 }),
     { soldiers: '+12 SOLDADOS EM RELAÇÃO AO RECORDE', kills: '+25 ZUMBIS ELIMINADOS', better: true });
@@ -53,7 +75,7 @@ async function setup() {
   const redis = fakeRedis();
   const who = {};
   for (const [name, pw] of [['Ana', 'segredo1'], ['Bia', 'segredo2'], ['Caio', 'segredo3'], ['Duda', 'segredo4']]) who[name] = await signUp({ username: name, password: pw, email: `${name}@x.com` }, redis);
-  const send = async (name, points, ms) => { await redis([['DEL', `rank:wait:${who[name].user.id}`]]); return submitScore(score({ token: who[name].token, daily: { day: dailyDay(NOW), score: points } }), redis, at(ms)); };
+  const send = async (name, points, ms, splits) => { await redis([['DEL', `rank:wait:${who[name].user.id}`]]); return submitScore(score({ token: who[name].token, daily: { day: dailyDay(NOW), score: points, ...(splits && { splits }) } }), redis, at(ms)); };
   return { redis, who, send };
 }
 
@@ -67,7 +89,7 @@ test('the standing tells the place, the one just above, the leader and the pot',
   assert.equal(r.ok, true);
   assert.equal(r.rank, 4); assert.equal(r.score, 120); assert.equal(r.players, 4);
   assert.deepEqual(r.above, { name: 'Caio', score: 200 });
-  assert.deepEqual(r.leader, { name: 'Ana', score: 300 });
+  assert.deepEqual(r.leader, { name: 'Ana', score: 300, splits: null, me: false });
   assert.equal(r.pot, 0);
   // Time left to the end of the Brasília day.
   assert.ok(r.endsIn > 0 && r.endsIn <= 86400000);

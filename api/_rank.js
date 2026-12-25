@@ -28,6 +28,10 @@ const keyOf = (board, now) => (board === 'week' ? `rank:s${SEASON}:week:${weekKe
 const dailyKey = (day) => `rank:s${SEASON}:daily:${day}`;
 // Who lost the top of a day's daily board and was not told yet: account id -> when (see lostLead).
 const lostKey = (day) => `rank:s${SEASON}:lost:${day}`;
+// Each player's record points of the day's best try ({ soldiers, kills } at 25, 50, 75% and at the boss).
+const splitsKey = (day) => `rank:s${SEASON}:dsplits:${day}`;
+const cleanSplits = (sp) => (Array.isArray(sp) && sp.length === 4 && sp.every((x) => x === null || (Number.isInteger(x?.soldiers) && Number.isInteger(x?.kills) && x.soldiers >= 0 && x.soldiers <= 300 && x.kills >= 0 && x.kills <= 5000))
+  ? sp.map((x) => x && { soldiers: x.soldiers, kills: x.kills }) : null);
 // The owner's two accounts are held at `max` points on the daily board up to that day (included), so the others get ahead
 // (he asked, 2026-12-22). It is done here because the game sends the day's best again with every score.
 // Ended early on 2026-12-23 (the owner asked): 22/12 was the last capped day.
@@ -126,6 +130,9 @@ export async function submitScore(body, redis, now = new Date()) {
       notices.push([front[0], { tag: 'lead', title: 'VOCÊ PERDEU A LIDERANÇA!', body: `${s.name} passou você no desafio de hoje. Jogue de novo para voltar ao 1º.` }]);
     }
     cmds.push(['ZADD', dailyKey(d.day), 'GT', String(mine), s.id], ['EXPIRE', dailyKey(d.day), String(KEEP_S)]);
+    // The record points of this player's best try (see splitAt): the others compare their tries with the leader's.
+    const sp = cleanSplits(d.splits);
+    if (sp) cmds.push(['HSET', splitsKey(d.day), s.id, JSON.stringify(sp)], ['EXPIRE', splitsKey(d.day), String(60 * 60 * 48)]);
   }
   // Player log for the owner (tools/player-log.mjs): per Brasília day and account, when it first and last sent a
   // score, the operation then and now, and the run count then and now (`played`, the total of runs in the save).
@@ -413,7 +420,10 @@ export async function dailyStanding(body, redis, now = new Date()) {
   }
   if (!ids.length) return out;
   const [names] = await redis([['HMGET', 'rank:names', ...ids]]);
-  out.leader = { name: names[0] ?? '???', score: Math.floor(Number(top[1])) };
+  const [lead] = await redis([['HGET', splitsKey(day), top[0]]]);
+  let splits = null;
+  try { splits = cleanSplits(JSON.parse(lead ?? 'null')); } catch { splits = null; }
+  out.leader = { name: names[0] ?? '???', score: Math.floor(Number(top[1])), splits, me: top[0] === user.id };
   if (aboveFlat?.length) out.above = { name: names[1] ?? '???', score: Math.floor(Number(aboveFlat[1])) };
   return out;
 }

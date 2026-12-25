@@ -91,6 +91,9 @@ export function newsFor(storage, isNewPlayer) {
 export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id); } catch { /* ignore */ } }
 
 export const UPDATES = Object.freeze([
+  ['25/12/2026', [
+    'No desafio do dia, o aviso de soldados a mais ou a menos agora compara com quem está em 1º (com o seu recorde, se o 1º for você).',
+  ]],
   ['24/12/2026', [
     'Avisos no celular: quando alguém passar você no desafio do dia ou no prêmio semanal, e quando tiver prêmio esperando (o jogo pergunta antes).',
     'O barril do tanque não aparece mais depois do último portão, colado no chefão.',

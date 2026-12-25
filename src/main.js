@@ -197,6 +197,9 @@ const shareScore = () => {
 // Daily challenge rivalry: the place before this try (for "you went up from 5th to 2nd") and the record points of
 // this try (see splitAt), compared with the best try of the day as they are passed.
 let standBefore = null, splits = [null, null, null, null], splitNext = 0;
+// The day's leader's record points (null when the player leads or they are unknown: then the player's own record).
+let leaderSplits = null;
+const keepLeader = (r) => { leaderSplits = r?.leader && !r.leader.me && Array.isArray(r.leader.splits) ? r.leader.splits : null; };
 async function askStanding(day) {
   if (!auth || testRun()) return null;
   const r = await fetchStanding(auth.token, day);
@@ -210,6 +213,7 @@ async function showStanding(day, sent) {
   const status = await sent;
   const r = status === 200 ? await askStanding(day) : null;
   if (r?.rank) standBefore = r.rank;
+  if (r) keepLeader(r);
   standLines = r ? standingLines(r, before) : ['SEM CONEXÃO: SUA PONTUAÇÃO SOBE QUANDO A INTERNET VOLTAR.'];
   if (state === 'won' && dailyRun) ui.dailyStanding(standLines);
 }
@@ -534,7 +538,7 @@ function firstOpsLines() {
 function play(bonus = null, daily = null) {
   bonusOp = bonus;
   // Entering the daily challenge (not a replay of it): where the player stood before trying.
-  if (daily && dailyRun?.day !== daily.day) { standBefore = null; askStanding(daily.day).then((r) => { if (r?.rank) standBefore = r.rank; }); }
+  if (daily && dailyRun?.day !== daily.day) { standBefore = null; leaderSplits = null; askStanding(daily.day).then((r) => { if (r?.rank) standBefore = r.rank; keepLeader(r); }); }
   dailyRun = daily;
   newGame();
   countdown = DEMO ? 0 : 3.6;
@@ -869,8 +873,10 @@ function checkSplits() {
   const reached = splitAt(game.squad.z / game.level.length, game.phase);
   while (splitNext <= reached) {
     splits[splitNext] = { soldiers: game.soldiers.length, kills: game.kills };
-    const rec = save.daily?.day === dailyRun.day ? save.daily.splits?.[splitNext] : null;
-    const note = splitNote(splits[splitNext], rec);
+    // Against the day's leader (the owner asked); the player's own record when leading or with no leader known.
+    const lead = leaderSplits?.[splitNext];
+    const rec = lead ?? (save.daily?.day === dailyRun.day ? save.daily.splits?.[splitNext] : null);
+    const note = splitNote(splits[splitNext], rec, lead ? 'leader' : 'record');
     if (note) ui.splitNote(note, splitNext);
     splitNext++;
   }

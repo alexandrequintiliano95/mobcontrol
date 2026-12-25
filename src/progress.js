@@ -272,7 +272,7 @@ export const rankingScore = (save, week) => ({
   level: Math.max(0, save.level - 1), stars: save.rank.stars, missions: save.rank.missions,
   coins: save.rank.coins, week, weekWins: save.rank.week === week ? save.rank.weekWins : 0,
   merit: meritOf(save), gold: save.skin === 'gold', medals: (save.achievements ?? []).length, played: save.stats?.runs ?? 0, seconds: Math.round(save.stats?.seconds ?? 0),
-  ...(save.daily?.day && { daily: { day: save.daily.day, score: save.daily.best } }),
+  ...(save.daily?.day && { daily: { day: save.daily.day, score: save.daily.best, ...(save.daily.splits && { splits: save.daily.splits }) } }),
 });
 
 // Achievements: adds a run (or nothing, `r` null, after a purchase) to the totals and unlocks every achievement whose
@@ -490,13 +490,15 @@ export function splitAt(progress, phase) {
   SPLITS.forEach((p, i) => { if (progress >= p) k = i; });
   return k;
 }
-// How a run stands against the record at a record point: { soldiers, kills, better } texts, or null with no record.
-export function splitNote(now, rec) {
+// How a run stands at a record point against `rec`: the day's leader (`vs` 'leader'; the owner asked, 2026-12-25) or
+// the player's own record (when the player leads, or the leader's points are unknown). Texts, or null with nothing.
+export function splitNote(now, rec, vs = 'record') {
   if (!rec || !now) return null;
   const ds = now.soldiers - rec.soldiers, dk = now.kills - rec.kills;
   const sign = (v) => (v > 0 ? `+${v}` : `${v}`);
+  const who = vs === 'leader' ? { to: 'AO 1º', of: 'DO 1º' } : { to: 'AO RECORDE', of: 'DO RECORDE' };
   return {
-    soldiers: ds ? `${sign(ds)} SOLDADOS EM RELAÇÃO AO RECORDE` : 'MESMOS SOLDADOS DO RECORDE',
+    soldiers: ds ? `${sign(ds)} ${Math.abs(ds) === 1 ? 'SOLDADO' : 'SOLDADOS'} EM RELAÇÃO ${who.to}` : `MESMOS SOLDADOS ${who.of}`,
     kills: `${sign(dk)} ZUMBIS ELIMINADOS`,
     better: ds > 0 || (ds === 0 && dk > 0),
   };
