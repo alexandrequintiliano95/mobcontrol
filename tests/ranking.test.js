@@ -273,3 +273,29 @@ test('whoever is overtaken at the top of the daily challenge is told once, unles
   assert.equal(await ask('Bia'), null, 'back in front');
   assert.equal((await lostLead({ token: 'nope-nope-nope-nope-nope' }, redis, NOW)).status, 401);
 });
+
+test('a hidden account (the owner\'s test account) is never on any board, adds nothing to the pot and is not logged', async () => {
+  const { HIDDEN_ACCOUNTS } = await import('../src/config.js');
+  const { signUp, sendFeedback, readFeedback } = await import('../api/_account.js');
+  const { addDailyWin } = await import('../api/_rank.js');
+  const { dailyDay } = await import('../src/progress.js');
+  const redis = fakeRedis();
+  const t = await signUp({ username: 'teste', password: 'segredo1', email: 't@x.com' }, redis);
+  const ana = await signUp({ username: 'Ana', password: 'segredo1', email: 'a@x.com' }, redis);
+  // Make the new account the hidden one, keeping its session.
+  const hiddenId = HIDDEN_ACCOUNTS[0];
+  await redis([['HSET', 'account:teste', 'id', hiddenId], ['HSET', 'account:names', hiddenId, 'teste']]);
+  const [raw] = await redis([['GET', `session:${t.token}`]]);
+  if (raw) await redis([['SET', `session:${t.token}`, raw.replace(t.user.id, hiddenId)]]);
+  const now = new Date('2026-12-28T15:00:00Z');
+  const s = await submitScore({ token: t.token, level: 300, stars: 10, missions: 1, coins: 9, week: weekKey(now), weekWins: 3, daily: { day: dailyDay(now), score: 5000 } }, redis, now);
+  assert.equal(s.status, 200);
+  await submitScore({ token: ana.token, level: 20, stars: 10, missions: 1, coins: 9, week: weekKey(now), weekWins: 1 }, redis, now);
+  for (const b of ['level', 'week']) assert.deepEqual((await readBoard(b, ana.user.id, redis, now)).rows.map((r) => r.name), ['Ana']);
+  assert.equal((await readBoard('daily', ana.user.id, redis, now, dailyDay(now))).rows.length, 0);
+  assert.equal((await addDailyWin({ token: t.token, day: dailyDay(now), stars: 3 }, redis, now)).added, 0);
+  await sendFeedback({ token: t.token, survey: 'x', choice: 'ok', text: '', level: 300, wins: 1 }, redis, now);
+  assert.equal((await readFeedback('x', redis)).length, 0);
+  const [log] = await redis([['HGET', `log:s3:${dailyDay(now)}`, hiddenId]]);
+  assert.equal(log, null);
+});

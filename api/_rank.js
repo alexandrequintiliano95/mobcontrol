@@ -2,7 +2,7 @@
 // not exposed as functions by Vercel. Scores live in Redis sorted sets, one per board; names in one hash.
 import { weekKey } from '../src/week.js';
 import { cleanName } from '../src/ranking.js';
-import { WEEK_PRIZE, SEASON, DAILY } from '../src/config.js';
+import { WEEK_PRIZE, SEASON, DAILY, HIDDEN_ACCOUNTS } from '../src/config.js';
 import { dailyDay, dailyFor, dailyPot } from '../src/progress.js';
 import { champStandings, weekOf, weekDays, champPrize } from '../src/champ.js';
 import { sessionUser } from './_account.js';
@@ -94,6 +94,8 @@ export async function submitScore(body, redis, now = new Date()) {
   if (!user) return { status: 401, ok: false, error: 'Entre na sua conta para aparecer no ranking.' };
   const s = checkScore(body, now, user);
   if (!s) return { status: 400, ok: false, error: 'pontuação inválida' };
+  // The owner's test account is on no board and in no log (HIDDEN_ACCOUNTS).
+  if (HIDDEN_ACCOUNTS.includes(s.id)) return { status: 200, ok: true };
   const [gate] = await redis([['SET', `rank:wait:${s.id}`, '1', 'NX', 'EX', String(SUBMIT_EVERY_S)]]);
   if (gate === null) return { status: 429, ok: false, error: 'aguarde um pouco' };
   const paceKey = `rank:s${SEASON}:pace:${s.id}`;
@@ -191,7 +193,7 @@ async function potAdd(id, w, redis, now) {
 export async function addDailyWin(body, redis, now = new Date()) {
   const user = await sessionUser(body?.token, redis);
   if (!user) return { status: 401, ok: false };
-  const r = await potAdd(user.id, { day: String(body?.day ?? ''), stars: body?.stars }, redis, now);
+  const r = HIDDEN_ACCOUNTS.includes(user.id) ? { added: 0 } : await potAdd(user.id, { day: String(body?.day ?? ''), stars: body?.stars }, redis, now);
   if (r.pot === undefined) { const [pot] = await redis([['GET', potKey(dailyDay(now))]]); r.pot = Number(pot ?? 0); }
   return { status: 200, ok: true, added: r.added, pot: r.pot, ...(r.closed && { closed: true }) };
 }

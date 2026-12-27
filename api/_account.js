@@ -4,7 +4,7 @@
 // older season's saves stay untouched).
 import { scrypt, randomBytes, randomUUID, timingSafeEqual, createHash } from 'node:crypto';
 import { promisify } from 'node:util';
-import { SEASON, RECORD, recordsRuns } from '../src/config.js';
+import { SEASON, RECORD, recordsRuns, HIDDEN_ACCOUNTS } from '../src/config.js';
 import { dailyDay } from '../src/progress.js';
 import { cloudWins, normalizeSave, progressOrder } from '../src/storage.js';
 
@@ -145,7 +145,7 @@ export async function getSave(token, redis, now = new Date(), opened = true) {
   const user = await sessionUser(token, redis);
   if (!user) return signedOut;
   // The game loads the save every time it opens: the owner's player log (see playerLog in _rank.js) counts it.
-  await logOpen(user.id, redis, now, opened).catch(() => {});
+  if (!HIDDEN_ACCOUNTS.includes(user.id)) await logOpen(user.id, redis, now, opened).catch(() => {});
   const [raw] = await redis([['GET', `save:s${SEASON}:${user.id}`]]);
   return { status: 200, ok: true, user, save: parsed(raw) };
 }
@@ -191,6 +191,7 @@ const FEEDBACK_CHOICES = ['easy', 'ok', 'hard'];
 export async function sendFeedback({ token, survey, choice, text, level, wins } = {}, redis, now = new Date()) {
   const user = await sessionUser(token, redis);
   if (!user) return { status: 401, ok: false, error: 'Entre de novo na sua conta.' };
+  if (HIDDEN_ACCOUNTS.includes(user.id)) return { status: 200, ok: true };
   if (typeof survey !== 'string' || !/^[a-z0-9-]{1,20}$/.test(survey)) return { status: 400, ok: false, error: 'pesquisa desconhecida' };
   if (!FEEDBACK_CHOICES.includes(choice)) return { status: 400, ok: false, error: 'Escolha uma opção.' };
   const note = typeof text === 'string' ? text.replace(/\s+/g, ' ').trim().slice(0, 500) : '';
