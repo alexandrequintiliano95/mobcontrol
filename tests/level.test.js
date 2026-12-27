@@ -114,7 +114,8 @@ test('from operation 50 no road carries more zombie hp (shields included) than D
   const { lateOf } = await import('../src/level.js');
   for (const n of [149, 150, 165, 214, 237]) {
     const l = generateLevel(n);
-    const cap = roadHpCap(n) * lateOf(n) * (l.modifiers.includes('doubleHorde') ? MODIFIERS.doubleHorde.horde : 1) * (l.modifiers.includes('runners') ? MODIFIERS.runners.horde : 1);
+    const { waveOf } = await import('../src/config.js');
+    const cap = roadHpCap(n) * lateOf(n) * waveOf(n) * (l.modifiers.includes('doubleHorde') ? MODIFIERS.doubleHorde.horde : 1) * (l.modifiers.includes('runners') ? MODIFIERS.runners.horde : 1);
     assert.ok(roadHp(l) <= cap + 1, `operação ${n}: ${Math.round(roadHp(l))} > ${Math.round(cap)}`);
   }
   // Below DIFFICULTY.roadHp.from nothing changes.
@@ -154,4 +155,20 @@ test('from DIFFICULTY.late.from on, the zombies of the road keep getting tougher
   const n = L.from + 300, a = generateLevel(n), hp = (l) => l.zombies.filter((z) => z.kind !== 'dog').reduce((s, z) => s + z.hp, 0);
   assert.equal(a.zombies.length, generateLevel(n).zombies.length);
   assert.ok(hp(a) > 0);
+});
+
+test('from WAVE.from on the operations come in waves of ten: five easy, three hard, a harder ninth, the hardest tenth', async () => {
+  const { WAVE, waveOf, waveLabel } = await import('../src/config.js');
+  assert.equal(waveOf(WAVE.from - 1), 1);
+  const ten = Array.from({ length: 10 }, (_, i) => waveOf(WAVE.from + i));
+  assert.deepEqual(ten, [...WAVE.steps]);
+  assert.ok(ten[0] < 1 && ten[5] > 1 && ten[8] > ten[5] && ten[9] > ten[8]);
+  assert.ok(Math.abs(ten.reduce((s, v) => s + v, 0) / 10 - 1) < 0.1, 'about neutral on average');
+  assert.equal(waveLabel(WAVE.from), null);
+  assert.ok(waveLabel(WAVE.from + 8)[0].includes('DIFÍCIL') && waveLabel(WAVE.from + 9)[0].includes('MUITO'));
+  assert.equal(waveLabel(100 + 9), null, 'not before it');  // Only where asked for (the test account): the same operation without the option has no wave.
+  const n = WAVE.from + 9, hp = (l) => l.zombies.filter((z) => z.kind !== 'dog').reduce((s, z) => s + z.hp, 0);
+  const plain = generateLevel(n), waved = generateLevel(n, 0, { waves: true });
+  assert.ok(!plain.waves && waved.waves);
+  assert.ok(Math.abs(hp(waved) / hp(plain) - WAVE.steps[9]) < 1e-6);
 });

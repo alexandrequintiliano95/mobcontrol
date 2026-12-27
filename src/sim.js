@@ -2,7 +2,7 @@
 import {
   ROAD_HALF, SQUAD_SPEED, STEER_SPEED, SOLDIER_RADIUS, SOLDIER_FOLLOW, MAX_SOLDIERS,
   BULLET_SPEED, BULLET_RANGE, KILL_REWARD, BARREL_RADIUS, RECRUIT_SPEED, WEAPONS, bossDps, BOSS_GAP,
-  GATE_PER_DAMAGE, GATE_MAX, GATE_FULL_SQUAD, TANK, ZOMBIES, ZOMBIE_ACTIVATE_DIST, ZOMBIE_HOMING, BOSS, BOSS_LATE, BOSS_HIGH, BOSS_LATER,
+  GATE_PER_DAMAGE, GATE_MAX, GATE_FULL_SQUAD, TANK, ZOMBIES, ZOMBIE_ACTIVATE_DIST, ZOMBIE_HOMING, BOSS, BOSS_LATE, BOSS_HIGH, BOSS_LATER, waveOf,
   CARDS, MODIFIERS, UPGRADE_TOUGHNESS, PLATOON, DOG, ITEMS, WEAPON_BARREL, BOSS_MINIONS, BOSS_SPECIALS, BOSS_RISE, SURPRISES, LENT_HOLD, JOIN_SECONDS, THEMES, PET, PET_SPECS, weaponDps, TUNING, tuningAt, gateTopOf,
  AIR_STRIKE } from './config.js';
 import { formationOffsets, formationHalfWidth, formationRadius, platoonOf, platoonCount } from './formation.js';
@@ -247,7 +247,7 @@ const bossSpec = (game) => {
   let spec = baseBossSpec(game);
   // High operations: faster punches, same life (see BOSS_LATER).
   const n = game.level.number;
-  if (n > BOSS_LATER.fromLevel) spec = { ...spec, killRate: spec.killRate * (1 + (BOSS_LATER.perHundred * (n - BOSS_LATER.fromLevel)) / 100) };
+  if (n > BOSS_LATER.fromLevel) spec = { ...spec, killRate: spec.killRate * (1 + (BOSS_LATER.perHundred * (n - BOSS_LATER.fromLevel)) / 100) * (game.level.waves ? waveOf(n) : 1) };
   if (isGiant(game)) spec = { ...spec, killRate: spec.killRate * MODIFIERS.giantBoss.killRate };
   if (game.boss.furious) spec = { ...spec, speed: spec.speed * BOSS_RISE.speed, chargerSpeed: spec.chargerSpeed * BOSS_RISE.speed, chase: spec.chase * BOSS_RISE.chase, killRate: spec.killRate * BOSS_RISE.killRate };
   return spec;

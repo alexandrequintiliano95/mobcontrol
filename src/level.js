@@ -2,7 +2,7 @@
 import { createRng } from './rng.js';
 import { BLUE_GATE_MAX, RED_GATE_MAX, FINAL_GATE_MAX, FINAL_GATE_LATE, WEAPON_BARREL, WEAPON_FROM, ROAD_HALF, WEAPONS, WEAPON_ORDER, ZOMBIES, MAX_SOLDIERS, BOSS_KINDS, TANK, SQUAD_SPEED, BOSS_GAP, BOSS, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL,
   MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, CARDS, CARD_FROM_LEVEL, DOG, BONUS, SPITTER_FROM, BAT_FROM, NEW_BOSSES_FROM, ALL_BOSS_KINDS,
-  THEME_BLOCK, THEME_CYCLE, THEMES, TUNING, tuningAt } from './config.js';
+  THEME_BLOCK, THEME_CYCLE, THEMES, TUNING, tuningAt, waveOf } from './config.js';
 import { applySurprise } from './surprises.js';
 
 // Difficulty knobs, grouped for tuning.
@@ -30,7 +30,7 @@ export const DIFFICULTY = {
   roadHp: { from: 50, base: 8500, perLevel: 25, max: 13000 },
   // From `from` on, every zombie of the road gets `perHundred` more life per 100 operations, on top of the cap (the
   // owner found the 700s easy on 2026-12-27: the cap stops growing at 230, so the road stayed the same from there).
-  late: { from: 230, perHundred: 0.4 },
+  late: { from: 230, perHundred: 0.15 },
 };
 
 // Most zombie hp (shields included) a road of operation n may carry, before modifiers (Infinity below roadHp.from).
@@ -77,7 +77,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 // The road is still laid out for the operation's own weapons, as with any try's draw.
 // `surprises`: the first ten operations get their own surprise (see surprises.js); the game asks for it, the tests that
 // pin the plain roads do not.
-export function generateLevel(n, attempt = 0, { plain = false, daily = null, tuning = null, surprises = false } = {}) {
+export function generateLevel(n, attempt = 0, { plain = false, daily = null, tuning = null, surprises = false, waves = false } = {}) {
   const D = DIFFICULTY;
   // From operation 50 on: softer barrels and a boss sized to what the squad can beat (lower operations keep their tuning).
   const late = n >= D.lateFrom;
@@ -353,7 +353,10 @@ export function generateLevel(n, attempt = 0, { plain = false, daily = null, tun
   const heft = hordes.reduce((s, z) => s + z.hp * (1 + (ZOMBIES[z.kind].shield ?? 0) / ZOMBIES[z.kind].hp), 0);
   if (heft > cap) for (const z of hordes) z.hp *= cap / heft;
   // The high operations keep getting harder (see DIFFICULTY.late).
-  if (lateOf(n) > 1) for (const z of hordes) z.hp *= lateOf(n);
+  // ... and come in waves of ten (see WAVE in config.js).
+  const wave = waves ? waveOf(n) : 1;
+  if (lateOf(n) * wave !== 1) for (const z of hordes) z.hp *= lateOf(n) * wave;
+  if (waves) level.waves = true;
 
   // Military base: mines along the road (own random stream, so nothing else on the road changes), clear of the
   // barrels, gates and cards so a mine never sits right where the squad has to be.

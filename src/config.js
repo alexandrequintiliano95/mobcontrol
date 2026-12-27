@@ -205,7 +205,15 @@ export const BOSS_LATE = deepFreeze({ fromLevel: 50, speed: 4, chargerSpeed: 6, 
 export const BOSS_HIGH = deepFreeze({ fromLevel: 60, punch: 2 });
 // From operation 230 on the boss punches `perHundred` faster per 100 operations, with the same life (the owner found
 // the 700s easy on 2026-12-27: the fight cost about 33 of 260 soldiers).
-export const BOSS_LATER = deepFreeze({ fromLevel: 230, perHundred: 0.25 });
+export const BOSS_LATER = deepFreeze({ fromLevel: 230, perHundred: 0.3 });
+// Waves of 10 (the owner asked on 2026-12-27, "como no Candy Crush"): from `from` on, the zombies of the road and the
+// boss's punches are scaled by the operation's place in its ten (x1 to x10): the first five easy, then three hard, a
+// harder ninth and the hardest tenth. About neutral on average (0.95). `labels`: what the card before 3-2-1 says.
+// Only for the accounts in `users` for now (the owner's test account Charmander; he asked on 2026-12-27, from 300 on).
+export const WAVE = deepFreeze({ from: 301, users: ['f7b99ee6-08a8-4d91-bf3f-a82a6dca1487'], steps: [0.75, 0.75, 0.75, 0.75, 0.75, 1.05, 1.05, 1.05, 1.2, 1.4],
+  labels: { 9: ['OPERAÇÃO DIFÍCIL', 'Zumbis mais fortes e chefão mais rápido. A próxima é a mais difícil da dezena.'], 10: ['OPERAÇÃO MUITO DIFÍCIL', 'A mais difícil da dezena. Depois dela, as próximas cinco são mais tranquilas.'] } });
+export const waveOf = (n) => (n < WAVE.from ? 1 : WAVE.steps[(n - 1) % 10]);
+export const waveLabel = (n) => (n < WAVE.from ? null : WAVE.labels[((n - 1) % 10) + 1] ?? null);
 
 // Permanent upgrades bought with coins in the barracks. Level L costs cost * growth^L; each level adds `step`.
 // `from`: the operation it can be bought from (Recrutas and Arsenal would make the first operations too easy).

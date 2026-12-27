@@ -12,7 +12,7 @@ import { loadAuth, saveAuth, signUp, logIn, logOut, pushSave, pullSave, emailSta
 import { startRecord, recordStep, recordItem, finishRecord } from './recorder.js';
 import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
-import { PASS, WEAPONS, CARDS, THEMES, WEEKEND_EVENTS, ITEMS, PET_SPECS, SURVEY, SURPRISES, DAILY, recordsRuns } from './config.js';
+import { WAVE, waveLabel, PASS, WEAPONS, CARDS, THEMES, WEEKEND_EVENTS, ITEMS, PET_SPECS, SURVEY, SURPRISES, DAILY, recordsRuns } from './config.js';
 import { winLines } from './surprises.js';
 import { addPassXp, passOf, passReward, passGearOn, togglePassGear, surveyDue, dailyJustOpened, winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked, dailyDay, dailyPoints, dailyLoadout, petIsGold, namePet, applyPrizes, buyPetSpec, pickPetSpec, petFindReward, splitAt, splitNote, standingLines, grantEmperor, grantWeekCrown, toggleWeekCrown, weekCrownReady, wornSkin, toggleEmperor } from './progress.js';
 import { newsFor, markNewsSeen } from './news.js';
@@ -395,7 +395,9 @@ function newGame() {
   // The recalibration tried first on the owner's test account, for everyone since 2026-12-19 (never in the daily).
   const tuning = !DEMO ? 'next' : null;
   const surprises = !DEMO && !bonusOp && !dailyRun;
-  const lvl = bonusOp ? generateBonus(bonusOp, attempt, { tuning }) : dailyRun ? generateLevel(dailyRun.op, dailyRun.attempt, { daily: dailyRun.theme ? dailyRun : null }) : generateLevel(levelNumber, attempt, { tuning, surprises });
+  // Waves of ten (WAVE), for now only on the owner's test account.
+  const waves = surprises && !!auth && WAVE.users.includes(auth.user.id);
+  const lvl = bonusOp ? generateBonus(bonusOp, attempt, { tuning }) : dailyRun ? generateLevel(dailyRun.op, dailyRun.attempt, { daily: dailyRun.theme ? dailyRun : null }) : generateLevel(levelNumber, attempt, { tuning, surprises, waves });
   // Operation 5: the boss that gets up is a little softer after each defeat to it (BOSS_RISE.ease).
   const eased = surprises && rematch.op === levelNumber ? rematch.losses : 0;
   // The war dog goes with its specialization (the daily challenge brings its own); the Farejador's finds vary per try.
@@ -406,7 +408,7 @@ function newGame() {
   const extraAdd = Math.max(0, flags.soldiers - 1);
   recording = !DEMO && auth && recordsRuns(auth.user.id) ? startRecord({
     kind: bonusOp ? 'bonus' : dailyRun ? 'daily' : 'normal', op: bonusOp ?? (dailyRun ? dailyRun.op : levelNumber),
-    attempt: dailyRun ? dailyRun.attempt : attempt, daily: dailyRun?.theme ? dailyRun : null, at: Date.now(), tuning: dailyRun ? null : tuning, surprises,
+    attempt: dailyRun ? dailyRun.attempt : attempt, daily: dailyRun?.theme ? dailyRun : null, at: Date.now(), tuning: dailyRun ? null : tuning, surprises, ...(waves && { waves: true }),
     options: { perks, items: carried, pet: petOption, petSeed: dailyRun ? dailyRun.attempt : attempt, eased }, adds: [ev?.soldiers ?? 0, extraAdd],
   }) : null;
   game.skin = wornSkin(save, dailyDay());
@@ -432,7 +434,7 @@ function newGame() {
   peak = 1;
   endTimer = 0;
   view.load(game);
-  ui.modifiers(game.level.modifiers ?? [], SURPRISES[game.level.surprise]?.scene ?? THEMES[game.level.theme] ?? null, dailyRun ? (dailyRun.theme ? { theme: game.level.theme, boss: game.level.boss.kind, spec: game.pet?.spec, hard: save.level <= DAILY.minOp } : true) : false);
+  ui.modifiers(game.level.modifiers ?? [], SURPRISES[game.level.surprise]?.scene ?? THEMES[game.level.theme] ?? null, dailyRun ? (dailyRun.theme ? { theme: game.level.theme, boss: game.level.boss.kind, spec: game.pet?.spec, hard: save.level <= DAILY.minOp } : true) : false, game.level.waves ? waveLabel(game.level.number) : null);
   ui.showModCard(false);
   ui.buffs([]);
   if (DEBUG) window.__game = game;

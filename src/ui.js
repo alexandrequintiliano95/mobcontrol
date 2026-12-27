@@ -776,21 +776,22 @@ export function createUi(doc) {
     // `scene`: the scenery's own rule ({ label, rule }) or null; it comes first on the card and the chip.
     // `daily`: the daily challenge, told first on the card (tries as many as you like).
     // A daily from the variety on ({ theme, boss, spec }) also previews the day's scene, boss and war dog.
-    modifiers(ids, scene = null, daily = false) {
+    modifiers(ids, scene = null, daily = false, wave = null) {
       const plainScene = daily?.theme && !scene ? { label: DAILY_SCENES[daily.theme] ?? daily.theme, rule: 'Sem regra especial' } : null;
       const shown = scene ?? plainScene;
       const rows = [...(daily ? [{ label: 'Desafio do dia', tip: daily.hard ? 'Bem mais difícil que a sua operação, mas perder não custa nada: jogue quantas vezes quiser, que vale a sua melhor pontuação do dia.' : 'Jogue quantas vezes quiser: no ranking vale a sua melhor pontuação do dia.', daily: true }] : []),
+        ...(wave ? [{ label: wave[0], tip: wave[1], hard: true }] : []),
         ...(shown ? [{ label: shown.label, tip: shown.rule, scene: true }] : []),
         ...(daily?.boss ? [{ label: `CHEFÃO: ${BOSS_NAMES[daily.boss].label}`, tip: BOSS_NAMES[daily.boss].does, boss: true }] : []),
         ...(daily?.spec ? [{ label: `CÃO: ${PET_SPECS[daily.spec].label}`, tip: `${PET_SPECS[daily.spec].tip} Emprestado para todos hoje.`, dog: true }] : []),
         ...ids.map((m) => MODIFIERS[m])];
-      const chips = rows.filter((m) => !m.daily && !m.boss && !m.dog);
+      const chips = rows.filter((m) => !m.daily && !m.boss && !m.dog && !m.hard);
       $('hud-mods').hidden = !chips.length;
       $('hud-mods').textContent = chips.map((m) => m.label).join(' · ');
       const list = $('hud-modcard-list');
       list.replaceChildren(...rows.map((m) => {
         const item = doc.createElement('div');
-        item.className = m.daily ? 'modcard-item daily' : m.scene ? 'modcard-item scene' : m.boss ? 'modcard-item boss' : m.dog ? 'modcard-item dog' : 'modcard-item';
+        item.className = m.hard ? 'modcard-item hard' : m.daily ? 'modcard-item daily' : m.scene ? 'modcard-item scene' : m.boss ? 'modcard-item boss' : m.dog ? 'modcard-item dog' : 'modcard-item';
         const name = doc.createElement('div');
         name.className = 'modcard-name';
         name.textContent = m.scene ? `CENÁRIO: ${m.label.toUpperCase()}` : m.label.toUpperCase();

@@ -578,3 +578,5 @@ button.big.daily-btn { padding: 6px 12px; }
 .missions-done div.pass-line.up { background: rgba(95, 212, 255, 0.28); }
 .shop-swatch.arctic { background: linear-gradient(135deg, #f4f8fb 0 30%, #8e9aa6 30% 42%, #f4f8fb 42% 62%, #4f5a66 62% 72%, #dfe6ec 72%); box-shadow: 0 0 8px #5fd4ff; }
 .pass-badge { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 6px; background: #5fd4ff33; border: 1px solid #5fd4ff; color: #e6f8ff; font-weight: 900; font-size: 11px; line-height: 15px; }
+.modcard-item.hard { border-color: #ff5a4a; background: rgba(255, 90, 74, 0.16); }
+.modcard-item.hard .modcard-name { color: #ff8a7a; }
