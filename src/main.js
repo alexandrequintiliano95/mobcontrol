@@ -12,7 +12,7 @@ import { loadAuth, saveAuth, signUp, logIn, logOut, pushSave, pullSave, emailSta
 import { startRecord, recordStep, recordItem, finishRecord } from './recorder.js';
 import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
-import { WAVE, waveLabel, PASS, WEAPONS, CARDS, THEMES, WEEKEND_EVENTS, ITEMS, PET_SPECS, SURVEY, SURPRISES, DAILY, recordsRuns } from './config.js';
+import { HIDDEN_ACCOUNTS, WAVE, waveLabel, PASS, WEAPONS, CARDS, THEMES, WEEKEND_EVENTS, ITEMS, PET_SPECS, SURVEY, SURPRISES, DAILY, recordsRuns } from './config.js';
 import { winLines } from './surprises.js';
 import { addPassXp, passOf, passReward, passGearOn, togglePassGear, surveyDue, dailyJustOpened, winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked, dailyDay, dailyPoints, dailyLoadout, petIsGold, namePet, applyPrizes, buyPetSpec, pickPetSpec, petFindReward, splitAt, splitNote, standingLines, grantEmperor, grantWeekCrown, toggleWeekCrown, weekCrownReady, wornSkin, toggleEmperor } from './progress.js';
 import { newsFor, markNewsSeen } from './news.js';
@@ -402,8 +402,9 @@ function newGame() {
   const eased = surprises && rematch.op === levelNumber ? rematch.losses : 0;
   // The war dog goes with its specialization (the daily challenge brings its own); the Farejador's finds vary per try.
   const petOption = loadout ? loadout.pet : !DEMO && save.pet?.on ? save.pet.spec ?? 'attack' : false;
-  // Daily challenge from DAILY.reserveFrom on: soldiers past 300 wait in a reserve and count in the score.
-  const reserve = !!dailyRun && dailyRun.day >= DAILY.reserveFrom;
+  // Daily challenge from DAILY.reserveFrom on: soldiers past 300 wait in a reserve and count in the score. The owner's
+  // hidden test account has it already, to try it out.
+  const reserve = !!dailyRun && (dailyRun.day >= DAILY.reserveFrom || (!!auth && HIDDEN_ACCOUNTS.includes(auth.user.id)));
   game = createGame(lvl, { perks, items: carried, pet: petOption, petSeed: dailyRun ? dailyRun.attempt : attempt, eased, ...(reserve && { reserve: true }) });
   if (ev?.soldiers) addSoldiers(game, ev.soldiers);
   // Every account but the owner's main one records the run (see RECORD), to replay it exactly and see how they play.
