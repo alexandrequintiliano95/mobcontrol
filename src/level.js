@@ -28,6 +28,9 @@ export const DIFFICULTY = {
   // softened alike. A blue gate early on (operation 149 got +77 at the start) inflated the expected squad, and the
   // whole road came out about 3x heavier than its neighbors.
   roadHp: { from: 50, base: 8500, perLevel: 25, max: 13000 },
+  // From `from` on, every zombie of the road gets `perHundred` more life per 100 operations, on top of the cap (the
+  // owner found the 700s easy on 2026-12-27: the cap stops growing at 230, so the road stayed the same from there).
+  late: { from: 230, perHundred: 0.4 },
 };
 
 // Most zombie hp (shields included) a road of operation n may carry, before modifiers (Infinity below roadHp.from).
@@ -35,6 +38,9 @@ export function roadHpCap(n) {
   const R = DIFFICULTY.roadHp;
   return n < R.from ? Infinity : Math.min(R.max, R.base + R.perLevel * (n - R.from));
 }
+
+// How much more life the zombies of the road have past DIFFICULTY.late.from (1 up to it).
+export const lateOf = (n) => (n <= DIFFICULTY.late.from ? 1 : 1 + (DIFFICULTY.late.perHundred * (n - DIFFICULTY.late.from)) / 100);
 
 // How much bigger the hordes and the boss are in operation n (1 up to operation 30).
 export function pressureOf(n) {
@@ -346,6 +352,8 @@ export function generateLevel(n, attempt = 0, { plain = false, daily = null, tun
   const hordes = level.zombies.filter((z) => z.kind !== 'dog');
   const heft = hordes.reduce((s, z) => s + z.hp * (1 + (ZOMBIES[z.kind].shield ?? 0) / ZOMBIES[z.kind].hp), 0);
   if (heft > cap) for (const z of hordes) z.hp *= cap / heft;
+  // The high operations keep getting harder (see DIFFICULTY.late).
+  if (lateOf(n) > 1) for (const z of hordes) z.hp *= lateOf(n);
 
   // Military base: mines along the road (own random stream, so nothing else on the road changes), clear of the
   // barrels, gates and cards so a mine never sits right where the squad has to be.

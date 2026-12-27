@@ -40,3 +40,17 @@ test('the splitter lets two brutes loose when it drops to half its life, only on
   run(g, 0.2);
   assert.equal(eventsOf(g, 'bossSplit').length, 1);
 });
+
+test('from BOSS_LATER.fromLevel on the boss punches faster, more so the higher the operation (same life)', async () => {
+  const { BOSS_LATER } = await import('../src/config.js');
+  const lost = (number) => {
+    const g = createGame(emptyLevel({ number, length: 1, boss: { hp: 1e9, kind: 'brute' } }));
+    addSoldiers(g, 299);
+    run(g, 12, { targetX: 0 });
+    return eventsOf(g, 'soldierKilled').filter((e) => e.cause === 'boss').length;
+  };
+  const at = lost(BOSS_LATER.fromLevel), later = lost(BOSS_LATER.fromLevel + 300);
+  assert.ok(at > 0);
+  assert.ok(later > at * 1.2, `${at} -> ${later}`);
+  assert.equal(lost(200), lost(BOSS_LATER.fromLevel), 'nothing changes up to it');
+});

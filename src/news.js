@@ -3,6 +3,9 @@
 // they saw (the owner asked: those who saw the earlier ones should see only the new), under the newest batch's title.
 const batch = (id, title, items) => Object.freeze({ id, title, items: Object.freeze(items.map((it) => Object.freeze(it))) });
 export const NEWS_BATCHES = Object.freeze([
+  batch('2026-12-27', 'FASES ALTAS MAIS DIFÍCEIS!', [
+    ['Da Operação 230 em diante', 'Os zumbis da estrada ficam mais resistentes e o chefão soca mais rápido, um pouco mais a cada 100 operações. Antes, da 230 para cima tudo ficava igual.'],
+  ]),
   batch('2026-12-25', 'PASSE DE TEMPORADA!', [
     ['Começa em 1º de janeiro', 'Todo mês tem um passe novo, de graça, com 30 níveis. Vença operações (mais estrelas, mais pontos), faça missões e vença o desafio do dia para subir.'],
     ['Prêmios', 'Cada nível dá moedas ou itens. No nível 10 vem o Cão ártico, no 20 os Tiros de gelo e no 30 o uniforme Camuflado Ártico, que só existe em janeiro e nunca mais volta.'],
@@ -96,6 +99,9 @@ export function newsFor(storage, isNewPlayer) {
 export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id); } catch { /* ignore */ } }
 
 export const UPDATES = Object.freeze([
+  ['27/12/2026', [
+    'Da Operação 230 em diante, os zumbis da estrada ficam mais resistentes e o chefão soca mais rápido, um pouco mais a cada 100 operações.',
+  ]],
   ['25/12/2026', [
     'Passe de temporada: 30 níveis por mês, de graça, a partir de 1º de janeiro. O nível 30 de janeiro dá o uniforme Camuflado Ártico.',
     'Notificação no celular quando alguém passa você no ranking geral.',

@@ -203,6 +203,9 @@ export const JOIN_SECONDS = 1.4;
 export const BOSS_LATE = deepFreeze({ fromLevel: 50, speed: 4, chargerSpeed: 6, chase: 4, killRate: 10, lossShare: 0.5, efficiency: 0.65 });
 // From operation 60 on each punch hits twice as hard (two soldiers, or double damage on the tank).
 export const BOSS_HIGH = deepFreeze({ fromLevel: 60, punch: 2 });
+// From operation 230 on the boss punches `perHundred` faster per 100 operations, with the same life (the owner found
+// the 700s easy on 2026-12-27: the fight cost about 33 of 260 soldiers).
+export const BOSS_LATER = deepFreeze({ fromLevel: 230, perHundred: 0.25 });
 
 // Permanent upgrades bought with coins in the barracks. Level L costs cost * growth^L; each level adds `step`.
 // `from`: the operation it can be bought from (Recrutas and Arsenal would make the first operations too easy).

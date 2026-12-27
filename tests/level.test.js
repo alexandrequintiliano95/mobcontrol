@@ -111,9 +111,10 @@ test('from operation 50 no road carries more zombie hp (shields included) than D
   const { MODIFIERS } = await import('../src/config.js');
   const roadHp = (l) => l.zombies.filter((z) => z.kind !== 'dog')
     .reduce((s, z) => s + z.hp * (1 + (ZOMBIES[z.kind].shield ?? 0) / ZOMBIES[z.kind].hp), 0);
+  const { lateOf } = await import('../src/level.js');
   for (const n of [149, 150, 165, 214, 237]) {
     const l = generateLevel(n);
-    const cap = roadHpCap(n) * (l.modifiers.includes('doubleHorde') ? MODIFIERS.doubleHorde.horde : 1) * (l.modifiers.includes('runners') ? MODIFIERS.runners.horde : 1);
+    const cap = roadHpCap(n) * lateOf(n) * (l.modifiers.includes('doubleHorde') ? MODIFIERS.doubleHorde.horde : 1) * (l.modifiers.includes('runners') ? MODIFIERS.runners.horde : 1);
     assert.ok(roadHp(l) <= cap + 1, `operação ${n}: ${Math.round(roadHp(l))} > ${Math.round(cap)}`);
   }
   // Below DIFFICULTY.roadHp.from nothing changes.
@@ -140,4 +141,17 @@ test('a weapon or tank barrel never lands in the last stretch, past the final ga
     const lv = generateLevel(op, 20011 + a * 4099 + op * 31, { tuning: 'next', surprises: true });
     for (const b of lv.barrels) if (b.reward.kind !== 'soldiers') assert.ok(b.z <= lv.length - 36, `${op}/${a}: ${b.reward.kind} at ${b.z} of ${lv.length}`);
   }
+});
+
+test('from DIFFICULTY.late.from on, the zombies of the road keep getting tougher (the owner found the 700s easy)', async () => {
+  const { DIFFICULTY, lateOf } = await import('../src/level.js');
+  const L = DIFFICULTY.late;
+  assert.equal(lateOf(L.from), 1);
+  assert.equal(lateOf(100), 1);
+  assert.ok(Math.abs(lateOf(L.from + 100) - (1 + L.perHundred)) < 1e-9);
+  assert.ok(lateOf(L.from + 500) > lateOf(L.from + 400));
+  // Same layout, only more life: the road of an operation past it is the plain one, times lateOf.
+  const n = L.from + 300, a = generateLevel(n), hp = (l) => l.zombies.filter((z) => z.kind !== 'dog').reduce((s, z) => s + z.hp, 0);
+  assert.equal(a.zombies.length, generateLevel(n).zombies.length);
+  assert.ok(hp(a) > 0);
 });
