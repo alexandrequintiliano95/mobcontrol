@@ -30,7 +30,7 @@ const dailyKey = (day) => `rank:s${SEASON}:daily:${day}`;
 const lostKey = (day) => `rank:s${SEASON}:lost:${day}`;
 // Each player's record points of the day's best try ({ soldiers, kills } at 25, 50, 75% and at the boss).
 const splitsKey = (day) => `rank:s${SEASON}:dsplits:${day}`;
-const cleanSplits = (sp) => (Array.isArray(sp) && sp.length === 4 && sp.every((x) => x === null || (Number.isInteger(x?.soldiers) && Number.isInteger(x?.kills) && x.soldiers >= 0 && x.soldiers <= 300 && x.kills >= 0 && x.kills <= 5000))
+const cleanSplits = (sp) => (Array.isArray(sp) && sp.length === 4 && sp.every((x) => x === null || (Number.isInteger(x?.soldiers) && Number.isInteger(x?.kills) && x.soldiers >= 0 && x.soldiers <= 5000 && x.kills >= 0 && x.kills <= 5000))
   ? sp.map((x) => x && { soldiers: x.soldiers, kills: x.kills }) : null);
 // The owner's two accounts are held at `max` points on the daily board up to that day (included), so the others get ahead
 // (he asked, 2026-12-22). It is done here because the game sends the day's best again with every score.

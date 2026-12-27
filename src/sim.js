@@ -92,6 +92,7 @@ export function createGame(level, options = {}) {
   const ids = [...level.barrels, ...level.gates, ...level.zombies, ...(level.cards ?? [])].map((e) => e.id);
   game.nextId = (ids.length ? Math.max(...ids) : 0) + 1;
   game.squad.weapon = game.perks.startWeapon;
+  if (options.reserve) game.reserve = 0;
   addSoldiers(game, (level.startSoldiers ?? 1) + game.perks.soldiers);
   tuneCards(game);
   return game;
@@ -164,6 +165,8 @@ export function useItem(game, id) {
 export function addSoldiers(game, count, at) {
   const room = MAX_SOLDIERS - game.soldiers.length;
   const added = Math.max(0, Math.min(Math.floor(count), room));
+  // Daily challenge (`reserve`): what does not fit waits in the reserve, and fills the field back up (refillFromReserve).
+  if (game.reserve !== undefined) game.reserve += Math.max(0, Math.floor(count) - added);
   const rate = game.perks ? fireRate(game, WEAPONS[game.squad.weapon]) : WEAPONS[game.squad.weapon].rate;
   for (let i = 0; i < added; i++) {
     game.soldiers.push({
@@ -198,7 +201,17 @@ export function stepGame(game, dt, input) {
   stepOnPuddles(game);
   crashBarrels(game);
   moveBoss(game, dt);
+  refillFromReserve(game);
   checkLost(game);
+}
+
+// Daily challenge: soldiers past the cap wait in the reserve (the owner asked on 2026-12-27: with everyone at 300 the
+// challenge ended in ties) and step in as the field falls, so the score counts them without more soldiers on screen.
+function refillFromReserve(game) {
+  if (!game.reserve || game.soldiers.length >= MAX_SOLDIERS) return;
+  const n = Math.min(game.reserve, MAX_SOLDIERS - game.soldiers.length);
+  game.reserve -= n;
+  addSoldiers(game, n);
 }
 
 // What the first operations bring during the run (SURPRISES): who joins on the road, what is lent and when it is announced.

@@ -296,7 +296,7 @@ export function createUi(doc) {
         el.classList.add(state.count > last.count ? 'bump' : 'hurt');
       }
       last.count = state.count;
-      setText('hud-count', String(state.count));
+      setText('hud-count', state.reserve ? `${state.count} +${state.reserve}` : String(state.count));
       setText('hud-level', state.label ?? `Operação ${state.level}`);
       setText('hud-weapon', WEAPONS[state.weapon]?.label ?? '');
       const pct = `${Math.round(Math.max(0, Math.min(1, state.progress)) * 100)}%`;

@@ -403,7 +403,8 @@ export function gateTopOf(tuning, n, gate) {
 export const SURVEY = deepFreeze({ id: '2026-12-25', fromLevel: 5, every: 20, earlyUntil: 10, textMax: 500,
   choices: [['easy', 'ESTÁ FÁCIL'], ['ok', 'ESTÁ BOM'], ['hard', 'ESTÁ DIFÍCIL']] });
 
-export const DAILY = deepFreeze({ from: 10, minOp: 40, maxOp: 160, mixFrom: '2026-12-18', potEvery: 30, playerShare: 0.3,
+// `reserveFrom`: from this day on soldiers past 300 wait in a reserve in the daily (see refillFromReserve in sim.js).
+export const DAILY = deepFreeze({ from: 10, reserveFrom: '2026-12-28', minOp: 40, maxOp: 160, mixFrom: '2026-12-18', potEvery: 30, playerShare: 0.3,
   points: { kill: 1, soldier: 10, boss: 600, bossPerSecond: 10 }, maxScore: 50000,
   // From `varietyFrom` on (the owner asked, 2026-12-18) each day also draws, apart from the operation: the scene (any
   // land one), the boss (any of the six), two weapons of `weapons` plus Sniper or Escopeta beside the first, the

@@ -3,6 +3,9 @@
 // they saw (the owner asked: those who saw the earlier ones should see only the new), under the newest batch's title.
 const batch = (id, title, items) => Object.freeze({ id, title, items: Object.freeze(items.map((it) => Object.freeze(it))) });
 export const NEWS_BATCHES = Object.freeze([
+  batch('2026-12-27b', 'RESERVA NO DESAFIO!', [
+    ['A partir do desafio de 28/12', 'No desafio do dia, os soldados que passam de 300 não se perdem mais: ficam na reserva (o número ao lado do contador, como "300 +30"), entram no lugar de quem cai e contam nos pontos do fim. Assim, cada soldado a mais faz diferença no ranking.'],
+  ]),
   batch('2026-12-27', 'FASES ALTAS MAIS DIFÍCEIS!', [
     ['Da Operação 230 em diante', 'Os zumbis da estrada ficam mais resistentes e o chefão soca mais rápido, um pouco mais a cada 100 operações. Antes, da 230 para cima tudo ficava igual.'],
   ]),
@@ -100,6 +103,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 
 export const UPDATES = Object.freeze([
   ['27/12/2026', [
+    'Desafio do dia, a partir de 28/12: soldados acima de 300 ficam na reserva, entram no lugar de quem cai e contam nos pontos.',
     'Da Operação 230 em diante, os zumbis da estrada ficam mais resistentes e o chefão soca mais rápido, um pouco mais a cada 100 operações.',
   ]],
   ['25/12/2026', [

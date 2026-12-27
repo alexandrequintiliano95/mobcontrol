@@ -402,14 +402,16 @@ function newGame() {
   const eased = surprises && rematch.op === levelNumber ? rematch.losses : 0;
   // The war dog goes with its specialization (the daily challenge brings its own); the Farejador's finds vary per try.
   const petOption = loadout ? loadout.pet : !DEMO && save.pet?.on ? save.pet.spec ?? 'attack' : false;
-  game = createGame(lvl, { perks, items: carried, pet: petOption, petSeed: dailyRun ? dailyRun.attempt : attempt, eased });
+  // Daily challenge from DAILY.reserveFrom on: soldiers past 300 wait in a reserve and count in the score.
+  const reserve = !!dailyRun && dailyRun.day >= DAILY.reserveFrom;
+  game = createGame(lvl, { perks, items: carried, pet: petOption, petSeed: dailyRun ? dailyRun.attempt : attempt, eased, ...(reserve && { reserve: true }) });
   if (ev?.soldiers) addSoldiers(game, ev.soldiers);
   // Every account but the owner's main one records the run (see RECORD), to replay it exactly and see how they play.
   const extraAdd = Math.max(0, flags.soldiers - 1);
   recording = !DEMO && auth && recordsRuns(auth.user.id) ? startRecord({
     kind: bonusOp ? 'bonus' : dailyRun ? 'daily' : 'normal', op: bonusOp ?? (dailyRun ? dailyRun.op : levelNumber),
     attempt: dailyRun ? dailyRun.attempt : attempt, daily: dailyRun?.theme ? dailyRun : null, at: Date.now(), tuning: dailyRun ? null : tuning, surprises, ...(waves && { waves: true }),
-    options: { perks, items: carried, pet: petOption, petSeed: dailyRun ? dailyRun.attempt : attempt, eased }, adds: [ev?.soldiers ?? 0, extraAdd],
+    options: { perks, items: carried, pet: petOption, petSeed: dailyRun ? dailyRun.attempt : attempt, eased, ...(reserve && { reserve: true }) }, adds: [ev?.soldiers ?? 0, extraAdd],
   }) : null;
   game.skin = wornSkin(save, dailyDay());
   // The war dog's look and name (render only): golden once the golden uniform was bought.
@@ -533,7 +535,7 @@ function setState(next) {
   else if (next === 'rank') showRank();
   else if (next === 'playing') ui.show(null);
   else if (next === 'paused') ui.show('pause');
-  else if (next === 'won') ui.show('won', { level: game.level.number, soldiers: game.soldiers.length, stars, coins: earned, missions: missionsDone, medals: medalsDone, pass: passNote, chest, invite: !bonusOp && !dailyRun && inviteLogin(game.level.number), bonus: bonusOp, daily: dailyRun && { best: save.daily?.best ?? 0, potNote, standLines, ...dailyScore }, nextBonus: bonusOp || DEMO ? null : bonusFor(save), ...firstOpsLines() });
+  else if (next === 'won') ui.show('won', { level: game.level.number, soldiers: game.soldiers.length + (game.reserve ?? 0), stars, coins: earned, missions: missionsDone, medals: medalsDone, pass: passNote, chest, invite: !bonusOp && !dailyRun && inviteLogin(game.level.number), bonus: bonusOp, daily: dailyRun && { best: save.daily?.best ?? 0, potNote, standLines, ...dailyScore }, nextBonus: bonusOp || DEMO ? null : bonusFor(save), ...firstOpsLines() });
   else if (next === 'lost') ui.show('lost', { level: game.level.number, coins: earned, missions: missionsDone, medals: medalsDone, pass: passNote, closeCall, bonus: bonusOp, daily: !!dailyRun, progress: game.squad.z / game.level.length,
     tip: game.boss.furious ? 'Quando ele levantar, arraste para baixo: o batalhão recua e continua atirando.' : null });
   if (next === 'won' || next === 'lost' || next === 'menu') { ui.showModCard(false); ui.surprise(null); }
@@ -801,7 +803,7 @@ function afterSteps(events) {
       const won = game.phase === 'won';
       stars = won ? starsFor(game.soldiers.length, peak) : 0;
       const bossSeconds = Math.round(game.time - (game.bossAt ?? game.time));
-      dailyScore = { points: dailyPoints({ kills: game.kills, soldiers: game.soldiers.length, bossSeconds }), kills: game.kills, bossSeconds };
+      dailyScore = { points: dailyPoints({ kills: game.kills, soldiers: game.soldiers.length + (game.reserve ?? 0), bossSeconds }), kills: game.kills, bossSeconds };
       const prevBest = save.daily?.day === dailyRun.day ? save.daily.best : 0;
       dailyScore.record = won && dailyScore.points > prevBest;
       dailyScore.prevBest = prevBest;
@@ -869,6 +871,7 @@ function updateHud() {
   peak = Math.max(peak, game.soldiers.length);
   ui.hud({
     count: game.soldiers.length,
+    reserve: game.reserve ?? 0,
     level: game.level.number,
     label: game.level.bonus ? 'Fase bônus: rio' : null,
     progress: game.phase === 'run' ? game.squad.z / game.level.length : 1,
@@ -889,7 +892,7 @@ function updateHud() {
 function checkSplits() {
   const reached = splitAt(game.squad.z / game.level.length, game.phase);
   while (splitNext <= reached) {
-    splits[splitNext] = { soldiers: game.soldiers.length, kills: game.kills };
+    splits[splitNext] = { soldiers: game.soldiers.length + (game.reserve ?? 0), kills: game.kills };
     // Against the day's leader (the owner asked); the player's own record when leading or with no leader known.
     const lead = leaderSplits?.[splitNext];
     const rec = lead ?? (save.daily?.day === dailyRun.day ? save.daily.splits?.[splitNext] : null);
