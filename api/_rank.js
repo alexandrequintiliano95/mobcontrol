@@ -311,6 +311,14 @@ async function weekStormOf(redis, now) {
   const crown = await weekCrownOf(redis, now);
   return rows.find((r) => r.id && r.id !== crown)?.id ?? null;
 }
+// The frame on each name (crown, Phoenix flame, Tempestade bolt), the same in every tab. The name follows the uniform
+// worn: with the week's Emperor or Tempestade, the daily Phoenix waits (the owner asked).
+async function framesOf(redis, now) {
+  const emperor = await emperorOf(redis, now);
+  const phoenix = championSkin(now) === 'phoenix', weekly = await weekCrownOf(redis, now), stormy = await weekStormOf(redis, now);
+  return (id) => ({ crown: (id === emperor && !phoenix) || id === weekly,
+    phoenix: id === emperor && phoenix && id !== weekly && id !== stormy, storm: id === stormy && id !== weekly });
+}
 async function emperorOf(redis, now) {
   const [rec] = await redis([['GET', settledKey(dailyDay(new Date(now.getTime() - 86400000)))]]);
   try { return rec ? JSON.parse(rec).champion ?? null : null; } catch { return null; }
@@ -348,7 +356,8 @@ export async function readChamp(body, redis, now = new Date()) {
   const meIdx = user ? rows.findIndex((r) => r.id === user.id) : -1;
   const ids = [...shown.map((r) => r.id), ...(meIdx >= TOP ? [user.id] : [])];
   const who = await people(ids, redis);
-  const dress = (r, i) => ({ ...who[i], place: r.place, total: r.total, firsts: r.firsts, me: r.id === user?.id,
+  const frame = await framesOf(redis, now);
+  const dress = (r, i) => ({ ...who[i], ...frame(r.id), place: r.place, total: r.total, firsts: r.firsts, me: r.id === user?.id,
     days: r.days.map((d) => ({ ...d, ...(d.day === today && { today: true }) })) });
   const out = shown.map(dress);
   const mine = meIdx < 0 ? null : meIdx < TOP ? out[meIdx] : dress(rows[meIdx], ids.length - 1);
@@ -476,11 +485,8 @@ export async function readBoard(board, me, redis, now = new Date(), day = null) 
   const ids = [], scores = [];
   for (let i = 0; i < (flat ?? []).length; i += 2) { ids.push(flat[i]); scores.push(Number(flat[i + 1])); }
   const who = await people(ids, redis);
-  const emperor = await emperorOf(redis, now);
-  const phoenix = championSkin(now) === 'phoenix', weekly = await weekCrownOf(redis, now), stormy = await weekStormOf(redis, now);
-  const rows = ids.map((id, i) => ({ rank: i + 1, ...who[i], score: scores[i], me: id === asker, crown: (id === emperor && !phoenix) || id === weekly,
-    // The name follows the uniform worn: with the week's Emperor or Tempestade, the daily Phoenix waits (the owner asked).
-    phoenix: id === emperor && phoenix && id !== weekly && id !== stormy, storm: id === stormy && id !== weekly }));
+  const frame = await framesOf(redis, now);
+  const rows = ids.map((id, i) => ({ rank: i + 1, ...who[i], score: scores[i], me: id === asker, ...frame(id) }));
   const mine = asker && rank !== null && rank !== undefined ? { rank: Number(rank) + 1, score: Number(score) } : null;
   if (board === 'daily') {
     for (const r of rows) r.score = Math.floor(r.score);

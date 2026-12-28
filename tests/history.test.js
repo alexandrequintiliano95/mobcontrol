@@ -237,3 +237,16 @@ test('an account off the rankings does not count in the championship, even on da
   const c = await readChamp({ token: who.Ana.token }, redis, on(2));
   assert.deepEqual(c.rows.map((r) => r.name), ['Ana', 'Bia']);
 });
+
+test('the championship tab shows the same name frames as the other tabs', async () => {
+  const { redis, who, play } = await setup();
+  // Week of 21/12: Ana wins the championship of the challenge, Bia the operations.
+  for (const k of [1, 2, 3]) { await play('Ana', k, 900); await play('Bia', k, 500); }
+  await redis([['DEL', `rank:wait:${who.Bia.user.id}`]]);
+  await submitScore({ level: 120, stars: 250, missions: 1, coins: 9, week: weekKey(on(4)), weekWins: 40, token: who.Bia.token }, redis, on(4));
+  await listPrizes({ token: who.Ana.token }, redis, on(7));
+  await play('Ana', 7, 900); await play('Bia', 7, 500);
+  const c = await readChamp({ token: who.Ana.token }, redis, on(7, 2));
+  const ana = c.rows.find((r) => r.name === 'Ana'), bia = c.rows.find((r) => r.name === 'Bia');
+  assert.deepEqual([ana.storm, ana.crown, bia.crown, bia.storm], [true, false, true, false]);
+});
