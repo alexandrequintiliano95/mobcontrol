@@ -258,9 +258,11 @@ const baseBossSpec = (game) => {
 // Giant boss modifier: tougher, but slower fists. A boss that got up is furious (BOSS_RISE).
 const bossSpec = (game) => {
   let spec = baseBossSpec(game);
-  // High operations: faster punches, same life (see BOSS_LATER).
+  // High operations: faster punches, same life (see BOSS_LATER). Not the jumper: it leaps onto the squad, so backing
+  // off does not get away from it, and with the faster fists the owner lost 10 of 12 to it at 756-758.
   const n = game.level.number;
-  if (n > BOSS_LATER.fromLevel) spec = { ...spec, killRate: spec.killRate * (1 + (BOSS_LATER.perHundred * (n - BOSS_LATER.fromLevel)) / 100) * (game.level.waves ? waveOf(n) : 1) };
+  const later = game.boss?.kind === 'jumper' ? 1 : 1 + (BOSS_LATER.perHundred * (n - BOSS_LATER.fromLevel)) / 100;
+  if (n > BOSS_LATER.fromLevel) spec = { ...spec, killRate: spec.killRate * later * (game.level.waves ? waveOf(n) : 1) };
   if (isGiant(game)) spec = { ...spec, killRate: spec.killRate * MODIFIERS.giantBoss.killRate };
   if (game.boss.furious) spec = { ...spec, speed: spec.speed * BOSS_RISE.speed, chargerSpeed: spec.chargerSpeed * BOSS_RISE.speed, chase: spec.chase * BOSS_RISE.chase, killRate: spec.killRate * BOSS_RISE.killRate };
   return spec;

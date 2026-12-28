@@ -54,3 +54,14 @@ test('from BOSS_LATER.fromLevel on the boss punches faster, more so the higher t
   assert.ok(later > at * 1.2, `${at} -> ${later}`);
   assert.equal(lost(200), lost(BOSS_LATER.fromLevel), 'nothing changes up to it');
 });
+
+test('the jumper does not punch faster in the high operations: retreating does not get away from it (the owner lost 10 of 12 to it at 756-758)', async () => {
+  const { BOSS_LATER } = await import('../src/config.js');
+  const lost = (number) => {
+    const g = createGame(emptyLevel({ number, length: 1, boss: { hp: 1e9, kind: 'jumper' } }));
+    addSoldiers(g, 299);
+    run(g, 12, { targetX: 0 });
+    return eventsOf(g, 'soldierKilled').filter((e) => e.cause === 'boss').length;
+  };
+  assert.equal(lost(BOSS_LATER.fromLevel + 500), lost(BOSS_LATER.fromLevel));
+});
