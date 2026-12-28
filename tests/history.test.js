@@ -203,3 +203,10 @@ test('when the week winner of the operations also wins the championship, the Tem
   const rows = (await readBoard('level', null, redis, on(9))).rows;
   assert.deepEqual([rows.find((r) => r.name === 'Ana').storm, rows.find((r) => r.name === 'Bia').storm], [false, true]);
 });
+
+test('the Tempestade only counts from the championship of the week of 21/12/2026 on', async () => {
+  const { redis, who } = await setup();
+  await redis([['SET', 'rank:s3:champ:settled:2026-12-14', JSON.stringify([{ id: who.Ana.user.id, place: 1, total: 300, coins: 30000 }])]]);
+  assert.equal((await listPrizes({ token: who.Ana.token }, redis, on(6))).weekStorm, null);
+  assert.equal((await readBoard('level', null, redis, on(6))).rows.find((r) => r.name === 'Ana')?.storm ?? false, false);
+});

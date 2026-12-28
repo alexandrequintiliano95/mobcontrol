@@ -299,8 +299,12 @@ async function weekCrownOf(redis, now) {
 }
 // The week's champion of the daily challenge (1st of last week's championship): wears the Tempestade this week.
 // If that is also the week's winner of the operations (who wears the Emperor), it goes to the 2nd (the owner asked).
+// It counts from the championship of the week of 2026-12-21 on (STORM_FROM): the ones before gave no uniform.
+const STORM_FROM = '2026-12-21';
 async function weekStormOf(redis, now) {
-  const [rec] = await redis([['GET', champSettledKey(shiftDay(weekOf(dailyDay(now)), -7))]]);
+  const last = shiftDay(weekOf(dailyDay(now)), -7);
+  if (last < STORM_FROM) return null;
+  const [rec] = await redis([['GET', champSettledKey(last)]]);
   let rows = [];
   try { rows = rec ? JSON.parse(rec) : []; } catch { return null; }
   const crown = await weekCrownOf(redis, now);
