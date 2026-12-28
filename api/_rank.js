@@ -297,6 +297,11 @@ async function weekCrownOf(redis, now) {
   const [rec] = await redis([['GET', weekPaidKey(shiftDay(weekOf(dailyDay(now)), -7))]]);
   try { return rec ? JSON.parse(rec)[0]?.id ?? null : null; } catch { return null; }
 }
+// The week's champion of the daily challenge (1st of last week's championship): wears the Tempestade this week.
+async function weekStormOf(redis, now) {
+  const [rec] = await redis([['GET', champSettledKey(shiftDay(weekOf(dailyDay(now)), -7))]]);
+  try { return rec ? JSON.parse(rec)[0]?.id ?? null : null; } catch { return null; }
+}
 async function emperorOf(redis, now) {
   const [rec] = await redis([['GET', settledKey(dailyDay(new Date(now.getTime() - 86400000)))]]);
   try { return rec ? JSON.parse(rec).champion ?? null : null; } catch { return null; }
@@ -360,7 +365,8 @@ export async function listPrizes(body, redis, now = new Date()) {
   }
   const [emperor, [titles]] = [await emperorOf(redis, now), await redis([['HGET', TITLES, user.id]])];
   const monday = weekOf(dailyDay(now)), weekCrown = (await weekCrownOf(redis, now)) === user.id ? { from: monday, until: shiftDay(monday, 6) } : null;
-  return { status: 200, ok: true, prizes: prizes.sort((a, b) => (a.id < b.id ? -1 : 1)), emperor: emperor === user.id ? dailyDay(now) : null, emperorSkin: championSkin(now), weekCrown, titles: Number(titles ?? 0) };
+  const weekStorm = (await weekStormOf(redis, now)) === user.id ? { from: monday, until: shiftDay(monday, 6) } : null;
+  return { status: 200, ok: true, prizes: prizes.sort((a, b) => (a.id < b.id ? -1 : 1)), emperor: emperor === user.id ? dailyDay(now) : null, emperorSkin: championSkin(now), weekCrown, weekStorm, titles: Number(titles ?? 0) };
 }
 
 // The game got these prizes (and its save with them is in the cloud): they stop waiting.
@@ -462,8 +468,8 @@ export async function readBoard(board, me, redis, now = new Date(), day = null) 
   for (let i = 0; i < (flat ?? []).length; i += 2) { ids.push(flat[i]); scores.push(Number(flat[i + 1])); }
   const who = await people(ids, redis);
   const emperor = await emperorOf(redis, now);
-  const phoenix = championSkin(now) === 'phoenix', weekly = await weekCrownOf(redis, now);
-  const rows = ids.map((id, i) => ({ rank: i + 1, ...who[i], score: scores[i], me: id === asker, crown: (id === emperor && !phoenix) || id === weekly, phoenix: id === emperor && phoenix }));
+  const phoenix = championSkin(now) === 'phoenix', weekly = await weekCrownOf(redis, now), stormy = await weekStormOf(redis, now);
+  const rows = ids.map((id, i) => ({ rank: i + 1, ...who[i], score: scores[i], me: id === asker, crown: (id === emperor && !phoenix) || id === weekly, phoenix: id === emperor && phoenix, storm: id === stormy }));
   const mine = asker && rank !== null && rank !== undefined ? { rank: Number(rank) + 1, score: Number(score) } : null;
   if (board === 'daily') {
     for (const r of rows) r.score = Math.floor(r.score);

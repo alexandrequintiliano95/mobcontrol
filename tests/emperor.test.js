@@ -88,3 +88,30 @@ test('a gift from the owner (prize kind "gift") pays its coins once, like the ot
   assert.equal(applyPrizes(save, [gift]), 0, 'only once');
   assert.equal(normalizeSave(saveData(save)).coins, save.coins);
 });
+
+test("the daily challenge's week champion wears the Tempestade; with the Emperor too, the Emperor first and one at a time", async () => {
+  const { grantWeekStorm, toggleWeekStorm, grantWeekCrown, toggleWeekCrown } = await import('../src/progress.js');
+  const save = normalizeSave(null);
+  grantWeekStorm(save, '2026-12-28', '2027-01-03');
+  assert.equal(wornSkin(save, '2026-12-29'), 'bolt');
+  assert.equal(wornSkin(save, '2027-01-04'), 'blue');
+  toggleWeekStorm(save, '2026-12-29');
+  assert.equal(wornSkin(save, '2026-12-29'), 'blue');
+  toggleWeekStorm(save, '2026-12-29');
+  // The daily Phoenix waits, as with the week's Emperor.
+  grantEmperor(save, '2026-12-30', 1, 'phoenix');
+  assert.equal(wornSkin(save, '2026-12-30'), 'bolt');
+  // Both weekly prizes: the Emperor is worn; turning the Tempestade on takes the Emperor off, and back.
+  const both = normalizeSave(null);
+  grantWeekCrown(both, '2026-12-28', '2027-01-03');
+  grantWeekStorm(both, '2026-12-28', '2027-01-03');
+  assert.equal(wornSkin(both, '2026-12-29'), 'emperor');
+  toggleWeekStorm(both, '2026-12-29');
+  assert.equal(wornSkin(both, '2026-12-29'), 'bolt');
+  toggleWeekCrown(both, '2026-12-29');
+  assert.equal(wornSkin(both, '2026-12-29'), 'emperor');
+  const back = normalizeSave(saveData(both));
+  assert.deepEqual(back.weekStorm, both.weekStorm);
+  pickSkin(both, 'blue');
+  assert.equal(wornSkin(both, '2026-12-29'), 'blue');
+});

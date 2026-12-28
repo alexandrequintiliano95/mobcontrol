@@ -1,6 +1,6 @@
 // DOM interface: HUD, menus and toasts. Buttons carry data-action attributes.
 import { PASS, WEAPONS, UPGRADES, MODIFIERS, CARDS, COINS, ITEMS, SKINS, STREAK, BOSS_NAMES, ACHIEVEMENTS, PET, PET_SPECS, DAILY, SURVEY } from './config.js';
-import { itemCost, upgradeCost, missionText, missionPay, upgradeLocked, streakPay, trainCost, canTrain, meritOf, rankOf, dailyDay, wornSkin, emperorReady, weekCrownReady } from './progress.js';
+import { itemCost, upgradeCost, missionText, missionPay, upgradeLocked, streakPay, trainCost, canTrain, meritOf, rankOf, dailyDay, wornSkin, emperorReady, weekCrownReady, weekStormReady } from './progress.js';
 import { helpSections } from './help.js';
 import { SOUND_GROUPS } from './audio.js';
 import { UPDATES } from './news.js';
@@ -53,6 +53,9 @@ const crownIcon = (doc) => svgOf(doc, '0 0 24 18', 'crown-icon', [
 const flameIcon = (doc) => svgOf(doc, '0 0 16 20', 'flame-icon', [
   ['path', { d: 'M8 1 C9 6 14 8 13 13 C12.5 17 10 19 8 19 C5 19 3 17 3 13.5 C3 10.5 5.5 9 6 6 C7 8 7.5 9 8.5 9.5 C9 7 8 4 8 1 Z', fill: '#ff6a1a', stroke: '#8a2a00', 'stroke-width': 0.8 }],
   ['path', { d: 'M8 10 C9 12.5 11 13.5 10.5 15.8 C10.2 17.3 9.2 18 8 18 C6.6 18 5.6 17 5.7 15.5 C5.8 13.8 7.3 13 8 10 Z', fill: '#ffd23f' }]]);
+// The Tempestade's bolt, beside the name of the week's champion of the daily challenge.
+const boltIcon = (doc) => svgOf(doc, '0 0 14 20', 'bolt-icon', [
+  ['path', { d: 'M9 1 L2 11 L7 11 L5 19 L12 8 L7 8 Z', fill: '#46e6ff', stroke: '#0a2a5a', 'stroke-width': 0.8 }]]);
 // Daily titles (days won): a small trophy with the count.
 function titlesBadge(doc, n) {
   const wrap = doc.createElement('span');
@@ -326,6 +329,8 @@ export function createUi(doc) {
         if (r.crown) { const frame = el('emperor-name', ''); frame.append(crownIcon(doc), el('emperor-text', r.name)); who.append(frame); }
         // From 2026-12-24 on, yesterday's daily champion wears the Phoenix: a flame and a frame of fire.
         else if (r.phoenix) { const frame = el('phoenix-name', ''); frame.append(flameIcon(doc), el('phoenix-text', r.name)); who.append(frame); }
+        // The week's champion of the daily challenge wears the Tempestade: a bolt and a black and electric-blue frame.
+        else if (r.storm) { const frame = el('storm-name', ''); frame.append(boltIcon(doc), el('storm-text', r.name)); who.append(frame); }
         else if (r.gold) { const frame = el('gold-name', ''); frame.append(el('gold-text', r.name)); who.append(frame); }
         else who.append(el('rank-name', r.name));
         // The rank emblem beside every name (the row of a player outside the top 50 has no merit: no emblem there).
@@ -423,6 +428,7 @@ export function createUi(doc) {
       for (const c of note.champ) lines.push(`Você terminou o campeonato da semana em ${c.place}º lugar: +${c.coins.toLocaleString('pt-BR')} moedas.`);
       for (const c of note.week ?? []) lines.push(`Você terminou a semana em ${c.place}º lugar no ranking SEMANAL: +${c.coins.toLocaleString('pt-BR')} moedas.`);
       if (note.emperor) lines.push(`Como campeão de ontem, o uniforme ${note.emperor === 'phoenix' ? 'FÊNIX' : 'IMPERADOR'} é seu até a meia-noite (já está vestido; dá para trocar no Quartel, aba Visual).`);
+      if (note.weekStorm) lines.push('Você venceu o campeonato do desafio da semana passada: o uniforme TEMPESTADE é seu até domingo à meia-noite (troque no Quartel, aba Visual).');
       if (note.weekCrown) lines.push('Você venceu mais operações na semana passada: o uniforme IMPERADOR é seu até domingo à meia-noite (já está vestido; dá para trocar no Quartel, aba Visual).');
       const gift = note.gifts?.[0];
       const title = gift ? String(gift.title || 'PRESENTE!') : note.week?.length && !note.champ.length && !note.pot ? 'PRÊMIO DA SEMANA!' : note.champ.length && !note.pot ? 'PRÊMIO DO CAMPEONATO!' : note.pot ? 'VOCÊ LEVOU O POTE!' : note.emperor === 'phoenix' ? 'VOCÊ É A FÊNIX!' : 'VOCÊ É O IMPERADOR!';
@@ -652,7 +658,8 @@ export function createUi(doc) {
         rows = [el('h3', 'shop-head', 'MASCOTE'), petRow, ...(pet.owned ? [nameRow, el('h3', 'shop-head', 'ESPECIALIZAÇÃO DO CÃO'), ...specRows] : []), el('h3', 'shop-head', 'ITENS'), ...rows];
       } else if (tab === 'skins') {
         const today = dailyDay(), wearing = wornSkin(save, today), prized = wearing !== save.skin;
-        const weekly = weekCrownReady(save, today), weekOn = weekly && save.weekCrown.on, emperorOn = !weekly && emperorReady(save, today) && save.emperor.on;
+        const stormWeek = weekStormReady(save, today), stormOn = stormWeek && save.weekStorm.on;
+        const weekly = weekCrownReady(save, today) || stormWeek, weekOn = weekCrownReady(save, today) && save.weekCrown.on, emperorOn = !weekly && emperorReady(save, today) && save.emperor.on;
         // Pass uniforms only show once won (they are never for sale).
         rows = Object.entries(SKINS).filter(([id, sk]) => !sk.pass || save.skins?.includes(id)).map(([id, sk]) => {
           const owned = save.skins?.includes(id), worn = save.skin === id && !prized;
@@ -671,6 +678,12 @@ export function createUi(doc) {
           rows.push(r);
         }
         // The emperor: only for yesterday's daily champion, today (looks only; the uniform from before comes back).
+        if (stormWeek) {
+          const r = row('Tempestade', 'Exclusivo do campeão do desafio da semana passada, até domingo à meia-noite', null,
+            button('weekstorm-toggle', stormOn ? 'EM USO' : 'USAR', stormOn), stormOn ? 'worn storm' : 'storm');
+          r.prepend(el('div', 'shop-swatch storm'));
+          rows.unshift(r);
+        }
         if (weekCrownReady(save, today)) {
           const r = row('Imperador', 'Exclusivo de quem venceu mais operações na semana passada, até domingo à meia-noite', null,
             button('weekcrown-toggle', weekOn ? 'EM USO' : 'USAR', weekOn), weekOn ? 'worn emperor' : 'emperor');

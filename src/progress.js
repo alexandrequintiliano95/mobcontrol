@@ -117,6 +117,7 @@ export function pickSkin(save, id) {
   save.skin = id;
   if (save.emperor) save.emperor.on = false;
   if (save.weekCrown) save.weekCrown.on = false;
+  if (save.weekStorm) save.weekStorm.on = false;
   return true;
 }
 
@@ -136,12 +137,31 @@ export const weekCrownReady = (save, today) => !!save.weekCrown && today >= save
 export function toggleWeekCrown(save, today) {
   if (!weekCrownReady(save, today)) return false;
   save.weekCrown.on = !save.weekCrown.on;
+  if (save.weekCrown.on && weekStormReady(save, today)) save.weekStorm.on = false;
+  return true;
+}
+// The week's champion of the daily challenge wears the Tempestade all the next week (the owner asked on 2026-12-28).
+// With the week's Emperor too, the Emperor comes on first, and one is worn at a time.
+export function grantWeekStorm(save, from, until) {
+  if (save.weekStorm?.from !== from) save.weekStorm = { from, until, on: !(weekCrownReady(save, from) && save.weekCrown.on) };
+}
+export const weekStormReady = (save, today) => !!save.weekStorm && today >= save.weekStorm.from && today <= save.weekStorm.until;
+export function toggleWeekStorm(save, today) {
+  if (!weekStormReady(save, today)) return false;
+  save.weekStorm.on = !save.weekStorm.on;
+  if (save.weekStorm.on && weekCrownReady(save, today)) save.weekCrown.on = false;
   return true;
 }
 export const emperorReady = (save, today) => save.emperor?.day === today;
 // Whoever has the week's Emperor wears only it all week (the owner asked): a daily champion's Phoenix waits.
-export const wornSkin = (save, today) => (weekCrownReady(save, today) ? (save.weekCrown.on ? 'emperor' : save.skin)
-  : emperorReady(save, today) && save.emperor.on ? save.emperor.skin ?? 'emperor' : save.skin);
+// The same for the Tempestade of the daily challenge's week champion.
+export const wornSkin = (save, today) => {
+  const crown = weekCrownReady(save, today), storm = weekStormReady(save, today);
+  if (crown && save.weekCrown.on) return 'emperor';
+  if (storm && save.weekStorm.on) return 'bolt';
+  if (crown || storm) return save.skin;
+  return emperorReady(save, today) && save.emperor.on ? save.emperor.skin ?? 'emperor' : save.skin;
+};
 export function toggleEmperor(save, today) {
   if (!emperorReady(save, today)) return false;
   save.emperor.on = !save.emperor.on;

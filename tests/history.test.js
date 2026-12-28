@@ -177,3 +177,13 @@ test('from the challenge of 2026-12-23 on the champion gets the Phoenix; the Emp
   assert.equal((await listPrizes({ token: who.Caio.token }, redis, on(8))).weekCrown, null);
   assert.equal((await readBoard('level', null, redis, on(9))).rows.find((r) => r.name === 'Bia').crown, true);
 });
+
+test("the week's champion of the daily challenge wears the Tempestade all the next week, with a frame in the ranking", async () => {
+  const { redis, who, play } = await setup();
+  // The week of 21/12: Ana wins the championship of the daily challenge.
+  for (const k of [1, 2, 3]) { await play('Ana', k, 900); await play('Bia', k, 100); }
+  for (const k of [7, 10, 13]) assert.deepEqual((await listPrizes({ token: who.Ana.token }, redis, on(k))).weekStorm, { from: '2026-12-28', until: '2027-01-03' }, `day ${k}`);
+  assert.equal((await listPrizes({ token: who.Ana.token }, redis, on(14))).weekStorm, null);
+  assert.equal((await listPrizes({ token: who.Bia.token }, redis, on(8))).weekStorm, null);
+  assert.equal((await readBoard('level', null, redis, on(9))).rows.find((r) => r.name === 'Ana').storm, true);
+});

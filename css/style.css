@@ -580,3 +580,14 @@ button.big.daily-btn { padding: 6px 12px; }
 .pass-badge { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 6px; background: #5fd4ff33; border: 1px solid #5fd4ff; color: #e6f8ff; font-weight: 900; font-size: 11px; line-height: 15px; }
 .modcard-item.hard { border-color: #ff5a4a; background: rgba(255, 90, 74, 0.16); }
 .modcard-item.hard .modcard-name { color: #ff8a7a; }
+/* The Tempestade (the week's champion of the daily challenge): a bolt and a black frame with electric blue. */
+.storm-name { display: inline-flex; align-items: center; gap: 2px; padding: 1px 5px 1px 3px; max-width: 100%; box-sizing: border-box; overflow: hidden; vertical-align: middle; border-radius: 8px;
+  background: linear-gradient(135deg, #05070c, #10203f 60%, #05070c); border: 1.5px solid #2f6bff; animation: storm-glow 1.2s ease-in-out infinite; }
+.storm-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.7em; letter-spacing: -0.2px; font-weight: 900;
+  background-image: linear-gradient(115deg, #2f6bff 0%, #46e6ff 30%, #e8fbff 42%, #2f6bff 50%, #e8fbff 58%, #46e6ff 70%, #2f6bff 100%);
+  background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 3px rgba(70, 230, 255, 0.85)); animation: gold-sheen 2s linear infinite; }
+.bolt-icon { width: 11px; height: 15px; flex: none; filter: drop-shadow(0 0 3px #46e6ff); }
+.rank-who.gold:has(.storm-name) { overflow: hidden; }
+@keyframes storm-glow { 0%, 100% { box-shadow: 0 0 4px rgba(47, 107, 255, 0.6); } 50% { box-shadow: 0 0 10px rgba(70, 230, 255, 0.95); } }
+.shop-swatch.storm { background: linear-gradient(135deg, #0c0e12 0 40%, #46e6ff 40% 48%, #2f6bff 48% 58%, #0c0e12 58%); box-shadow: 0 0 8px #46e6ff; }
