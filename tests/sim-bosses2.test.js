@@ -55,13 +55,16 @@ test('from BOSS_LATER.fromLevel on the boss punches faster, more so the higher t
   assert.equal(lost(200), lost(BOSS_LATER.fromLevel), 'nothing changes up to it');
 });
 
-test('the jumper does not punch faster in the high operations: retreating does not get away from it (the owner lost 10 of 12 to it at 756-758)', async () => {
+test('the jumper speeds up its punches in the high operations only part of the way (retreating does not get away from it)', async () => {
   const { BOSS_LATER } = await import('../src/config.js');
-  const lost = (number) => {
-    const g = createGame(emptyLevel({ number, length: 1, boss: { hp: 1e9, kind: 'jumper' } }));
-    addSoldiers(g, 299);
-    run(g, 12, { targetX: 0 });
-    return eventsOf(g, 'soldierKilled').filter((e) => e.cause === 'boss').length;
+  const g = (kind, number) => createGame(emptyLevel({ number, length: 1, boss: { hp: 1e9, kind } }));
+  const lost = (kind, number) => {
+    const x = g(kind, number);
+    addSoldiers(x, 299);
+    run(x, 12, { targetX: 0 });
+    return eventsOf(x, 'soldierKilled').filter((e) => e.cause === 'boss').length;
   };
-  assert.equal(lost(BOSS_LATER.fromLevel + 500), lost(BOSS_LATER.fromLevel));
+  const at = BOSS_LATER.fromLevel, far = BOSS_LATER.fromLevel + 500;
+  assert.ok(lost('jumper', far) > lost('jumper', at), 'it still gets harder');
+  assert.ok(BOSS_LATER.jumperShare > 0 && BOSS_LATER.jumperShare < 1);
 });
