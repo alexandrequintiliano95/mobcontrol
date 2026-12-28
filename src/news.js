@@ -106,6 +106,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 
 export const UPDATES = Object.freeze([
   ['28/12/2026', [
+    'Quem tem os avisos no celular ligados recebe um lembrete às 21h quando ainda não jogou o desafio do dia ou não está em 1º.',
     'Uniforme Tempestade para o 1º do campeonato do desafio, a semana seguinte inteira (para o 2º, se o 1º já leva o Imperador).',
   ]],
   ['27/12/2026', [

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createECDH, createDecipheriv, hkdfSync, randomBytes, createPublicKey, verify } from 'node:crypto';
 import { encryptPayload, vapidHeader, vapidKeys, subscribe, notify, setPushSender } from '../api/_push.js';
-import { submitScore, settleDays } from '../api/_rank.js';
+import { submitScore, settleDays, remindDaily } from '../api/_rank.js';
 import { signUp } from '../api/_account.js';
 import { weekKey } from '../src/week.js';
 import { dailyDay } from '../src/progress.js';
@@ -102,4 +102,26 @@ test('whoever is passed on the general board (highest operation) gets a notifica
   assert.equal(r[0].to, 'https://push.example.com/Ana');
   assert.match(r[0].body, /Bia/);
   assert.match(r[0].body, /121/);
+});
+
+test('at 21h (Brasília) a reminder goes out once to whoever can still play the daily challenge, not to the leader', async () => {
+  const { redis, who, sent } = await setup();
+  const cai = await signUp({ username: 'Caio', password: 'segredo1', email: 'c@x.com' }, redis);
+  await subscribe({ token: cai.token, sub: { ...phone().sub, endpoint: 'https://push.example.com/Caio' } }, redis);
+  who.Caio = cai;
+  await daily(redis, who, 'Ana', 900); await daily(redis, who, 'Bia', 500);
+  // Caio has not played the challenge today (but has passed Operation 10).
+  await redis([['DEL', `rank:wait:${cai.user.id}`]]);
+  await submitScore({ level: 50, stars: 100, missions: 1, coins: 9, week: weekKey(NOW), weekWins: 1, token: cai.token }, redis, NOW);
+  sent.length = 0;
+  const early = new Date('2026-12-21T23:00:00Z'), late = new Date('2026-12-22T00:05:00Z'); // 20h and 21h05 in Brasília, still the 21st
+  await remindDaily(redis, early);
+  assert.equal(sent.length, 0, 'not before 21h');
+  await remindDaily(redis, late);
+  const r = sent.filter((m) => m.tag === 'remind');
+  assert.deepEqual(r.map((m) => m.to.split('/').pop()).sort(), ['Bia', 'Caio']);
+  assert.match(r.find((m) => m.to.endsWith('Bia')).body, /2º/);
+  sent.length = 0;
+  await remindDaily(redis, new Date('2026-12-22T00:40:00Z'));
+  assert.equal(sent.length, 0, 'once a day');
 });

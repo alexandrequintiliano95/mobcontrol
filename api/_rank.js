@@ -538,3 +538,31 @@ export async function claimPot(body, redis, now = new Date()) {
   await settleDays(redis, now);
   return { status: 200, ok: true, coins: 0 };
 }
+
+// Reminder at 21h in Brasília (a Vercel cron calls /api/remind every day; the owner asked on 2026-12-28): whoever has a
+// notification on, has unlocked the daily challenge and is not its leader gets one message, once a day.
+export const REMIND = Object.freeze({ hour: 21, closesAt: 24 });
+export async function remindDaily(redis, now = new Date()) {
+  const hour = new Date(now.getTime() - 3 * 3600000).getUTCHours();
+  if (hour < REMIND.hour) return { status: 200, ok: true, sent: 0, early: true };
+  const day = dailyDay(now);
+  const [first] = await redis([['SET', `remind:s${SEASON}:${day}`, '1', 'NX', 'EX', String(2 * 86400)]]);
+  if (first !== 'OK') return { status: 200, ok: true, sent: 0, done: true };
+  const [flat, pot] = await redis([['HGETALL', 'account:names'], ['GET', potKey(day)]]);
+  const ids = [];
+  for (let i = 0; i + 1 < (flat ?? []).length; i += 2) if (!OFF_RANKING.includes(flat[i])) ids.push(flat[i]);
+  if (!ids.length) return { status: 200, ok: true, sent: 0 };
+  const info = await redis(ids.flatMap((id) => [['ZSCORE', keyOf('level', now), id], ['ZREVRANK', dailyKey(day), id]]));
+  const left = REMIND.closesAt - hour, potText = Number(pot ?? 0) > 0 ? ` O pote está em ${coinsText(pot)} moedas.` : '';
+  let sent = 0;
+  for (let i = 0; i < ids.length; i++) {
+    const level = Number(info[2 * i] ?? 0), rank = info[2 * i + 1];
+    if (level < DAILY.from || rank === 0 || rank === '0') continue;
+    const played = rank !== null && rank !== undefined;
+    const body = played
+      ? `Faltam ${left} ${left === 1 ? 'hora' : 'horas'} para acabar o desafio do dia e você está em ${Number(rank) + 1}º. Ainda dá tempo de chegar ao 1º.${potText}`
+      : `Faltam ${left} ${left === 1 ? 'hora' : 'horas'} para acabar o desafio do dia e você ainda não jogou.${potText}`;
+    sent += await notify(redis, ids[i], { tag: 'remind', title: 'O DESAFIO DO DIA ESTÁ ACABANDO!', body });
+  }
+  return { status: 200, ok: true, sent };
+}
