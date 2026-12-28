@@ -477,7 +477,9 @@ export async function readBoard(board, me, redis, now = new Date(), day = null) 
   const who = await people(ids, redis);
   const emperor = await emperorOf(redis, now);
   const phoenix = championSkin(now) === 'phoenix', weekly = await weekCrownOf(redis, now), stormy = await weekStormOf(redis, now);
-  const rows = ids.map((id, i) => ({ rank: i + 1, ...who[i], score: scores[i], me: id === asker, crown: (id === emperor && !phoenix) || id === weekly, phoenix: id === emperor && phoenix, storm: id === stormy }));
+  const rows = ids.map((id, i) => ({ rank: i + 1, ...who[i], score: scores[i], me: id === asker, crown: (id === emperor && !phoenix) || id === weekly,
+    // The name follows the uniform worn: with the week's Emperor or Tempestade, the daily Phoenix waits (the owner asked).
+    phoenix: id === emperor && phoenix && id !== weekly && id !== stormy, storm: id === stormy && id !== weekly }));
   const mine = asker && rank !== null && rank !== undefined ? { rank: Number(rank) + 1, score: Number(score) } : null;
   if (board === 'daily') {
     for (const r of rows) r.score = Math.floor(r.score);

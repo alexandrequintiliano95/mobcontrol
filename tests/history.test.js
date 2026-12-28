@@ -210,3 +210,21 @@ test('the Tempestade only counts from the championship of the week of 21/12/2026
   assert.equal((await listPrizes({ token: who.Ana.token }, redis, on(6))).weekStorm, null);
   assert.equal((await readBoard('level', null, redis, on(6))).rows.find((r) => r.name === 'Ana')?.storm ?? false, false);
 });
+
+test('in the ranking the name follows the uniform worn: a weekly prize comes before the daily Phoenix', async () => {
+  const { redis, who, play } = await setup();
+  // Week of 21/12: Ana wins the championship of the challenge (Tempestade), Bia the operations (Emperor).
+  for (const k of [1, 2, 3]) { await play('Ana', k, 900); await play('Bia', k, 500); }
+  await redis([['DEL', `rank:wait:${who.Bia.user.id}`]]);
+  await submitScore({ level: 120, stars: 250, missions: 1, coins: 9, week: weekKey(on(4)), weekWins: 40, token: who.Bia.token }, redis, on(4));
+  // Monday 28: Ana wins the challenge, Tuesday 29 Bia does; each would be the Phoenix the next day.
+  await play('Ana', 7, 900); await play('Bia', 7, 100);
+  await listPrizes({ token: who.Ana.token }, redis, on(8));
+  let rows = (await readBoard('level', null, redis, on(8))).rows;
+  const ana = rows.find((r) => r.name === 'Ana');
+  assert.deepEqual([ana.storm, ana.phoenix, ana.crown], [true, false, false]);
+  await play('Bia', 8, 900); await play('Ana', 8, 100);
+  rows = (await readBoard('level', null, redis, on(9))).rows;
+  const bia = rows.find((r) => r.name === 'Bia');
+  assert.deepEqual([bia.crown, bia.phoenix], [true, false]);
+});
