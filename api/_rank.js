@@ -2,7 +2,7 @@
 // not exposed as functions by Vercel. Scores live in Redis sorted sets, one per board; names in one hash.
 import { weekKey } from '../src/week.js';
 import { cleanName } from '../src/ranking.js';
-import { WEEK_PRIZE, SEASON, DAILY, HIDDEN_ACCOUNTS } from '../src/config.js';
+import { WEEK_PRIZE, SEASON, DAILY, HIDDEN_ACCOUNTS, OFF_RANKING } from '../src/config.js';
 import { dailyDay, dailyFor, dailyPot } from '../src/progress.js';
 import { champStandings, weekOf, weekDays, champPrize } from '../src/champ.js';
 import { sessionUser } from './_account.js';
@@ -112,9 +112,12 @@ export async function submitScore(body, redis, now = new Date()) {
   const cmds = [['HSET', 'rank:names', s.id, s.name], ['HSET', BADGES, s.id, `${s.merit}|${s.gold ? 1 : 0}|${s.medals ?? 0}|${s.passes ?? 0}`]];
   // Who this score knocks off a top spot gets a phone notification (after the scores are saved).
   const notices = [];
-  for (const [board, field] of Object.entries(BOARDS)) cmds.push(['ZADD', keyOf(board, now), 'GT', String(s[field]), s.id]);
+  // An account off the rankings (OFF_RANKING) only gets its player log below.
+  const off = OFF_RANKING.includes(s.id);
+  if (off) cmds.length = 0;
+  if (!off) for (const [board, field] of Object.entries(BOARDS)) cmds.push(['ZADD', keyOf(board, now), 'GT', String(s[field]), s.id]);
   // The general board (highest operation): everyone this score passes is told (the owner asked, 2026-12-25).
-  const [gen] = await redis([['ZREVRANGE', keyOf('level', now), '0', '-1', 'WITHSCORES']]);
+  const [gen] = off ? [null] : await redis([['ZREVRANGE', keyOf('level', now), '0', '-1', 'WITHSCORES']]);
   if (gen?.length) {
     // Only someone already on the board passes anyone (a first score comes from nowhere, often after offline play).
     let old = null;
@@ -128,7 +131,7 @@ export async function submitScore(body, redis, now = new Date()) {
   }
   cmds.push(['EXPIRE', keyOf('week', now), String(60 * 60 * 24 * 21)]);
   // The weekly prize: whoever this score passes at its top is told (see lostLead).
-  if (!WEEK_SKIP.includes(s.id) && s.weekWins > 0) {
+  if (!off && !WEEK_SKIP.includes(s.id) && s.weekWins > 0) {
     const [flat] = await redis([['ZREVRANGE', keyOf('week', now), '0', '19', 'WITHSCORES']]);
     const lead = weekLeader(flat), wk = weekKey(now);
     if (lead && lead[0] !== s.id && s.weekWins > lead[1]) {
@@ -138,7 +141,7 @@ export async function submitScore(body, redis, now = new Date()) {
   }
   // Daily challenge: the best soldiers of today's challenge (a day that is over no longer counts: its pot is settled).
   const today = dailyDay(now), d = body?.daily;
-  if (d && d.day === today && Number.isInteger(d.score) && d.score >= 0 && d.score <= DAILY.maxScore) {
+  if (!off && d && d.day === today && Number.isInteger(d.score) && d.score >= 0 && d.score <= DAILY.maxScore) {
     // Ties: whoever got there first that day stays ahead (a fraction that shrinks through the day; shown as whole soldiers).
     const early = 0.999 * (1 - (((now.getTime() - 3 * 3600_000) % 86400000) + 86400000) % 86400000 / 86400000);
     const mine = dailyScoreFor(s.id, d.day, d.score) + early;
@@ -173,7 +176,7 @@ export async function submitScore(body, redis, now = new Date()) {
   await Promise.all(notices.map(([id, msg]) => notify(redis, id, msg)));
   // Older games send a daily win along with the score (newer ones use addDailyWin, which answers whether it counted).
   const w = body?.dailyWin;
-  if (w) await potAdd(s.id, w, redis, now);
+  if (w && !off) await potAdd(s.id, w, redis, now);
   return { status: 200, ok: true };
 }
 
@@ -193,7 +196,7 @@ async function potAdd(id, w, redis, now) {
 export async function addDailyWin(body, redis, now = new Date()) {
   const user = await sessionUser(body?.token, redis);
   if (!user) return { status: 401, ok: false };
-  const r = HIDDEN_ACCOUNTS.includes(user.id) ? { added: 0 } : await potAdd(user.id, { day: String(body?.day ?? ''), stars: body?.stars }, redis, now);
+  const r = OFF_RANKING.includes(user.id) ? { added: 0 } : await potAdd(user.id, { day: String(body?.day ?? ''), stars: body?.stars }, redis, now);
   if (r.pot === undefined) { const [pot] = await redis([['GET', potKey(dailyDay(now))]]); r.pot = Number(pot ?? 0); }
   return { status: 200, ok: true, added: r.added, pot: r.pot, ...(r.closed && { closed: true }) };
 }

@@ -212,6 +212,9 @@ export const BOSS_LATER = deepFreeze({ fromLevel: 230, perHundred: 0.3 });
 // The owner's test account "teste" (created 2026-12-27): hidden from everything others see (boards, daily, pot, prizes,
 // notifications) and from his player log and survey (the owner asked); its runs are still recorded.
 export const HIDDEN_ACCOUNTS = Object.freeze(['788e3c72-f3c1-426a-aaae-b7aabefe1609']);
+// Off every ranking (boards, daily, campeonato, pot and the notifications they send), but still in the player log and
+// the survey: the owner's test account Charmander (he asked on 2026-12-28).
+export const OFF_RANKING = Object.freeze(['f7b99ee6-08a8-4d91-bf3f-a82a6dca1487', ...HIDDEN_ACCOUNTS]);
 // Only for the accounts in `users` for now (the owner's test account Charmander; he asked on 2026-12-27, from 300 on).
 export const WAVE = deepFreeze({ from: 301, users: ['f7b99ee6-08a8-4d91-bf3f-a82a6dca1487', '788e3c72-f3c1-426a-aaae-b7aabefe1609'], steps: [0.75, 0.75, 0.75, 0.75, 0.75, 1.05, 1.05, 1.05, 1.2, 1.4],
   labels: { 9: ['OPERAÇÃO DIFÍCIL', 'Zumbis mais fortes e chefão mais rápido. A próxima é a mais difícil da dezena.'], 10: ['OPERAÇÃO MUITO DIFÍCIL', 'A mais difícil da dezena. Depois dela, as próximas cinco são mais tranquilas.'] } });

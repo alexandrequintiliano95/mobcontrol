@@ -299,3 +299,25 @@ test('a hidden account (the owner\'s test account) is never on any board, adds n
   const [log] = await redis([['HGET', `log:s3:${dailyDay(now)}`, hiddenId]]);
   assert.equal(log, null);
 });
+
+test('an account off the boards (the owner\'s Charmander) is on no ranking nor the pot, but still in the player log', async () => {
+  const { OFF_RANKING } = await import('../src/config.js');
+  const { signUp } = await import('../api/_account.js');
+  const { addDailyWin } = await import('../api/_rank.js');
+  const { dailyDay } = await import('../src/progress.js');
+  const redis = fakeRedis();
+  const c = await signUp({ username: 'Charmander', password: 'segredo1', email: 'c@x.com' }, redis);
+  const ana = await signUp({ username: 'Ana', password: 'segredo1', email: 'a@x.com' }, redis);
+  const offId = OFF_RANKING[0];
+  await redis([['HSET', 'account:charmander', 'id', offId], ['HSET', 'account:names', offId, 'Charmander']]);
+  const [raw] = await redis([['GET', `session:${c.token}`]]);
+  if (raw) await redis([['SET', `session:${c.token}`, raw.replace(c.user.id, offId)]]);
+  const now = new Date('2026-12-28T15:00:00Z');
+  assert.equal((await submitScore({ token: c.token, level: 200, stars: 10, missions: 1, coins: 9, week: weekKey(now), weekWins: 3, daily: { day: dailyDay(now), score: 5000 } }, redis, now)).status, 200);
+  await submitScore({ token: ana.token, level: 20, stars: 10, missions: 1, coins: 9, week: weekKey(now), weekWins: 1 }, redis, now);
+  for (const b of ['level', 'week', 'merit']) assert.deepEqual((await readBoard(b, ana.user.id, redis, now)).rows.map((r) => r.name), ['Ana']);
+  assert.equal((await readBoard('daily', ana.user.id, redis, now, dailyDay(now))).rows.length, 0);
+  assert.equal((await addDailyWin({ token: c.token, day: dailyDay(now), stars: 3 }, redis, now)).added, 0);
+  const [log] = await redis([['HGET', `log:s3:${dailyDay(now)}`, offId]]);
+  assert.ok(log, 'still in the owner\'s player log');
+});
