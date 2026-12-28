@@ -59,9 +59,10 @@ test('an unknown board is refused', async () => {
   assert.equal((await readBoard('laser', ID, fakeRedis(), NOW)).status, 400);
 });
 test('the weekly board starts over every week', () => {
-  assert.equal(weekKey(new Date(2026, 11, 7)), weekKey(new Date(2026, 11, 13)));
-  assert.notEqual(weekKey(new Date(2026, 11, 13)), weekKey(new Date(2026, 11, 14)));
-  assert.equal(weekKey(new Date(2026, 0, 1)), '2026-W01');
+  const noon = (m, d) => new Date(Date.UTC(2026, m, d, 15));
+  assert.equal(weekKey(noon(11, 7)), weekKey(noon(11, 13)));
+  assert.notEqual(weekKey(noon(11, 13)), weekKey(noon(11, 14)));
+  assert.equal(weekKey(noon(0, 1)), '2026-W01');
 });
 test('the database keys are found whatever prefix the Vercel integration used', async () => {
   const { findRedisEnv } = await import('../api/_rank.js');
