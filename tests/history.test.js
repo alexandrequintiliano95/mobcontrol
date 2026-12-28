@@ -182,8 +182,24 @@ test("the week's champion of the daily challenge wears the Tempestade all the ne
   const { redis, who, play } = await setup();
   // The week of 21/12: Ana wins the championship of the daily challenge.
   for (const k of [1, 2, 3]) { await play('Ana', k, 900); await play('Bia', k, 100); }
+  // Bia wins the most operations (the Emperor), so the Tempestade stays with Ana.
+  await redis([['DEL', `rank:wait:${who.Bia.user.id}`]]);
+  await submitScore({ level: 120, stars: 250, missions: 1, coins: 9, week: weekKey(on(4)), weekWins: 40, token: who.Bia.token }, redis, on(4));
   for (const k of [7, 10, 13]) assert.deepEqual((await listPrizes({ token: who.Ana.token }, redis, on(k))).weekStorm, { from: '2026-12-28', until: '2027-01-03' }, `day ${k}`);
   assert.equal((await listPrizes({ token: who.Ana.token }, redis, on(14))).weekStorm, null);
   assert.equal((await listPrizes({ token: who.Bia.token }, redis, on(8))).weekStorm, null);
   assert.equal((await readBoard('level', null, redis, on(9))).rows.find((r) => r.name === 'Ana').storm, true);
+});
+
+test('when the week winner of the operations also wins the championship, the Tempestade goes to the 2nd of the championship', async () => {
+  const { redis, who, play } = await setup();
+  for (const k of [1, 2, 3]) { await play('Ana', k, 900); await play('Bia', k, 500); await play('Caio', k, 100); }
+  await redis([['DEL', `rank:wait:${who.Ana.user.id}`]]);
+  await submitScore({ level: 120, stars: 250, missions: 1, coins: 9, week: weekKey(on(4)), weekWins: 40, token: who.Ana.token }, redis, on(4));
+  const ana = await listPrizes({ token: who.Ana.token }, redis, on(8)), bia = await listPrizes({ token: who.Bia.token }, redis, on(8));
+  assert.deepEqual(ana.weekCrown, { from: '2026-12-28', until: '2027-01-03' });
+  assert.equal(ana.weekStorm, null);
+  assert.deepEqual(bia.weekStorm, { from: '2026-12-28', until: '2027-01-03' });
+  const rows = (await readBoard('level', null, redis, on(9))).rows;
+  assert.deepEqual([rows.find((r) => r.name === 'Ana').storm, rows.find((r) => r.name === 'Bia').storm], [false, true]);
 });

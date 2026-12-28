@@ -298,9 +298,13 @@ async function weekCrownOf(redis, now) {
   try { return rec ? JSON.parse(rec)[0]?.id ?? null : null; } catch { return null; }
 }
 // The week's champion of the daily challenge (1st of last week's championship): wears the Tempestade this week.
+// If that is also the week's winner of the operations (who wears the Emperor), it goes to the 2nd (the owner asked).
 async function weekStormOf(redis, now) {
   const [rec] = await redis([['GET', champSettledKey(shiftDay(weekOf(dailyDay(now)), -7))]]);
-  try { return rec ? JSON.parse(rec)[0]?.id ?? null : null; } catch { return null; }
+  let rows = [];
+  try { rows = rec ? JSON.parse(rec) : []; } catch { return null; }
+  const crown = await weekCrownOf(redis, now);
+  return rows.find((r) => r.id && r.id !== crown)?.id ?? null;
 }
 async function emperorOf(redis, now) {
   const [rec] = await redis([['GET', settledKey(dailyDay(new Date(now.getTime() - 86400000)))]]);

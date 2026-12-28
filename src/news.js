@@ -4,7 +4,7 @@
 const batch = (id, title, items) => Object.freeze({ id, title, items: Object.freeze(items.map((it) => Object.freeze(it))) });
 export const NEWS_BATCHES = Object.freeze([
   batch('2026-12-28', 'UNIFORME TEMPESTADE!', [
-    ['Campeão do desafio', 'Quem fica em 1º no campeonato do desafio da semana (aba CAMPEONATO, botão DESAFIO DO DIA) veste a Tempestade a semana seguinte inteira: armadura preta com azul elétrico, raios no peito e no capacete, tiros azuis e cão combinando. No ranking, o nome ganha moldura azul com um raio. Vale já para o campeonato que acabou de fechar.'],
+    ['Campeão do desafio', 'Quem fica em 1º no campeonato do desafio da semana (aba CAMPEONATO, botão DESAFIO DO DIA) veste a Tempestade a semana seguinte inteira: armadura preta com azul elétrico, raios no peito e no capacete, tiros azuis e cão combinando. No ranking, o nome ganha moldura azul com um raio. Se o campeão também venceu mais operações na semana (e já leva o Imperador), a Tempestade vai para o 2º do campeonato. Vale já para o campeonato que acabou de fechar.'],
   ]),
   batch('2026-12-27b', 'RESERVA NO DESAFIO!', [
     ['A partir do desafio de 28/12', 'No desafio do dia, os soldados que passam de 300 não se perdem mais: ficam na reserva (o número ao lado do contador, como "300 +30"), entram no lugar de quem cai e contam nos pontos do fim. Assim, cada soldado a mais faz diferença no ranking.'],
@@ -106,7 +106,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 
 export const UPDATES = Object.freeze([
   ['28/12/2026', [
-    'Uniforme Tempestade para o 1º do campeonato do desafio, a semana seguinte inteira.',
+    'Uniforme Tempestade para o 1º do campeonato do desafio, a semana seguinte inteira (para o 2º, se o 1º já leva o Imperador).',
   ]],
   ['27/12/2026', [
     'Desafio do dia, a partir de 28/12: soldados acima de 300 ficam na reserva, entram no lugar de quem cai e contam nos pontos.',
