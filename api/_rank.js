@@ -237,7 +237,8 @@ async function champOf(monday, upTo, redis) {
   const flats = await redis(days.map((d) => ['ZREVRANGE', dailyKey(d), '0', '-1', 'WITHSCORES']));
   return champStandings(days.map((day, i) => {
     const flat = flats[i] ?? [], board = [];
-    for (let j = 0; j + 1 < flat.length; j += 2) board.push({ id: flat[j], score: Number(flat[j + 1]) });
+    // Accounts off the rankings (OFF_RANKING) do not count, even on days before they were taken off.
+    for (let j = 0; j + 1 < flat.length; j += 2) if (!OFF_RANKING.includes(flat[j])) board.push({ id: flat[j], score: Number(flat[j + 1]) });
     return { day, board };
   }));
 }

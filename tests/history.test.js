@@ -228,3 +228,12 @@ test('in the ranking the name follows the uniform worn: a weekly prize comes bef
   const bia = rows.find((r) => r.name === 'Bia');
   assert.deepEqual([bia.crown, bia.phoenix], [true, false]);
 });
+
+test('an account off the rankings does not count in the championship, even on days before it was taken off', async () => {
+  const { OFF_RANKING } = await import('../src/config.js');
+  const { redis, who, play } = await setup();
+  await play('Ana', 1, 900); await play('Bia', 1, 500);
+  await redis([['ZADD', `rank:s3:daily:${dailyDay(on(1))}`, 'GT', '5000', OFF_RANKING[0]]]);
+  const c = await readChamp({ token: who.Ana.token }, redis, on(2));
+  assert.deepEqual(c.rows.map((r) => r.name), ['Ana', 'Bia']);
+});
