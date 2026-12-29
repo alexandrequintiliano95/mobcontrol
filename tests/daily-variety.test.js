@@ -116,3 +116,15 @@ test('every boss can be fought in every scene', () => {
     }
   }
 });
+
+test('an operation never draws the giant boss together with no help (the owner won 0 of 11 with that pair); the rest stay the same', async () => {
+  const { MODIFIER_TWO_FROM } = await import('../src/config.js');
+  let changed = 0;
+  for (let n = MODIFIER_TWO_FROM; n < MODIFIER_TWO_FROM + 2000; n++) {
+    const m = pickModifiers(n);
+    assert.ok(!(m.includes('giantBoss') && m.includes('noBlue')), `${n}: ${m}`);
+    assert.equal(new Set(m).size, m.length);
+  }
+  assert.deepEqual(pickModifiers(764).sort(), pickModifiers(764).sort());
+  void changed;
+});

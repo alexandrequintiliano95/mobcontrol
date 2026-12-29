@@ -61,8 +61,14 @@ export function pickModifiers(n) {
   const pool = Object.keys(MODIFIERS);
   const first = rng.pick(pool);
   if (n < MODIFIER_TWO_FROM) return [first];
-  return [first, rng.pick(pool.filter((m) => m !== first))];
+  const second = rng.pick(pool.filter((m) => m !== first));
+  // Never the giant boss with no help: the owner won 0 of 11 with that pair (711-764), 35-50% with any other. The second
+  // one is drawn again among the rest, so operations that never had the pair stay the same.
+  const clash = (a, b) => CLASHES.some(([x, y]) => (a === x && b === y) || (a === y && b === x));
+  if (!clash(first, second)) return [first, second];
+  return [first, rng.pick(pool.filter((m) => m !== first && !clash(first, m)))];
 }
+const CLASHES = [['giantBoss', 'noBlue']];
 
 const LANE = ROAD_HALF / 2;
 const LANES = [-LANE, 0, LANE];
