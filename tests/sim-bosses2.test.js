@@ -82,5 +82,5 @@ test('the faster punches of the high operations stop growing at BOSS_LATER.max (
   assert.equal(lost(top + 500), lost(top));
   assert.equal(lost(top + 500, 'jumper'), lost(top, 'jumper'));
   assert.ok(lost(top) > lost(BOSS_LATER.fromLevel), 'it did grow up to there');
-  assert.equal(BOSS_LATER.max, 2.5);
+  assert.equal(BOSS_LATER.max, 2);
 });
