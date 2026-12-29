@@ -208,7 +208,10 @@ export const BOSS_HIGH = deepFreeze({ fromLevel: 60, punch: 2 });
 // Bosses that backing off does not escape get only part of it (`shares`): the jumper leaps onto the squad, the summoner
 // sends zombies and dogs after it, the armored one only takes full damage once it is punching.
 // It stops growing at `max` times the normal punch (from Operation 564 on; the owner found it out of control, then 2.5 still too fast).
-export const BOSS_LATER = deepFreeze({ fromLevel: 230, perHundred: 0.3, max: 2, shares: { jumper: 0.5, summoner: 0.5, armored: 0.5 } });
+export const BOSS_LATER = deepFreeze({ fromLevel: 230, perHundred: 0.3, max: 2, shares: { jumper: 0.5, summoner: 0.5, armored: 0.5, charger: 0 } });
+// The charger reaches the squad in about 3 s (the others in about 9), so from BOSS_LATER.fromLevel on it has only `hp`
+// of its life (the owner lost 4 of 4 to it at 771, with it at 37% to 61%).
+export const CHARGER_LATE = deepFreeze({ hp: 0.6 });
 // Waves of 10 (the owner asked on 2026-12-27, "como no Candy Crush"): from `from` on, the zombies of the road and the
 // boss's punches are scaled by the operation's place in its ten (x1 to x10): the first five easy, then three hard, a
 // harder ninth and the hardest tenth. About neutral on average (0.95). `labels`: what the card before 3-2-1 says.

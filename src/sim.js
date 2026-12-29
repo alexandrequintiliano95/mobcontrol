@@ -2,7 +2,7 @@
 import {
   ROAD_HALF, SQUAD_SPEED, STEER_SPEED, SOLDIER_RADIUS, SOLDIER_FOLLOW, MAX_SOLDIERS,
   BULLET_SPEED, BULLET_RANGE, KILL_REWARD, BARREL_RADIUS, RECRUIT_SPEED, WEAPONS, bossDps, BOSS_GAP,
-  GATE_PER_DAMAGE, GATE_MAX, GATE_FULL_SQUAD, TANK, ZOMBIES, ZOMBIE_ACTIVATE_DIST, ZOMBIE_HOMING, BOSS, BOSS_LATE, BOSS_HIGH, BOSS_LATER, waveOf,
+  GATE_PER_DAMAGE, GATE_MAX, GATE_FULL_SQUAD, TANK, ZOMBIES, ZOMBIE_ACTIVATE_DIST, ZOMBIE_HOMING, BOSS, BOSS_LATE, BOSS_HIGH, BOSS_LATER, CHARGER_LATE, waveOf,
   CARDS, MODIFIERS, UPGRADE_TOUGHNESS, PLATOON, DOG, ITEMS, WEAPON_BARREL, BOSS_MINIONS, BOSS_SPECIALS, BOSS_RISE, SURPRISES, LENT_HOLD, JOIN_SECONDS, THEMES, PET, PET_SPECS, weaponDps, TUNING, tuningAt, gateTopOf,
  AIR_STRIKE } from './config.js';
 import { formationOffsets, formationHalfWidth, formationRadius, platoonOf, platoonCount } from './formation.js';
@@ -42,6 +42,8 @@ function makePet(level, options) {
   return pet;
 }
 
+// The boss's life: the charger, which reaches the squad in seconds, is frailer in the high operations (CHARGER_LATE).
+const bossLife = (level) => level.boss.hp * ((level.boss.kind ?? 'brute') === 'charger' && level.number > BOSS_LATER.fromLevel ? CHARGER_LATE.hp : 1);
 export function createGame(level, options = {}) {
   const rng = createRng(options.seed ?? level.number * 7919 + 1);
   const game = {
@@ -75,7 +77,7 @@ export function createGame(level, options = {}) {
     peak: 0,
     casualties: 0, // soldiers lost in the run, whatever killed them (the medkit brings half of them back)
     zombies: [],
-    boss: { x: 0, z: level.length + BOSS_GAP, hp: level.boss.hp, maxHp: level.boss.hp, active: false, alive: !level.bonus, biteTimer: 0, kind: level.boss.kind ?? 'brute', summonTimer: 0, dogsLeft: level.boss.dogs ?? 0, dogHp: level.boss.dogHp ?? ZOMBIES.dog.hp, dogTimer: 0 },
+    boss: { x: 0, z: level.length + BOSS_GAP, hp: bossLife(level), maxHp: bossLife(level), active: false, alive: !level.bonus, biteTimer: 0, kind: level.boss.kind ?? 'brute', summonTimer: 0, dogsLeft: level.boss.dogs ?? 0, dogHp: level.boss.dogHp ?? ZOMBIES.dog.hp, dogTimer: 0 },
     tank: null,
     // The war dog (PET), when the player has it; `options.pet` is its specialization (PET_SPECS) or true for none.
     pet: options.pet ? makePet(level, options) : null,

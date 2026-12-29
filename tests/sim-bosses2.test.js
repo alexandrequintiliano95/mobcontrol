@@ -84,3 +84,12 @@ test('the faster punches of the high operations stop growing at BOSS_LATER.max (
   assert.ok(lost(top) > lost(BOSS_LATER.fromLevel), 'it did grow up to there');
   assert.equal(BOSS_LATER.max, 2);
 });
+
+test('in the high operations the charger reaches the squad in seconds, so it is frailer and its punches do not speed up', async () => {
+  const { BOSS_LATER, CHARGER_LATE } = await import('../src/config.js');
+  const at = (number, kind) => createGame(emptyLevel({ number, length: 1, boss: { hp: 1000, kind } })).boss.maxHp;
+  assert.equal(at(BOSS_LATER.fromLevel, 'charger'), 1000, 'nothing changes up to there');
+  assert.equal(at(BOSS_LATER.fromLevel + 1, 'charger'), 1000 * CHARGER_LATE.hp);
+  assert.equal(at(BOSS_LATER.fromLevel + 1, 'brute'), 1000);
+  assert.equal(BOSS_LATER.shares.charger, 0);
+});
