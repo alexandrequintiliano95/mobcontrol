@@ -205,8 +205,9 @@ export const BOSS_LATE = deepFreeze({ fromLevel: 50, speed: 4, chargerSpeed: 6, 
 export const BOSS_HIGH = deepFreeze({ fromLevel: 60, punch: 2 });
 // From operation 230 on the boss punches `perHundred` faster per 100 operations, with the same life (the owner found
 // the 700s easy on 2026-12-27: the fight cost about 33 of 260 soldiers).
-// The jumper gets only `jumperShare` of it: it leaps onto the squad, so backing off does not get away from it.
-export const BOSS_LATER = deepFreeze({ fromLevel: 230, perHundred: 0.3, jumperShare: 0.5 });
+// Bosses that backing off does not escape get only part of it (`shares`): the jumper leaps onto the squad, the summoner
+// sends zombies and dogs after it, the armored one only takes full damage once it is punching.
+export const BOSS_LATER = deepFreeze({ fromLevel: 230, perHundred: 0.3, shares: { jumper: 0.5, summoner: 0.5, armored: 0.5 } });
 // Waves of 10 (the owner asked on 2026-12-27, "como no Candy Crush"): from `from` on, the zombies of the road and the
 // boss's punches are scaled by the operation's place in its ten (x1 to x10): the first five easy, then three hard, a
 // harder ninth and the hardest tenth. About neutral on average (0.95). `labels`: what the card before 3-2-1 says.

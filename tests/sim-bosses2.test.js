@@ -66,5 +66,6 @@ test('the jumper speeds up its punches in the high operations only part of the w
   };
   const at = BOSS_LATER.fromLevel, far = BOSS_LATER.fromLevel + 500;
   assert.ok(lost('jumper', far) > lost('jumper', at), 'it still gets harder');
-  assert.ok(BOSS_LATER.jumperShare > 0 && BOSS_LATER.jumperShare < 1);
+  for (const k of ['jumper', 'summoner', 'armored']) assert.ok(BOSS_LATER.shares[k] > 0 && BOSS_LATER.shares[k] < 1, k);
+  assert.equal(BOSS_LATER.shares.brute, undefined, 'the others get all of it');
 });

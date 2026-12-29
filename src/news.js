@@ -105,6 +105,9 @@ export function newsFor(storage, isNewPlayer) {
 export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id); } catch { /* ignore */ } }
 
 export const UPDATES = Object.freeze([
+  ['29/12/2026', [
+    'O Invocador e o Blindado também passam a acelerar o soco só pela metade nas operações altas, como o Saltador.',
+  ]],
   ['28/12/2026', [
     'Nas operações altas, o soco do chefão Saltador acelera só metade do que acelera o dos outros: como ele pula em cima do batalhão, recuar não adiantava.',
     'Quem tem os avisos no celular ligados recebe um lembrete às 21h quando ainda não jogou o desafio do dia ou não está em 1º.',
