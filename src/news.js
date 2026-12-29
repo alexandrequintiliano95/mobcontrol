@@ -108,6 +108,7 @@ export const UPDATES = Object.freeze([
   ['29/12/2026', [
     'O Invocador e o Blindado também passam a acelerar o soco só pela metade nas operações altas, como o Saltador.',
     'Chefão gigante e Sem ajuda não saem mais juntos na mesma operação.',
+    'O soco do chefão para de acelerar a partir da Operação 730: daí em diante fica sempre na mesma força.',
   ]],
   ['28/12/2026', [
     'Nas operações altas, o soco do chefão Saltador acelera só metade do que acelera o dos outros: como ele pula em cima do batalhão, recuar não adiantava.',

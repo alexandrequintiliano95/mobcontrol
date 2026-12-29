@@ -69,3 +69,18 @@ test('the jumper speeds up its punches in the high operations only part of the w
   for (const k of ['jumper', 'summoner', 'armored']) assert.ok(BOSS_LATER.shares[k] > 0 && BOSS_LATER.shares[k] < 1, k);
   assert.equal(BOSS_LATER.shares.brute, undefined, 'the others get all of it');
 });
+
+test('the faster punches of the high operations stop growing at BOSS_LATER.max (the owner found it out of control)', async () => {
+  const { BOSS_LATER } = await import('../src/config.js');
+  const lost = (number, kind = 'brute') => {
+    const g = createGame(emptyLevel({ number, length: 1, boss: { hp: 1e9, kind } }));
+    addSoldiers(g, 299);
+    run(g, 12, { targetX: 0 });
+    return eventsOf(g, 'soldierKilled').filter((e) => e.cause === 'boss').length;
+  };
+  const top = BOSS_LATER.fromLevel + Math.ceil(((BOSS_LATER.max - 1) * 100) / BOSS_LATER.perHundred);
+  assert.equal(lost(top + 500), lost(top));
+  assert.equal(lost(top + 500, 'jumper'), lost(top, 'jumper'));
+  assert.ok(lost(top) > lost(BOSS_LATER.fromLevel), 'it did grow up to there');
+  assert.equal(BOSS_LATER.max, 2.5);
+});
