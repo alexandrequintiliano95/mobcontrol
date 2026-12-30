@@ -23,6 +23,11 @@ export function bonusFor(save) {
   const op = BONUS.first + Math.floor((won - BONUS.first) / BONUS.every) * BONUS.every;
   return op > (save.bonusDone ?? 0) ? op : null;
 }
+// What one run of items costs at operation n (3 grenades, the air strike, the medkit and the speed: `perRun` of each).
+export const kitCoins = (n) => Object.entries(ITEMS).reduce((sum, [id, item]) => sum + itemCost(id, n) * item.perRun, 0);
+// An operation won pays the usual plus one run of items, so winning always covers the items it may take (the owner
+// asked on 2026-12-30). Only the operation itself: the river, the daily, chests and the pass keep counting winCoins.
+export const operationCoins = (n, stars, mods = 0) => winCoins(n, stars, mods) + kitCoins(n);
 export const bonusCoins = (n, stars) => BONUS.pay * winCoins(n, stars);
 
 // Price of the next level of an upgrade that is at `level`; null when it is maxed (or unknown).

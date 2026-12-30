@@ -3,6 +3,10 @@
 // they saw (the owner asked: those who saw the earlier ones should see only the new), under the newest batch's title.
 const batch = (id, title, items) => Object.freeze({ id, title, items: Object.freeze(items.map((it) => Object.freeze(it))) });
 export const NEWS_BATCHES = Object.freeze([
+  batch('2026-12-30', 'MAIS MOEDAS!', [
+    ['Vitórias pagam os itens', 'Toda operação vencida paga, além das moedas de sempre, o preço dos itens de uma partida: 3 granadas, ataque aéreo, kit médico e velocidade. Vencer sempre cobre o que você gastou.'],
+    ['Rio', 'A fase bônus no rio agora paga 10 vezes uma vitória da operação (era 3).'],
+  ]),
   batch('2026-12-28', 'UNIFORME TEMPESTADE!', [
     ['Campeão do desafio', 'Quem fica em 1º no campeonato do desafio da semana (aba CAMPEONATO, botão DESAFIO DO DIA) veste a Tempestade a semana seguinte inteira: armadura preta com azul elétrico, raios no peito e no capacete, tiros azuis e cão combinando. No ranking, o nome ganha moldura azul com um raio. Se o campeão também venceu mais operações na semana (e já leva o Imperador), a Tempestade vai para o 2º do campeonato. Vale já para o campeonato que acabou de fechar.'],
   ]),
@@ -106,6 +110,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 
 export const UPDATES = Object.freeze([
   ['30/12/2026', [
+    'Toda operação vencida paga também o preço dos itens de uma partida (3 granadas, ataque aéreo, kit médico e velocidade): vencer sempre cobre os itens gastos.',
     'A fase bônus no rio paga muito mais: agora 10 vezes uma vitória da operação (era 3 vezes).',
   ]],
   ['29/12/2026', [

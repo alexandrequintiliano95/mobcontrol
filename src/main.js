@@ -14,7 +14,7 @@ import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
 import { HIDDEN_ACCOUNTS, WAVE, waveLabel, PASS, WEAPONS, CARDS, THEMES, WEEKEND_EVENTS, ITEMS, PET_SPECS, SURVEY, SURPRISES, DAILY, recordsRuns } from './config.js';
 import { winLines } from './surprises.js';
-import { addPassXp, passOf, passReward, passGearOn, togglePassGear, surveyDue, dailyJustOpened, winCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked, dailyDay, dailyPoints, dailyLoadout, petIsGold, namePet, applyPrizes, buyPetSpec, pickPetSpec, petFindReward, splitAt, splitNote, standingLines, grantEmperor, grantWeekCrown, toggleWeekCrown, weekCrownReady, wornSkin, toggleEmperor, grantWeekStorm, toggleWeekStorm, weekStormReady } from './progress.js';
+import { addPassXp, passOf, passReward, passGearOn, togglePassGear, surveyDue, dailyJustOpened, winCoins, operationCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked, dailyDay, dailyPoints, dailyLoadout, petIsGold, namePet, applyPrizes, buyPetSpec, pickPetSpec, petFindReward, splitAt, splitNote, standingLines, grantEmperor, grantWeekCrown, toggleWeekCrown, weekCrownReady, wornSkin, toggleEmperor, grantWeekStorm, toggleWeekStorm, weekStormReady } from './progress.js';
 import { newsFor, markNewsSeen } from './news.js';
 import { sendScore, loadBoard, sendDailyWin, fetchStanding, fetchHistory, fetchChamp, fetchPrizes, fetchLostLead, ackPrizes } from './ranking.js';
 import { weekKey } from './week.js';
@@ -837,7 +837,7 @@ function afterSteps(events) {
     }
     if (game.phase === 'won') {
       stars = starsFor(game.soldiers.length, peak);
-      earned = winCoins(n, stars, game.level.modifiers?.length ?? 0);
+      earned = operationCoins(n, stars, game.level.modifiers?.length ?? 0);
       // Not when the save was set back during the run (by hand in the database): that operation is ahead of it now.
       if (n <= save.level || flags.level !== null) save.level = Math.max(save.level, n + 1);
       levelNumber = save.level;

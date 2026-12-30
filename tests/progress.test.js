@@ -297,3 +297,14 @@ test('a survey with afterWins asks only after the player wins that many operatio
   assert.equal(surveyDue({ level: 3, stats: { bosses: 99 } }, survey), false, 'too early in the game');
   assert.equal(surveyDue({ level: 9, stats: { bosses: 0 } }, { id: 'x', fromLevel: 5 }), true, 'without afterWins, as before');
 });
+
+test('an operation won pays, on top of the usual, what one run of items costs there (3 grenades, air strike, medkit, speed)', async () => {
+  const { kitCoins, operationCoins, itemCost, winCoins } = await import('../src/progress.js');
+  const { ITEMS } = await import('../src/config.js');
+  for (const n of [50, 355, 775]) {
+    const kit = Object.entries(ITEMS).reduce((s, [id, it]) => s + itemCost(id, n) * it.perRun, 0);
+    assert.equal(kitCoins(n), kit);
+    assert.equal(operationCoins(n, 3, 1), winCoins(n, 3, 1) + kit);
+  }
+  assert.equal(kitCoins(775), 1575);
+});
