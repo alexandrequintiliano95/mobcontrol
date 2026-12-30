@@ -269,6 +269,10 @@ export function createProps(scene, game) {
         boss.scale.setScalar(bossScale * (1 + (BOSS_RISE.scale - 1) * fury));
       }
       boss.rotation.x = -1.45 * fallen * fallen;
+      // It faces the squad; when the squad walks past it, it turns around over BOSS.turn seconds (see the sim).
+      const faceY = (f) => (f > 0 ? 0 : Math.PI);
+      const turning = bo.turnAt != null ? Math.min(1, Math.max(0, 1 - (bo.turnAt - g.time) / BOSS.turn)) : 0;
+      boss.rotation.y = faceY(bo.face ?? -1) + (faceY(-(bo.face ?? -1)) - faceY(bo.face ?? -1)) * turning;
       if (down) {
         arms[0].rotation.set(-0.2, 0, 1.2 * fallen);
         arms[1].rotation.set(-0.2, 0, -1.2 * fallen);
@@ -291,7 +295,7 @@ export function createProps(scene, game) {
         arms[0].rotation.set(left ? -0.3 - hit * 2.2 : -0.6, 0, left ? 0.2 : 0);
         arms[1].rotation.set(left ? -0.6 : -0.3 - hit * 2.2, 0, left ? 0 : -0.2);
         bossBody.rotation.x = -hit * 0.25;
-        boss.position.set(bo.x, Math.abs(Math.sin(time * 9)) * 0.15, -bo.z + hit * 0.4);
+        boss.position.set(bo.x, Math.abs(Math.sin(time * 9)) * 0.15, -bo.z - (bo.face ?? -1) * hit * 0.4);
         boss.rotation.z = 0;
       } else {
         const step = bo.active ? Math.sin(time * 4) : 0;

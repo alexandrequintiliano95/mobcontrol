@@ -93,3 +93,27 @@ test('in the high operations the charger reaches the squad in seconds, so it is 
   assert.equal(at(BOSS_LATER.fromLevel + 1, 'brute'), 1000);
   assert.equal(BOSS_LATER.shares.charger, 0);
 });
+
+test('a boss the squad walks past has to turn around before it punches again, and never punches soldiers behind its back', async () => {
+  const { BOSS } = await import('../src/config.js');
+  const g = fight('brute');
+  // Back off first, so the boss follows and ends up close to the end of the road.
+  for (let i = 0; i < 60 * 20 && !(g.boss.engaged && g.boss.z < g.level.length - 3); i++) run(g, 1 / 60, { targetX: 0, targetDz: -BOSS.retreat });
+  assert.ok(g.boss.engaged);
+  assert.equal(g.boss.face, -1);
+  // Step forward past it: the boss ends up behind the squad.
+  for (let i = 0; i < 60 * 3 && g.boss.z > g.squad.z - 2; i++) run(g, 1 / 60, { targetX: g.boss.x, targetDz: BOSS.advance });
+  assert.ok(g.boss.z < g.squad.z, `${g.boss.z} vs ${g.squad.z}`);
+  g.events.length = 0;
+  const hitBehind = () => eventsOf(g, 'soldierKilled').filter((e) => e.cause === 'boss' && (e.z - g.boss.z) * g.boss.face < -0.5);
+  run(g, BOSS.turn * 0.8, { targetX: g.boss.x, targetDz: BOSS.advance });
+  assert.equal(hitBehind().length, 0, 'nobody punched behind its back');
+  assert.equal(g.boss.face, -1, 'still turning');
+  run(g, BOSS.turn, { targetX: g.boss.x, targetDz: BOSS.advance });
+  assert.equal(g.boss.face, 1, 'turned to face the squad');
+  assert.equal(eventsOf(g, 'bossTurn').length, 1);
+  g.events.length = 0;
+  // Walking back into it, now it faces the squad: it punches again.
+  run(g, 2, { targetX: g.boss.x, targetDz: -BOSS.retreat });
+  assert.ok(eventsOf(g, 'soldierKilled').some((e) => e.cause === 'boss'), 'punches again once turned');
+});

@@ -376,17 +376,28 @@ function moveBoss(game, dt) {
     }
     return;
   }
+  // It punches only what is in front of it (it faces -z, toward the squad, at first). When the squad walks past it, it
+  // takes BOSS.turn seconds to turn around, without punching (the owner saw it punch behind its back, 2026-12-30).
+  boss.face ??= -1;
+  const ahead = (s) => (s.z - boss.z) * boss.face >= -SOLDIER_RADIUS;
+  if (near && !ahead(near)) {
+    boss.turnAt ??= game.time + BOSS.turn;
+    if (game.time < boss.turnAt) return;
+    boss.face = -boss.face;
+    boss.turnAt = null;
+    game.events.push({ type: 'bossTurn', x: boss.x, z: boss.z });
+  } else boss.turnAt = null;
   const reach = BOSS.radius + SOLDIER_RADIUS + BOSS.reach;
   while (boss.biteTimer >= every && game.soldiers.length) {
     let idx = -1, d2 = reach * reach;
-    game.soldiers.forEach((s, i) => { const d = (s.x - boss.x) ** 2 + (s.z - boss.z) ** 2; if (d <= d2) { d2 = d; idx = i; } });
+    game.soldiers.forEach((s, i) => { const d = (s.x - boss.x) ** 2 + (s.z - boss.z) ** 2; if (d <= d2 && ahead(s)) { d2 = d; idx = i; } });
     if (idx < 0) break;
     boss.biteTimer -= every;
     killSoldier(game, idx, 'boss');
     // A stronger punch (late operations) also takes the next soldier within reach.
     for (let extra = 1; extra < B.punch; extra++) {
       let j = -1, e2 = reach * reach;
-      game.soldiers.forEach((s, i) => { const d = (s.x - boss.x) ** 2 + (s.z - boss.z) ** 2; if (d <= e2) { e2 = d; j = i; } });
+      game.soldiers.forEach((s, i) => { const d = (s.x - boss.x) ** 2 + (s.z - boss.z) ** 2; if (d <= e2 && ahead(s)) { e2 = d; j = i; } });
       if (j < 0) break;
       killSoldier(game, j, 'boss');
     }

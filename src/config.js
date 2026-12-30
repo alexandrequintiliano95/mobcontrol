@@ -153,7 +153,7 @@ export const BOSS_NAMES = deepFreeze({
   splitter: { label: 'Divisor', does: 'Na metade da vida, solta dois brutamontes' },
 });
 
-export const BOSS = deepFreeze({ radius: 1.6, speed: 2.4, killRate: 8, reach: 0.8, retreat: 10, advance: 4, stepSpeed: 9, chase: 2, minSeconds: 6, summonEvery: 2.5, summonCount: 3, chargerSpeed: 3.6, tankPunch: 0.6, punch: 1 });
+export const BOSS = deepFreeze({ radius: 1.6, speed: 2.4, killRate: 8, reach: 0.8, retreat: 10, advance: 4, stepSpeed: 9, chase: 2, minSeconds: 6, summonEvery: 2.5, summonCount: 3, chargerSpeed: 3.6, tankPunch: 0.6, punch: 1, turn: 0.6 });
 // Operation 5's boss falls and gets up, once (level.boss.rises; the owner asked for a scare there, 2026-12-22): `down` s
 // on the ground, where nothing touches it, then furious: `speed`, `chase` and `killRate` times what it was, and `scale`
 // times bigger. Its second life lasts its run to the squad plus the time it takes to punch down `lossShare` of it, so it
