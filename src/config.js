@@ -192,7 +192,7 @@ export const SURPRISES = deepFreeze({
   7: { tank: { at: 0.31 }, grow: { from: 0.45, by: 1.75 }, banner: { tank: 'UM TANQUE DO NOSSO LADO!' }, next: 'uma carta dourada' },
   8: { elite: true, banner: { elite: ['CARTA ELITE!', 'PASSE PELA DOURADA'] }, own: 'Para ela aparecer mais: QUARTEL, melhoria Carta rara.', next: 'leve casaco' },
   9: { theme: 'snow', steer: 0.75, soft: { to: 0.25, by: 0.8 }, grow: { to: 0.42, by: 0.5 }, scene: { label: 'Nevasca', rule: 'A rua congelou: o batalhão demora mais para virar' }, next: 'tudo junto contra um gigante' },
-  10: { weapon: 'laser', dog: { at: 0.15, spec: 'attack' }, tank: { at: 0.6 }, giant: { seconds: 60, auto: 6 }, lend: { airstrike: 1 }, grow: { from: 0.25, by: 1.25 },
+  10: { weapon: 'laser', dog: { at: 0.15, spec: 'attack' }, tank: { at: 0.6 }, giant: { seconds: 35, auto: 6 }, lend: { airstrike: 1 }, grow: { from: 0.25, by: 1.25 },
     banner: { dog: 'O CÃO VOLTOU!', weapon: 'O LASER VOLTOU!', tank: 'O TANQUE VOLTOU!', giant: ['CHEFÃO GIGANTE!', 'TODOS CONTRA ELE!'] }, next: 'um chefão que corre' },
 });
 // A weapon lent for one operation: its barrel takes this many seconds of the squad's fire (an ordinary one takes 1,5).

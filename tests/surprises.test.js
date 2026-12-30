@@ -187,7 +187,7 @@ test('Operation 10: dog, laser, tank and an air strike against a giant boss that
   assert.equal(g.squad.weapon, 'laser');
   assert.equal(seen.filter((e) => e.type === 'airStrike').length, 1);
   assert.equal(g.phase, 'won');
-  assert.ok(g.time - spawn >= 9, `a luta durou ${(g.time - spawn).toFixed(1)} s`);
+  assert.ok(g.time - spawn >= 7, `a luta durou ${(g.time - spawn).toFixed(1)} s`);
 });
 
 test('a run with surprises replays exactly from its record', () => {
