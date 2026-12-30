@@ -4,7 +4,7 @@ import {
   OctahedronGeometry, RingGeometry, Object3D, Color, Matrix4, DynamicDrawUsage, PMREMGenerator, CanvasTexture, EquirectangularReflectionMapping, SRGBColorSpace,
 } from 'three';
 import { boltArmorGeometry, boltLegGeometry, boltPetGeometry, arcticArmorGeometry, arcticLegGeometry, arcticPetGeometry, soldierGeometry, legGeometry, zombieGeometry, zombieLegGeometry, rocketGeometry, dogGeometry, petGeometry, goldPetGeometry, petGearGeometry, orcaGeometry, goldArmorGeometry, goldLegGeometry, emperorArmorGeometry, emperorLegGeometry, emperorPetGeometry, phoenixArmorGeometry, phoenixLegGeometry, phoenixPetGeometry, buoyGeometry, fishGeometry, sharkGeometry, batBodyGeometry, batWingGeometry, mineGeometry } from './geometry.js';
-import { WEAPONS, PLATOON, ZOMBIES, SKINS, BULLET_SPEED } from '../config.js';
+import { WEAPONS, PLATOON, ZOMBIES, SKINS, BULLET_SPEED, BOSS } from '../config.js';
 import { platoonCount } from '../formation.js';
 import { createLabel } from './labels.js';
 import { AdditiveBlending, NormalBlending, SphereGeometry } from 'three';
@@ -284,6 +284,10 @@ export function createActors(scene, skin = 'blue', renderer = null, pet = {}) {
     const dt = lastTime === null ? 0 : Math.min(0.1, Math.max(0, time - lastTime));
     lastTime = time;
     const inPlatoons = platoonCount(game.soldiers.length) * PLATOON.size;
+    // In the boss fight the squad may face backward, toward a boss behind it, turning over BOSS.turn seconds.
+    const sf = game.squad.face ?? 1;
+    const turnK = game.squad.turnAt != null ? Math.min(1, Math.max(0, 1 - (game.squad.turnAt - game.time) / BOSS.turn)) : 0;
+    const yaw = (sf < 0 ? Math.PI : 0) + ((sf < 0 ? 0 : Math.PI) - (sf < 0 ? Math.PI : 0)) * turnK;
     for (let i = 0; i < game.soldiers.length; i++) {
       if (s >= CAP.soldiers) break;
       // A platoon is drawn once, by its first soldier, as one big figure.
@@ -291,7 +295,7 @@ export function createActors(scene, skin = 'blue', renderer = null, pet = {}) {
       const sol = game.soldiers[i];
       const big = i < inPlatoons ? PLATOON.scale : 1;
       if (sol.cooldown > period - 0.06 && f < CAP.soldiers) {
-        d.position.set(sol.x + 0.12 * big, 0.62 * big, -sol.z - 0.6 * big);
+        d.position.set(sol.x + sf * 0.12 * big, 0.62 * big, -sol.z - sf * 0.6 * big);
         d.rotation.set(0, 0, 0);
         const fs = (0.8 + Math.random() * 0.6) * flashSize * big;
         d.scale.set(fs, fs, fs * 1.6);
@@ -307,7 +311,7 @@ export function createActors(scene, skin = 'blue', renderer = null, pet = {}) {
         d.scale.set(big, big, big);
         d.updateMatrix();
         buoys.setMatrixAt(s, d.matrix);
-      } else putFigure(soldierBodies, soldierLegs, s, sol.x, sol.z, big, time * 13 + sol.id, running, 0, 0.36);
+      } else putFigure(soldierBodies, soldierLegs, s, sol.x, sol.z, big, time * 13 + sol.id, running, yaw, 0.36);
       soldierBodies.setColorAt(s, big > 1 ? (gold ? GOLD_PLATOON : PLATOON_TINT) : WHITE);
       sh = putShadow(sh, sol.x, sol.z, big);
       s++;
@@ -515,7 +519,7 @@ export function createActors(scene, skin = 'blue', renderer = null, pet = {}) {
       if (bl.weapon === 'sniper') {
         if (tn >= CAP.trails) continue;
         d.position.set(bl.x, 0.62, -bl.z);
-        d.rotation.set(0, 0, 0);
+        d.rotation.set(0, bl.dir === -1 ? Math.PI : 0, 0);
         d.scale.set(1, 1, Math.max(0.5, Math.min(bl.travelled, 9)));
         d.updateMatrix();
         trails.setMatrixAt(tn, d.matrix);
@@ -528,13 +532,13 @@ export function createActors(scene, skin = 'blue', renderer = null, pet = {}) {
         if (!launched.has(bl)) {
           launched.add(bl);
           // Backblast: smoke blown out behind the launcher.
-          if (Math.random() < puffChance) for (let k = 0; k < 2; k++) addPuff(bl.x + (Math.random() - 0.5) * 0.4, 0.75, -(bl.z - bl.travelled) + 0.6, 0.3, 0.5, (Math.random() - 0.5) * 1.5, 2.5 + Math.random() * 2);
+          if (Math.random() < puffChance) for (let k = 0; k < 2; k++) addPuff(bl.x + (Math.random() - 0.5) * 0.4, 0.75, -(bl.z - (bl.dir ?? 1) * bl.travelled) + (bl.dir ?? 1) * 0.6, 0.3, 0.5, (Math.random() - 0.5) * 1.5, 2.5 + Math.random() * 2);
         }
-        if (Math.random() < puffChance) addPuff(bl.x + (Math.random() - 0.5) * 0.08, 0.72, -bl.z + 0.6, 0.12, 0.45);
+        if (Math.random() < puffChance) addPuff(bl.x + (Math.random() - 0.5) * 0.08, 0.72, -bl.z + (bl.dir ?? 1) * 0.6, 0.12, 0.45);
         if (rn >= CAP.rockets) continue;
         d.position.set(bl.x, 0.72, -bl.z);
         // Slight wobble in flight.
-        d.rotation.set(Math.sin(bl.travelled * 3 + bl.x) * 0.06, Math.sin(bl.travelled * 2.3) * 0.06, bl.travelled * 6);
+        d.rotation.set(Math.sin(bl.travelled * 3 + bl.x) * 0.06, Math.sin(bl.travelled * 2.3) * 0.06 + (bl.dir === -1 ? Math.PI : 0), bl.travelled * 6);
         d.scale.set(1.9, 1.9, 1.9);
         d.updateMatrix();
         rockets.setMatrixAt(rn++, d.matrix);
@@ -561,8 +565,9 @@ export function createActors(scene, skin = 'blue', renderer = null, pet = {}) {
       const gap = BULLET_SPEED / (WEAPONS[bl.weapon]?.rate ?? 3);
       const len = platoon ? Math.max(base, Math.min(bl.travelled, 0.9 * gap) / 0.9) : base;
       const back = ((len - base) * 0.9) / 2;
-      d.position.set(bl.x - (bl.slope ?? 0) * back, 0.62, -(bl.z - back));
-      d.rotation.set(0, bl.slope ? -Math.atan(bl.slope) : 0, 0);
+      const bd = bl.dir ?? 1;
+      d.position.set(bl.x - (bl.slope ?? 0) * back, 0.62, -(bl.z - bd * back));
+      d.rotation.set(0, bd < 0 ? Math.PI + (bl.slope ? Math.atan(bl.slope) : 0) : bl.slope ? -Math.atan(bl.slope) : 0, 0);
       const w = thick * (platoon ? 1.5 : 1);
       d.scale.set(w, w, len);
       d.updateMatrix();

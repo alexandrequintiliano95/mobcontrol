@@ -775,6 +775,19 @@ function moveSquad(game, dt, input) {
     const end = game.level.length;
     const want = end + clamp(input?.targetDz ?? 0, -BOSS.retreat, BOSS.advance);
     squad.z = clamp(squad.z + clamp(want - squad.z, -BOSS.stepSpeed * dt, BOSS.stepSpeed * dt), end - BOSS.retreat, end + BOSS.advance);
+    // The squad faces the boss: with the boss behind it, it turns around (BOSS.turn, without shooting, like the boss) and
+    // shoots backward (the owner asked, 2026-12-30). A step of margin so a boss right at its center does not flip it.
+    squad.face ??= 1;
+    const bo = game.boss;
+    const face = !bo.alive || !bo.active ? 1 : bo.z < squad.z - 1 ? -1 : bo.z > squad.z + 1 ? 1 : squad.face;
+    if (face !== squad.face) {
+      squad.turnAt ??= game.time + BOSS.turn;
+      if (game.time >= squad.turnAt) {
+        squad.face = face;
+        squad.turnAt = null;
+        game.events.push({ type: 'squadTurn', face });
+      }
+    } else squad.turnAt = null;
   }
   const limit = Math.max(0, ROAD_HALF - formationHalfWidth(game.soldiers.length) - SOLDIER_RADIUS);
   // River stage: the current sways the squad gently to one side and back, up to `push` units (a smooth wave of `period`
@@ -951,6 +964,8 @@ function fixRedGates(game) {
 
 function fire(game, dt) {
   if (game.boss.downUntil != null) return; // the boss is down: it looks over, so the squad stops shooting
+  if (game.squad.turnAt != null) return; // turning around to face the boss
+  const dir = game.squad.face ?? 1;
   const w = WEAPONS[game.squad.weapon];
   const dmg = w.damage * fireDamage(game);
   const pierce = w.pierce;
@@ -968,14 +983,14 @@ function fire(game, dt) {
     while (s.cooldown <= 0) {
       s.cooldown += 1 / rate;
       game.shots++;
-      const z = s.z + BULLET_SPAWN_AHEAD;
+      const z = s.z + dir * BULLET_SPAWN_AHEAD;
       const shown = i >= inPlatoons ? 1 : i % PLATOON.size === 0 ? 2 : 0;
       for (let p = 0; p < pellets; p++) {
         // Pellets fan out evenly across the spread angle (lateral speed per unit of forward travel).
         const a = pellets > 1 ? (p / (pellets - 1) - 0.5) * w.spread : 0;
         game.bullets.push({
           x: s.x, z, prevZ: z, weapon: game.squad.weapon, damage: dmg, pierce, splash: w.splash, range, travelled: 0, hitIds: null,
-          gateDamage, bossBoost: w.bossBoost, slope: pellets > 1 ? Math.tan(a) : 0, shown,
+          gateDamage, bossBoost: w.bossBoost, slope: pellets > 1 ? Math.tan(a) : 0, shown, dir,
         });
       }
     }
@@ -990,7 +1005,7 @@ const LANES = Math.ceil((ROAD_HALF * 2 + 4) / LANE);
 const laneOf = (x) => Math.max(0, Math.min(LANES - 1, Math.floor((x + ROAD_HALF + 2) / LANE)));
 
 function collectTargets(game) {
-  const minZ = game.squad.z - 12, maxZ = game.squad.z + BULLET_RANGE + 12;
+  const minZ = game.squad.z - 12 - ((game.squad.face ?? 1) < 0 ? 40 : 0), maxZ = game.squad.z + BULLET_RANGE + 12;
   const lanes = Array.from({ length: LANES }, () => []);
   const add = (t) => {
     const to = laneOf(t.ref.x + t.r);
@@ -1010,7 +1025,7 @@ function moveBullets(game, dt) {
     const b = bullets[i];
     b.prevZ = b.z;
     const d = BULLET_SPEED * dt;
-    b.z += d;
+    b.z += d * (b.dir ?? 1);
     if (b.slope) b.x += b.slope * d;
     b.travelled += d;
     const consumed = hitTargets(game, b, lanes[laneOf(b.x)]);
@@ -1025,15 +1040,18 @@ function hitTargets(game, b, targets) {
     const o = t.ref;
     if (!o.alive || (b.hitIds && b.hitIds.includes(o.id))) continue;
     if (Math.abs(o.x - b.x) >= t.r) continue;
+    // A bullet flying backward (the squad turned to the boss behind it) meets the target's far side first.
+    const back = b.dir === -1, lo = back ? b.z : b.prevZ, hi = back ? b.prevZ : b.z;
     const front = o.z - t.r;
-    if (o.z + t.r < b.prevZ || front > b.z) continue;
-    (hits ??= []).push({ key: Math.max(front, b.prevZ), t });
+    if (o.z + t.r < lo || front > hi) continue;
+    const key = back ? Math.min(o.z + t.r, b.prevZ) : Math.max(front, b.prevZ);
+    (hits ??= []).push({ key, ord: back ? -key : key, t });
   }
-  for (const g of game.gates) {
-    if (!g.passed && b.prevZ < g.z && g.z <= b.z && onGateSide(g, b.x)) (hits ??= []).push({ key: g.z, t: { kind: 'gate', ref: g } });
+  if (b.dir !== -1) for (const g of game.gates) {
+    if (!g.passed && b.prevZ < g.z && g.z <= b.z && onGateSide(g, b.x)) (hits ??= []).push({ key: g.z, ord: g.z, t: { kind: 'gate', ref: g } });
   }
   if (!hits) return false;
-  hits.sort((a, c) => a.key - c.key);
+  hits.sort((a, c) => a.ord - c.ord);
   for (const { key, t } of hits) {
     if (t.kind === 'gate') {
       game.hits++;

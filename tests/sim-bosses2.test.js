@@ -117,3 +117,26 @@ test('a boss the squad walks past has to turn around before it punches again, an
   run(g, 2, { targetX: g.boss.x, targetDz: -BOSS.retreat });
   assert.ok(eventsOf(g, 'soldierKilled').some((e) => e.cause === 'boss'), 'punches again once turned');
 });
+
+test('with the boss behind it the squad turns around (BOSS.turn without shooting) and shoots backward at it', async () => {
+  const { BOSS } = await import('../src/config.js');
+  const g = fight('brute');
+  for (let i = 0; i < 60 * 20 && !(g.boss.engaged && g.boss.z < g.level.length - 3); i++) run(g, 1 / 60, { targetX: 0, targetDz: -BOSS.retreat });
+  assert.equal(g.squad.face ?? 1, 1);
+  for (let i = 0; i < 60 * 3 && g.boss.z > g.squad.z - 2; i++) run(g, 1 / 60, { targetX: g.boss.x, targetDz: BOSS.advance });
+  assert.ok(g.boss.z < g.squad.z);
+  run(g, BOSS.turn * 0.5, { targetX: g.boss.x, targetDz: BOSS.advance });
+  assert.equal(g.squad.face ?? 1, 1, 'still turning');
+  const shotsTurning = g.shots;
+  run(g, 0.05, { targetX: g.boss.x, targetDz: BOSS.advance });
+  assert.equal(g.shots, shotsTurning, 'no shooting while it turns');
+  run(g, BOSS.turn, { targetX: g.boss.x, targetDz: BOSS.advance });
+  assert.equal(g.squad.face, -1, 'facing back');
+  const hp = g.boss.hp;
+  run(g, 1, { targetX: g.boss.x, targetDz: BOSS.advance });
+  assert.ok(g.boss.hp < hp, 'hits the boss behind it');
+  assert.ok(g.bullets.every((b) => b.dir === -1), 'every bullet flies backward');
+  // Walking back in front of it, the squad turns forward again.
+  run(g, 3, { targetX: g.boss.x, targetDz: -BOSS.retreat });
+  assert.equal(g.squad.face, 1);
+});
