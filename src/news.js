@@ -105,6 +105,9 @@ export function newsFor(storage, isNewPlayer) {
 export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id); } catch { /* ignore */ } }
 
 export const UPDATES = Object.freeze([
+  ['30/12/2026', [
+    'A fase bônus no rio paga muito mais: agora 10 vezes uma vitória da operação (era 3 vezes).',
+  ]],
   ['29/12/2026', [
     'O Invocador e o Blindado também passam a acelerar o soco só pela metade nas operações altas, como o Saltador.',
     'Chefão gigante e Sem ajuda não saem mais juntos na mesma operação.',
