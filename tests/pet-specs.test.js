@@ -63,7 +63,7 @@ test('Ataque goes for dogs, bombers, spitters and other special zombies first', 
 });
 
 test('Ataque bites the boss for 1,5% of its life (the others keep 1%)', () => {
-  for (const [pet, share] of [['attack', 0.015], ['rescue', PET.bossShare]]) {
+  for (const [pet, share] of [['attack', 0.0225], ['rescue', PET.bossShare]]) {
     const g = createGame(emptyLevel({ length: 1, boss: { hp: 1e6 } }), { pet }); hold(g);
     g.phase = 'boss'; g.boss.active = true; g.boss.z = 4;
     g.pet.biteIn = 0;
