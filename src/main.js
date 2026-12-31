@@ -593,6 +593,7 @@ ui.onAction((action) => {
     case 'account': setState('account'); break;
     case 'acc-login': accountAction('login'); break;
     case 'acc-signup': accountAction('signup'); break;
+    case 'acc-go': accountAction(ui.accMode()); break;
     case 'acc-rename': {
       const typed = ui.accountRename();
       if (!typed || !auth) break;
@@ -671,6 +672,7 @@ ui.onAction((action) => {
         return;
       }
       const [kind, id] = action.split(':');
+      if (kind === 'acc-mode') { ui.accountMode(id); return; }
       if (kind === 'fb') { if (popupKind === 'feedback') { fbChoice = id; ui.feedback(fbChoice, '', save.level <= SURVEY.earlyUntil); } return; }
       if (kind === 'toggle-group') {
         const off = new Set(save.soundsOff ?? []);

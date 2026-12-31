@@ -155,27 +155,41 @@
     </section>
 
     <section id="screen-account" class="screen" hidden>
-      <h2>LOGIN</h2>
-      <p class="sub" id="acc-why" hidden></p>
-      <div id="acc-out" class="acc-box">
-        <p class="tip">Com uma conta, seu progresso fica salvo na nuvem e você continua de onde parou no celular ou no computador. É ela que aparece no ranking.</p>
-        <input id="acc-user" placeholder="Usuário" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="24">
-        <input id="acc-pass" type="password" placeholder="Senha (mínimo 6 caracteres)" autocomplete="current-password" maxlength="100">
-        <input id="acc-email" type="email" placeholder="E-mail (só para criar conta)" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="120">
-        <button class="big" data-action="acc-login">ENTRAR</button>
-        <button class="ghost" data-action="acc-signup">CRIAR CONTA</button>
-        <p class="tip small">Guarde bem a senha: não dá para recuperar.</p>
+      <div class="acc-card">
+        <div class="acc-logo">PETECO</div>
+        <p class="acc-why" id="acc-why" hidden></p>
+        <div id="acc-out" class="acc-box">
+          <div class="acc-tabs" role="tablist">
+            <button id="acc-tab-login" class="on" data-action="acc-mode:login">ENTRAR</button>
+            <button id="acc-tab-signup" data-action="acc-mode:signup">CRIAR CONTA</button>
+          </div>
+          <p class="acc-lead" id="acc-lead">Bem-vindo de volta! Entre para continuar de onde parou.</p>
+          <label class="acc-field"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg><input id="acc-user" placeholder="Usuário" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="24"></label>
+          <label class="acc-field"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><input id="acc-pass" type="password" placeholder="Senha" autocomplete="current-password" maxlength="100"></label>
+          <label class="acc-field" id="acc-email-row" hidden><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M4 7l8 6 8-6" fill="none" stroke="#141832" stroke-width="2"/></svg><input id="acc-email" type="email" placeholder="E-mail" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="120"></label>
+          <button class="big acc-go" data-action="acc-go" id="acc-go">ENTRAR</button>
+          <p class="acc-hint" id="acc-hint">Seu progresso fica salvo na nuvem: continue no celular ou no computador.</p>
+        </div>
+        <div id="acc-in" class="acc-box" hidden>
+          <div class="acc-who">
+            <div class="acc-avatar" id="acc-avatar"></div>
+            <div><div class="acc-label">CONECTADO COMO</div><div class="acc-name" id="acc-name"></div></div>
+          </div>
+          <p class="acc-hint">Seu progresso fica salvo na nuvem. Em outro aparelho, é só entrar com o mesmo usuário e senha.</p>
+          <details class="acc-sec">
+            <summary>Trocar nome de usuário</summary>
+            <label class="acc-field"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg><input id="acc-rename" placeholder="Novo nome de usuário" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24"></label>
+            <button class="acc-small" data-action="acc-rename">TROCAR NOME</button>
+          </details>
+          <details class="acc-sec">
+            <summary>E-mail da conta</summary>
+            <label class="acc-field"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M4 7l8 6 8-6" fill="none" stroke="#141832" stroke-width="2"/></svg><input id="acc-email-new" type="email" placeholder="Cadastrar ou trocar o e-mail" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="120"></label>
+            <button class="acc-small" data-action="acc-email">SALVAR E-MAIL</button>
+          </details>
+          <button class="acc-logout" data-action="acc-logout">SAIR DA CONTA</button>
+        </div>
+        <p id="acc-msg" class="acc-msg"></p>
       </div>
-      <div id="acc-in" class="acc-box" hidden>
-        <p class="sub" id="acc-name"></p>
-        <p class="tip">Seu progresso fica salvo na nuvem. Em outro aparelho, é só entrar com o mesmo usuário e senha.</p>
-        <input id="acc-rename" placeholder="Novo nome de usuário" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24">
-        <button class="ghost" data-action="acc-rename">TROCAR NOME</button>
-        <input id="acc-email-new" type="email" placeholder="Cadastrar ou trocar o e-mail" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="120">
-        <button class="ghost" data-action="acc-email">SALVAR E-MAIL</button>
-        <button class="ghost" data-action="acc-logout">SAIR</button>
-      </div>
-      <p id="acc-msg" class="acc-msg"></p>
       <button class="ghost back" data-action="menu" id="acc-back">‹ VOLTAR</button>
     </section>
 

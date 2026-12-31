@@ -147,6 +147,7 @@ export function createUi(doc) {
   const mk = (tag, cls, text) => { const e = doc.createElement(tag); e.className = cls; e.textContent = text; return e; };
   let handler = () => {};
   let surpriseLeft = 0; // seconds the surprise banner still has on the screen
+  let accMode = 'login';
   const last = {};
 
   doc.addEventListener('click', (e) => {
@@ -394,7 +395,8 @@ export function createUi(doc) {
       $('acc-why').hidden = !gate;
       $('acc-out').hidden = !!name;
       $('acc-in').hidden = !name;
-      $('acc-name').textContent = name ? `Conectado como ${name}` : '';
+      $('acc-name').textContent = name ?? '';
+      $('acc-avatar').textContent = name ? [...name.trim()][0]?.toUpperCase() ?? '?' : '';
       $('acc-msg').textContent = message;
       $('acc-msg').className = good ? 'acc-msg good' : 'acc-msg';
       for (const b of doc.querySelectorAll('#screen-account button')) b.disabled = busy;
@@ -566,6 +568,21 @@ export function createUi(doc) {
       }));
       return box;
     },
+    // Log in or sign up: two tabs on one form; the e-mail is asked only to sign up.
+    accountMode(mode) {
+      accMode = mode === 'signup' ? 'signup' : 'login';
+      const up = accMode === 'signup';
+      $('acc-tab-login').className = up ? '' : 'on';
+      $('acc-tab-signup').className = up ? 'on' : '';
+      $('acc-email-row').hidden = !up;
+      $('acc-go').textContent = up ? 'CRIAR CONTA' : 'ENTRAR';
+      $('acc-pass').placeholder = up ? 'Senha (mínimo 6 caracteres)' : 'Senha';
+      $('acc-pass').autocomplete = up ? 'new-password' : 'current-password';
+      $('acc-lead').textContent = up ? 'Crie sua conta: seu progresso fica salvo e você aparece no ranking.' : 'Bem-vindo de volta! Entre para continuar de onde parou.';
+      $('acc-hint').textContent = up ? 'Guarde bem a senha: não dá para recuperar. O e-mail não aparece para ninguém.' : 'Seu progresso fica salvo na nuvem: continue no celular ou no computador.';
+      $('acc-msg').textContent = '';
+    },
+    accMode() { return accMode; },
     accountForm() { return { username: $('acc-user').value, password: $('acc-pass').value, email: $('acc-email').value }; },
     // How to play: built once from the game tables, starts at the top.
     help() {

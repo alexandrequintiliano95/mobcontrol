@@ -110,6 +110,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 
 export const UPDATES = Object.freeze([
   ['30/12/2026', [
+    'Tela de login nova: abas Entrar e Criar conta, e o e-mail só é pedido para criar conta.',
     'Pegar uma carta igual a uma que ainda está valendo agora soma também o bônus: duas Dano extra dão o dobro de dano extra enquanto as duas valem (o chip mostra x2).',
     'Reféns: da Operação 15 em diante, algumas estradas têm uma jaula guardada por zumbis. Mate todos os guardas antes de chegar e os reféns entram no batalhão.',
     'Caminhão: da Operação 20 em diante, um barril pode trazer um caminhão. Toque no botão CAMINHÃO quando quiser: por 8 segundos o batalhão atropela tudo e não perde ninguém, mas não atira.',
