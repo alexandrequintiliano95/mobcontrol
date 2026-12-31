@@ -140,3 +140,20 @@ test('with the boss behind it the squad turns around (BOSS.turn without shooting
   run(g, 3, { targetX: g.boss.x, targetDz: -BOSS.retreat });
   assert.equal(g.squad.face, 1);
 });
+
+test('from Operation 500 on the boss has 45% more life (the owner found the high operations easy, 2026-12-30)', async () => {
+  const { BOSS_TOUGH, bossToughAt } = await import('../src/config.js');
+  assert.equal(BOSS_TOUGH.from, 500);
+  assert.equal(bossToughAt(499), 1);
+  assert.equal(bossToughAt(500), 1.45);
+  assert.equal(bossToughAt(900), 1.45);
+  // The fight sizes the boss with it: same road and squad, numbered 499 and 500.
+  const life = (number) => {
+    const g = createGame(emptyLevel({ number, length: 1, boss: { hp: 1e5, kind: 'brute' } }));
+    addSoldiers(g, 99);
+    run(g, 0.3);
+    return g.boss.maxHp;
+  };
+  const ratio = life(500) / life(499);
+  assert.ok(ratio > 1.4 && ratio < 1.5, `${ratio}`);
+});

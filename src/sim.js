@@ -1,6 +1,6 @@
 // Game simulation: pure rules, no DOM and no three.js. See docs/superpowers/plans for the data contracts.
 import {
-  VEHICLE,
+  VEHICLE, bossToughAt,
   ROAD_HALF, SQUAD_SPEED, STEER_SPEED, SOLDIER_RADIUS, SOLDIER_FOLLOW, MAX_SOLDIERS,
   BULLET_SPEED, BULLET_RANGE, KILL_REWARD, BARREL_RADIUS, RECRUIT_SPEED, WEAPONS, bossDps, BOSS_GAP,
   GATE_PER_DAMAGE, GATE_MAX, GATE_FULL_SQUAD, TANK, ZOMBIES, ZOMBIE_ACTIVATE_DIST, ZOMBIE_HOMING, BOSS, BOSS_LATE, BOSS_HIGH, BOSS_LATER, CHARGER_LATE, waveOf,
@@ -809,7 +809,7 @@ function moveSquad(game, dt, input) {
         minHp = Math.max(minHp, B.efficiency * n * bossDps(w) * (walkIn + (B.lossShare * n) / B.killRate));
       }
       if (game.boss.hp < minHp) game.boss.hp = game.boss.maxHp = Math.round(minHp);
-      const scale = game.toughness * (isGiant(game) ? MODIFIERS.giantBoss.bossHp : 1) * (1 + ((game.level.pressure ?? 1) - 1) * PRESSURE_BOSS) * (TUNING[game.level.tuning] ? tuningAt(TUNING[game.level.tuning].bossHp, game.level.number) : 1);
+      const scale = bossToughAt(game.level.number ?? 1) * game.toughness * (isGiant(game) ? MODIFIERS.giantBoss.bossHp : 1) * (1 + ((game.level.pressure ?? 1) - 1) * PRESSURE_BOSS) * (TUNING[game.level.tuning] ? tuningAt(TUNING[game.level.tuning].bossHp, game.level.number) : 1);
       game.boss.hp = game.boss.maxHp = Math.round(game.boss.hp * scale);
       game.events.push({ type: 'bossSpawn' });
     }
