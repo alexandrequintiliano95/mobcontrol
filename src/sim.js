@@ -21,9 +21,14 @@ const NO_PERKS = Object.freeze({ damage: 1, rate: 1, soldiers: 0, tankHp: 1, sta
 // Seconds left on a timed card bonus (0 when it is not active).
 export const buffLeft = (game, id) => Math.max(0, (game.buffs[id] ?? 0) - game.time);
 const buffOn = (game, id) => buffLeft(game, id) > 0;
+// How many copies of a timed card are giving their bonus now: the same card taken again adds its time to what was left
+// and, while its own time runs, its bonus too (the owner asked, 2026-12-30: two Dano extra, +100%). Each pick keeps its
+// own end in `cardPicks`; once the copies' own times are over, one bonus stays until the summed time runs out.
+export const cardStacks = (game, id) => (buffOn(game, id) ? Math.max(1, (game.cardPicks?.[id] ?? []).filter((t) => t > game.time).length) : 0);
+const stacked = (game, id, bonus) => 1 + (bonus - 1) * cardStacks(game, id);
 // The Elite card counts as Dano extra and Fúria at once (on top of them if those are on too).
-const fireDamage = (game) => game.perks.damage * (buffOn(game, 'fire') ? CARDS.fire.damage : 1) * (buffOn(game, 'elite') ? CARDS.elite.damage : 1);
-const fireRate = (game, w) => w.rate * game.perks.rate * (buffOn(game, 'fury') ? CARDS.fury.rate : 1) * (buffOn(game, 'elite') ? CARDS.elite.rate : 1);
+const fireDamage = (game) => game.perks.damage * stacked(game, 'fire', CARDS.fire.damage) * stacked(game, 'elite', CARDS.elite.damage);
+const fireRate = (game, w) => w.rate * game.perks.rate * stacked(game, 'fury', CARDS.fury.rate) * stacked(game, 'elite', CARDS.elite.rate);
 
 function makeZombie(id, kind, x, z, hp, active) {
   const spec = ZOMBIES[kind];
@@ -564,6 +569,7 @@ function applyCard(game, id) {
   if (spec.seconds) {
     // The same card again adds its time to what was left (the owner asked).
     game.buffs[id] = Math.max(game.buffs[id] ?? 0, game.time) + spec.seconds * game.perks.cardTime;
+    ((game.cardPicks ??= {})[id] ??= []).push(game.time + spec.seconds * game.perks.cardTime);
     // Bullets in flight keep their old stats; soldiers pick up the new rate on their next shot.
     return;
   }
@@ -1097,7 +1103,7 @@ function hitTargets(game, b, targets) {
       const T = TUNING[game.level.tuning];
       const top = gateTopOf(game.level.tuning, game.level.number, t.ref);
       const rate = T && t.ref.start < 0 ? (t.ref.rate ?? 1) : 1;
-      const demolish = buffOn(game, 'demolish') ? CARDS.demolish.structure : 1;
+      const demolish = stacked(game, 'demolish', CARDS.demolish.structure);
       t.ref.value = Math.max(t.ref.value, Math.min(top, t.ref.value + (b.gateDamage ?? b.damage) * GATE_PER_DAMAGE * scale * rate * demolish)); // shots raise a gate up to GATE_MAX, never lower it
       return true;
     }
@@ -1192,7 +1198,7 @@ function damageBoss(game, boss, amount) {
 
 function damageBarrel(game, barrel, damage) {
   if (!barrel.alive) return;
-  if (buffOn(game, 'demolish')) damage *= CARDS.demolish.structure;
+  damage *= stacked(game, 'demolish', CARDS.demolish.structure);
   barrel.hp -= damage;
   if (barrel.hp > 0) return;
   barrel.alive = false;

@@ -1,6 +1,6 @@
 // Entry point: game states (menu → playing ⇄ paused → won | lost), loop, input, HUD and save.
 import { generateLevel, generateBonus } from './level.js';
-import { createGame, stepGame, addSoldiers, buffLeft, useItem } from './sim.js';
+import { createGame, stepGame, addSoldiers, buffLeft, cardStacks, useItem } from './sim.js';
 import { autopilot } from './autopilot.js';
 import { createView } from './render/view.js';
 import { createUi } from './ui.js';
@@ -897,7 +897,7 @@ function updateHud() {
   ui.petHud(petInfo(game));
   if (dailyRun && (game.phase === 'run' || game.phase === 'boss')) checkSplits();
   // Caça-chefão has no timer: it shows until the boss is down.
-  ui.buffs([...Object.keys(game.buffs).map((id) => ({ id, left: buffLeft(game, id) })).filter((b) => b.left > 0), ...(game.hunter && game.boss.alive ? [{ id: 'hunter', left: Infinity }] : [])]);
+  ui.buffs([...Object.keys(game.buffs).map((id) => ({ id, left: buffLeft(game, id), stack: cardStacks(game, id) })).filter((b) => b.left > 0), ...(game.hunter && game.boss.alive ? [{ id: 'hunter', left: Infinity }] : [])]);
 }
 
 // Daily challenge: records each record point as it is passed and compares it with the day's best try.

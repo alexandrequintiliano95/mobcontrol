@@ -189,3 +189,20 @@ test('taking a card that is still on adds its time to what was left', async () =
   assert.ok(Math.abs(g.buffs.fury - first - CARDS.fury.seconds) < 1e-6, `${g.buffs.fury} vs ${first + CARDS.fury.seconds}`);
   assert.ok(g.time > t0);
 });
+
+test('a card taken while the same one is on also stacks its bonus while both are running (time still adds up)', async () => {
+  const { CARDS } = await import('../src/config.js');
+  const { cardStacks } = await import('../src/sim.js');
+  const g = createGame(emptyLevel({ cards: [{ id: 50, z: 4, options: ['fire', 'fire'] }, { id: 51, z: 40, options: ['fire', 'fire'] }] }));
+  run(g, 3);
+  assert.equal(cardStacks(g, 'fire'), 1);
+  while (g.squad.z < 40.5) run(g, 1 / 60);
+  assert.equal(cardStacks(g, 'fire'), 2, 'both on: double bonus');
+  // once the first card's own time is over, back to one bonus until the summed time runs out
+  const firstEnds = g.cardPicks.fire[0];
+  run(g, firstEnds - g.time + 0.1);
+  assert.equal(cardStacks(g, 'fire'), 1);
+  run(g, g.buffs.fire - g.time + 0.1);
+  assert.equal(cardStacks(g, 'fire'), 0);
+  assert.equal(CARDS.fire.damage, 1.5);
+});

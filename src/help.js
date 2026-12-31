@@ -65,7 +65,7 @@ export function helpSections() {
       { name: 'Chefão com cachorros', text: `A partir da Operação ${DOG.bossFrom}, alguns chefões soltam até ${DOG.bossMax} cachorros zumbi durante a luta, um a cada ${DOG.bossEvery} segundos. Eles correm direto para os soldados e sempre mordem pelo menos uma vez (cada mordida leva ${BOSS_MINIONS.dogBite}); depois ficam mordendo até você matar.` },
     ] },
     { id: 'cards', title: `Cartas (a partir da Operação ${CARD_FROM_LEVEL})`, entries: [
-      { name: 'Como pegar', text: 'Um portão colorido dividido em painéis: passe pelo painel da carta que você quer.' },
+      { name: 'Como pegar', text: 'Um portão colorido dividido em painéis: passe pelo painel da carta que você quer. Pegar uma carta igual a uma que ainda está valendo soma o tempo e também o bônus enquanto as duas valem (o chip mostra x2).' },
       ...Object.values(CARDS).map((c) => ({ name: c.label, text: c.rare ? `${c.tip}. Carta rara: só aparece com a melhoria Carta rara.` : c.tip })),
     ] },
     { id: 'modifiers', title: 'Regras da operação', entries: [

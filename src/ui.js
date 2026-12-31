@@ -848,13 +848,14 @@ export function createUi(doc) {
     showModCard(show) { $('hud-modcard').hidden = !show; },
     // Timed card bonuses with the seconds left: [{ id, left }].
     buffs(list) {
-      const key = list.map((b) => `${b.id}${Math.ceil(b.left)}`).join();
+      const key = list.map((b) => `${b.id}${Math.ceil(b.left)}x${b.stack ?? 1}`).join();
       if (last.buffs === key) return;
       last.buffs = key;
       $('hud-buffs').replaceChildren(...list.map((b) => {
         const el = doc.createElement('div');
         el.className = `buff${b.id === 'elite' ? ' elite' : ''}${b.left < 3 ? ' low' : ''}`;
-        el.textContent = Number.isFinite(b.left) ? `${CARDS[b.id].label.toUpperCase()} ${Math.ceil(b.left)}s` : CARDS[b.id].label.toUpperCase();
+        const times = (b.stack ?? 1) > 1 ? ` x${b.stack}` : '';
+        el.textContent = Number.isFinite(b.left) ? `${CARDS[b.id].label.toUpperCase()}${times} ${Math.ceil(b.left)}s` : CARDS[b.id].label.toUpperCase();
         return el;
       }));
     },
