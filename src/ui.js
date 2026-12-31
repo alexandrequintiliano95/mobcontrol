@@ -766,10 +766,11 @@ export function createUi(doc) {
     },
     // Item buttons during a run: one per item the run carried, with how many are left.
     // `lent`: items lent by this operation only (SURPRISES): shown besides the player's own, beating, with an arrow.
-    items(own, taken, usable = true, lent = {}) {
+    // `truck`: the truck from a vehicle barrel ({ trucks, ready }), a button of its own while one is kept.
+    items(own, taken, usable = true, lent = {}, truck = { trucks: 0, ready: false }) {
       const sum = (a) => Object.fromEntries(Object.keys(ITEMS).map((id) => [id, (a[id] ?? 0) + (lent[id] ?? 0)]));
       const left = sum(own), carried = sum(taken);
-      const key = JSON.stringify(left) + JSON.stringify(carried) + usable + JSON.stringify(lent);
+      const key = JSON.stringify(left) + JSON.stringify(carried) + usable + JSON.stringify(lent) + JSON.stringify(truck);
       if (last.items === key) return;
       last.items = key;
       $('hud-items').replaceChildren(...Object.keys(ITEMS).filter((id) => (carried[id] ?? 0) > 0).map((id) => {
@@ -783,7 +784,14 @@ export function createUi(doc) {
         c.textContent = String(left[id] ?? 0);
         b.append(c);
         return b;
-      }));
+      }), ...(truck.trucks > 0 ? [(() => {
+        const b = doc.createElement('button');
+        b.className = 'item-btn truck';
+        b.dataset.action = 'use:truck';
+        b.disabled = !usable || !truck.ready;
+        b.textContent = 'CAMINHÃO';
+        return b;
+      })()] : []));
     },
     // Operation rules: a chip in the HUD and, during the countdown, a card that explains them.
     // `scene`: the scenery's own rule ({ label, rule }) or null; it comes first on the card and the chip.

@@ -1,7 +1,7 @@
 // Barrels (with riders or a weapon on top), gates and the boss.
 import { Group, Mesh, MeshLambertMaterial, MeshBasicMaterial, PlaneGeometry, BoxGeometry, SphereGeometry, DoubleSide, AdditiveBlending, CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three';
 import { ROAD_HALF, BARREL_RADIUS, CARDS, MODIFIERS, WEAPONS } from '../config.js';
-import { barrelGeometry, soldierGeometry, weaponGeometry, gateFrameGeometry, bossGeometry, bossArmGeometry, raftGeometry, cageGeometry } from './geometry.js';
+import { truckGeometry, barrelGeometry, soldierGeometry, weaponGeometry, gateFrameGeometry, bossGeometry, bossArmGeometry, raftGeometry, cageGeometry } from './geometry.js';
 import { BOSS, BOSS_SPECIALS, BOSS_RISE } from '../config.js';
 import { createLabel } from './labels.js';
 
@@ -62,8 +62,8 @@ export function createProps(scene, game) {
         group.add(rider);
         return rider;
       });
-      const badge = label({ width: 200, height: 96, worldHeight: 0.95 });
-      badge.set(`+${b.reward.count}`, '#1b1d2a', 'rgba(255,210,63,0.97)');
+      const badge = label({ width: b.hostage ? 380 : 200, height: 96, worldHeight: 0.95 });
+      badge.set(b.hostage ? `REFÉNS +${b.reward.count}` : `+${b.reward.count}`, '#1b1d2a', 'rgba(255,210,63,0.97)');
       badge.sprite.position.set(0, 3.05, 0);
       group.add(badge.sprite);
       group.position.set(b.x, 0, -b.z);
@@ -88,16 +88,16 @@ export function createProps(scene, game) {
       badge.sprite.position.set(0, 2.75, 0);
       group.add(badge.sprite);
     } else {
-      const wid = b.reward.kind === 'tank' ? 'tank' : b.reward.weapon;
+      const wid = b.reward.kind === 'tank' ? 'tank' : b.reward.kind === 'vehicle' ? 'truck' : b.reward.weapon;
       const geo = (shared.weapons[wid] ??= weaponGeometry(wid));
       const weapon = new Mesh(geo, material);
       // Big, and shown from the side so the shape of each gun reads (it only sways, never turns edge-on).
-      weapon.scale.setScalar(wid === 'tank' ? 1.8 : 2.8);
+      weapon.scale.setScalar(wid === 'tank' ? 1.8 : wid === 'truck' ? 0.55 : 2.8);
       weapon.position.set(0, 1.95, 0);
       group.add(weapon);
       group.userData.weapon = weapon;
       const tag = label({ width: 320, height: 96, worldHeight: 0.85 });
-      tag.set(wid === 'tank' ? 'TANQUE' : WEAPONS[wid].label.toUpperCase(), '#ffffff', WEAPON_TAG[wid] ?? 'rgba(20,24,40,0.9)');
+      tag.set(wid === 'tank' ? 'TANQUE' : wid === 'truck' ? 'CAMINHÃO' : WEAPONS[wid].label.toUpperCase(), '#ffffff', wid === 'truck' ? 'rgba(85,107,47,0.95)' : WEAPON_TAG[wid] ?? 'rgba(20,24,40,0.9)');
       tag.sprite.position.set(0, 3.2, 0);
       group.add(tag.sprite);
       group.userData.tag = tag;
@@ -191,9 +191,19 @@ export function createProps(scene, game) {
   tank.scale.setScalar(2.4);
   tank.visible = false;
   root.add(tank);
+  // The truck the squad drives (vehicle barrel): the soldiers are inside, so it is drawn instead of them.
+  const truck = new Mesh(truckGeometry(), material);
+  truck.visible = false;
+  root.add(truck);
   let tankFlash = 0, lastTankHp = null, fallen = 0, fury = 0;
 
   function sync(g, time, camera, dt = 1 / 60) {
+    truck.visible = g.phase === 'run' && g.time < (g.truckUntil ?? 0);
+    if (truck.visible) {
+      truck.position.set(g.squad.x, Math.abs(Math.sin(time * 18)) * 0.05, -g.squad.z);
+      truck.rotation.set(0, 0, Math.sin(time * 9) * 0.02);
+      truck.scale.setScalar(1.1);
+    }
     for (const b of barrels) {
       const o = b.ref;
       b.group.visible = o.alive && visibleZ(g, o.z);
@@ -205,7 +215,13 @@ export function createProps(scene, game) {
       // On the river the rafts bob on the water.
       if (shared.raft) { b.group.position.y = Math.sin(time * 2 + o.id) * 0.05; b.group.rotation.z = Math.sin(time * 1.6 + o.id * 2) * 0.04; }
       b.hp.sprite.scale.set(1.5 * (1 + b.pulse * 4), 0.75 * (1 + b.pulse * 4), 1);
-      b.hp.set(String(Math.max(1, Math.ceil(o.hp))), b.pulse > 0 ? '#ffe066' : '#ffffff');
+      // Hostages: the cage cannot be shot, it says how many guards are left instead of a number of hits.
+      if (o.hostage) {
+        const left = g.zombies.reduce((c, z) => c + (z.guard && z.alive && z.hostage === o.id ? 1 : 0), 0);
+        b.hp.sprite.scale.set(1.9, 0.95, 1);
+        b.hp.sprite.position.y = 2.15;
+        b.hp.set(`${left} GUARDA${left === 1 ? '' : 'S'}`, '#ff6b6b');
+      } else b.hp.set(String(Math.max(1, Math.ceil(o.hp))), b.pulse > 0 ? '#ffe066' : '#ffffff');
       // A barrel of the weapon the squad already has gives extra ammo: its tag says so.
       const tag = b.group.userData.tag;
       if (tag && o.reward.kind === 'weapon') {

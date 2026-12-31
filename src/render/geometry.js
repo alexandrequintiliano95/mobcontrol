@@ -344,6 +344,8 @@ export function weaponGeometry(id) {
         part(tube(0.045, 0.045, 0.6, 8), metal, -0.045, 0.03, -0.2, Math.PI / 2), part(tube(0.045, 0.045, 0.6, 8), metal, 0.045, 0.03, -0.2, Math.PI / 2),
         part(box(0.16, 0.12, 0.2), dark, 0, 0, 0.15), part(box(0.1, 0.14, 0.32), wood, 0, -0.04, 0.4, 0.2), part(box(0.12, 0.07, 0.22), wood, 0, -0.05, -0.15),
       ]);
+    case 'truck':
+      return truckGeometry();
     case 'tank':
       return mergeColored([
         part(box(0.8, 0.25, 1.0), olive, 0, 0, 0), part(box(0.9, 0.15, 1.05), dark, 0, -0.17, 0),
@@ -352,6 +354,27 @@ export function weaponGeometry(id) {
     default:
       return mergeColored([part(box(0.08, 0.1, 0.6), dark), part(box(0.06, 0.14, 0.06), wood, 0, -0.1, 0.12)]);
   }
+}
+
+// The armoured truck of the vehicle barrel, nose toward -z (the way the squad runs): olive cargo box with a canvas top,
+// a cab with dark windows, a black ram bar in front, six wheels and yellow headlights. About 2.4 wide at scale 1.
+export function truckGeometry() {
+  const olive = 0x4f5f2a, canvas = 0x6b6a3e, dark = 0x1d1f22, glass = 0x2a3f52, steel = 0x7a7f86, light = 0xffe066;
+  const wheels = [];
+  for (const z of [0.95, 0.35, -0.9]) for (const x of [-1.05, 1.05]) wheels.push(part(tube(0.34, 0.34, 0.28, 12), dark, x, 0.34, z, 0, 0, Math.PI / 2), part(tube(0.16, 0.16, 0.3, 8), steel, x, 0.34, z, 0, 0, Math.PI / 2));
+  return mergeColored([
+    part(box(2.0, 0.22, 3.4), dark, 0, 0.5, 0.05), // chassis
+    part(box(2.0, 1.05, 2.0), olive, 0, 1.15, 0.7), // cargo box
+    part(box(2.04, 0.35, 2.04), canvas, 0, 1.82, 0.7), // canvas top
+    part(box(1.9, 0.95, 1.15), olive, 0, 1.05, -0.95), // cab
+    part(box(1.7, 0.38, 0.05), glass, 0, 1.25, -1.53), // windscreen
+    part(box(0.05, 0.32, 0.6), glass, -0.96, 1.25, -0.95), part(box(0.05, 0.32, 0.6), glass, 0.96, 1.25, -0.95),
+    part(box(2.2, 0.22, 0.18), dark, 0, 0.62, -1.68), // ram bar
+    part(box(0.18, 0.5, 0.12), dark, -0.6, 0.78, -1.7), part(box(0.18, 0.5, 0.12), dark, 0.6, 0.78, -1.7),
+    part(box(0.24, 0.16, 0.05), light, -0.7, 0.92, -1.54), part(box(0.24, 0.16, 0.05), light, 0.7, 0.92, -1.54),
+    part(box(0.5, 0.06, 0.5), 0xf2e6c8, 0, 2.01, 0.7), // white star panel on top
+    ...wheels,
+  ]);
 }
 
 // Bazooka rocket in flight: olive body, dark warhead at the front (-z), fins and an exhaust flame at the back.

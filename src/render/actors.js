@@ -293,7 +293,9 @@ export function createActors(scene, skin = 'blue', renderer = null, pet = {}) {
     const sf = game.squad.face ?? 1;
     const turnK = game.squad.turnAt != null ? Math.min(1, Math.max(0, 1 - (game.squad.turnAt - game.time) / BOSS.turn)) : 0;
     const yaw = (sf < 0 ? Math.PI : 0) + ((sf < 0 ? 0 : Math.PI) - (sf < 0 ? Math.PI : 0)) * turnK;
-    for (let i = 0; i < game.soldiers.length; i++) {
+    // In the truck (vehicle barrel) the soldiers are not drawn: the truck is (props.js).
+    const inTruck = game.phase === 'run' && game.time < (game.truckUntil ?? 0);
+    for (let i = 0; i < (inTruck ? 0 : game.soldiers.length); i++) {
       if (s >= CAP.soldiers) break;
       // A platoon is drawn once, by its first soldier, as one big figure.
       if (i < inPlatoons && i % PLATOON.size !== 0) continue;

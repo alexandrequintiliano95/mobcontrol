@@ -83,6 +83,9 @@ const FEEDBACK = {
   bossKilled: ['explode'],
   zombieExploded: ['explode', 'medium'],
   tankJoined: ['weapon', 'heavy'],
+  vehicleGot: ['weapon', 'heavy'],
+  truckOn: ['weapon', 'heavy'],
+  hostagesFreed: ['weapon', 'heavy'],
   newPickup: ['weapon', 'medium'],
   bossFell: ['explode', 'heavy'],
   bossRose: ['bossRoar', 'heavy'],
@@ -398,7 +401,7 @@ function newGame() {
   const surprises = !DEMO && !bonusOp && !dailyRun;
   // Waves of ten (WAVE), for now only on the owner's test account.
   const waves = surprises && !!auth && WAVE.users.includes(auth.user.id);
-  const lvl = bonusOp ? generateBonus(bonusOp, attempt, { tuning }) : dailyRun ? generateLevel(dailyRun.op, dailyRun.attempt, { daily: dailyRun.theme ? dailyRun : null }) : generateLevel(levelNumber, attempt, { tuning, surprises, waves });
+  const lvl = bonusOp ? generateBonus(bonusOp, attempt, { tuning }) : dailyRun ? generateLevel(dailyRun.op, dailyRun.attempt, { daily: dailyRun.theme ? dailyRun : null }) : generateLevel(levelNumber, attempt, { tuning, surprises, waves, hostages: surprises, vehicles: surprises });
   // Operation 5: the boss that gets up is a little softer after each defeat to it (BOSS_RISE.ease).
   const eased = surprises && rematch.op === levelNumber ? rematch.losses : 0;
   // The war dog goes with its specialization (the daily challenge brings its own); the Farejador's finds vary per try.
@@ -414,7 +417,7 @@ function newGame() {
   const extraAdd = Math.max(0, flags.soldiers - 1);
   recording = !DEMO && auth && recordsRuns(auth.user.id) ? startRecord({
     kind: bonusOp ? 'bonus' : dailyRun ? 'daily' : 'normal', op: bonusOp ?? (dailyRun ? dailyRun.op : levelNumber),
-    attempt: dailyRun ? dailyRun.attempt : attempt, daily: dailyRun?.theme ? dailyRun : null, at: Date.now(), tuning: dailyRun ? null : tuning, surprises, ...(waves && { waves: true }),
+    attempt: dailyRun ? dailyRun.attempt : attempt, daily: dailyRun?.theme ? dailyRun : null, at: Date.now(), tuning: dailyRun ? null : tuning, surprises, ...(waves && { waves: true }), ...(surprises && { hostages: true, vehicles: true }),
     options: { perks, items: carried, pet: petOption, petSeed: dailyRun ? dailyRun.attempt : attempt, eased, ...(reserve && { reserve: true }) }, adds: [ev?.soldiers ?? 0, extraAdd],
   }) : null;
   game.skin = wornSkin(save, dailyDay());
@@ -662,7 +665,7 @@ ui.onAction((action) => {
         const lent = game?.lent[id] > 0; // lent by the operation: it goes first, and the stock stays
         if (state === 'playing' && countdown <= 0 && announce === null && useItem(game, id)) {
           if (recording) recordItem(recording, id);
-          if (!dailyRun && !lent) save.items[id] = Math.max(0, (save.items[id] ?? 0) - 1);
+          if (!dailyRun && !lent && ITEMS[id]) save.items[id] = Math.max(0, (save.items[id] ?? 0) - 1); // the truck is not from the stock
           persist();
         }
         return;
@@ -741,6 +744,10 @@ function afterSteps(events) {
     if (e.type === 'killReward') ui.toast('+1 SOLDADO', 'good');
     if (e.type === 'bossSpawn') { input.resetForward(); if (!game.level.boss.giant) ui.toast('CHEFÃO! ARRASTE ↑↓ PARA DESVIAR', 'bad'); }
     if (e.type === 'tankJoined') ui.toast('TANQUE! ZUMBIS MAIS RÁPIDOS!', 'info');
+    if (e.type === 'vehicleGot') ui.toast('CAMINHÃO PRONTO!', 'info');
+    if (e.type === 'truckOn') ui.toast('ATROPELA TUDO!', 'info');
+    if (e.type === 'hostagesFreed') ui.toast(`REFÉNS SALVOS! +${e.count}`, 'info');
+    if (e.type === 'hostagesLost') ui.toast('REFÉNS PERDIDOS', 'info');
     if (e.type === 'tankDestroyed') ui.toast('TANQUE DESTRUÍDO!', 'bad');
     if (e.type === 'dogIn') ui.toast('CACHORRO ZUMBI!', 'bad');
     if (e.type === 'ammo') ui.toast('MUNIÇÃO EXTRA! +50% DE TIROS', 'good');
@@ -885,7 +892,7 @@ function updateHud() {
     bossHp: !game.level.bonus && (game.phase === 'boss' || (game.phase === 'won' && game.boss.maxHp)) ? Math.max(0, game.boss.hp / game.boss.maxHp) : null,
     boss: { kind: game.boss.kind, dogs: (game.level.boss.dogs ?? 0) > 0, furious: !!game.boss.furious },
   });
-  ui.items(game.itemsLeft, carried, state === 'playing' && countdown <= 0 && game.phase !== 'won' && game.phase !== 'lost', game.lent);
+  ui.items(game.itemsLeft, carried, state === 'playing' && countdown <= 0 && game.phase !== 'won' && game.phase !== 'lost', game.lent, { trucks: game.vehicles ?? 0, ready: game.phase === 'run' && !(game.time < (game.truckUntil ?? 0)) });
   ui.backHint(game.phase === 'boss' && !!game.boss.furious && game.squad.z > game.level.length - 3);
   ui.petHud(petInfo(game));
   if (dailyRun && (game.phase === 'run' || game.phase === 'boss')) checkSplits();

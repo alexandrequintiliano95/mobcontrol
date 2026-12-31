@@ -3,6 +3,10 @@
 // they saw (the owner asked: those who saw the earlier ones should see only the new), under the newest batch's title.
 const batch = (id, title, items) => Object.freeze({ id, title, items: Object.freeze(items.map((it) => Object.freeze(it))) });
 export const NEWS_BATCHES = Object.freeze([
+  batch('2026-12-30b', 'REFÉNS E CAMINHÃO!', [
+    ['Reféns', 'Da Operação 15 em diante, algumas estradas têm uma jaula de reféns guardada por zumbis parados. Mate todos os guardas antes de chegar nela e os reféns entram no batalhão. Chegou com guarda de pé, eles se perdem.'],
+    ['Caminhão', 'Da Operação 20 em diante, um barril pode trazer um caminhão. Quebrou, aparece o botão CAMINHÃO: toque na hora certa e por 8 segundos o batalhão atropela todo zumbi no caminho sem perder ninguém. Só não dá para atirar.'],
+  ]),
   batch('2026-12-28', 'UNIFORME TEMPESTADE!', [
     ['Campeão do desafio', 'Quem fica em 1º no campeonato do desafio da semana (aba CAMPEONATO, botão DESAFIO DO DIA) veste a Tempestade a semana seguinte inteira: armadura preta com azul elétrico, raios no peito e no capacete, tiros azuis e cão combinando. No ranking, o nome ganha moldura azul com um raio. Se o campeão também venceu mais operações na semana (e já leva o Imperador), a Tempestade vai para o 2º do campeonato. Vale já para o campeonato que acabou de fechar.'],
   ]),
@@ -106,6 +110,8 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 
 export const UPDATES = Object.freeze([
   ['30/12/2026', [
+    'Reféns: da Operação 15 em diante, algumas estradas têm uma jaula guardada por zumbis. Mate todos os guardas antes de chegar e os reféns entram no batalhão.',
+    'Caminhão: da Operação 20 em diante, um barril pode trazer um caminhão. Toque no botão CAMINHÃO quando quiser: por 8 segundos o batalhão atropela tudo e não perde ninguém, mas não atira.',
     'Evento de Ano Novo em 31/12 e 1/1: moedas em dobro, fogos no céu, zumbis de chapéu de festa e 2.027 moedas na primeira operação vencida em 1º de janeiro.',
     'O chefão não soca mais pelas costas: se o batalhão passar por ele, ele leva um instante para se virar. O batalhão também vira e atira para trás.',
     'O Cão de guerra ficou 50% mais forte: morde zumbis com a força de 12 soldados (eram 8) e tira mais vida do chefão.',

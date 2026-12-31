@@ -32,7 +32,7 @@ export function finishRecord(rec, game) {
 export function levelOf(meta) {
   if (meta.kind === 'bonus') return generateBonus(meta.op, meta.attempt, { tuning: meta.tuning ?? null });
   if (meta.kind === 'daily') return generateLevel(meta.op, meta.attempt, { daily: meta.daily ?? null });
-  return generateLevel(meta.op, meta.attempt, { tuning: meta.tuning ?? null, surprises: !!meta.surprises, waves: !!meta.waves });
+  return generateLevel(meta.op, meta.attempt, { tuning: meta.tuning ?? null, surprises: !!meta.surprises, waves: !!meta.waves, hostages: !!meta.hostages, vehicles: !!meta.vehicles });
 }
 
 // Plays a record again; `onStep(game, step, input)` runs after every step (for timelines and comparisons).

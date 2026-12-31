@@ -2,7 +2,7 @@
 import {
   WEAPONS, WEAPON_ORDER, ZOMBIES, CARDS, CARD_FROM_LEVEL, MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, ITEMS, UPGRADES,
   DOG, TANK, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL, BOSS_MINIONS, KILL_REWARD, PLATOON, BOSS_KINDS, COINS, DAILY_MISSIONS, LONG_MISSIONS,
-  PASS, TRAINING, RANKS, STREAK, BONUS, SPITTER_FROM, BAT_FROM, NEW_BOSSES_FROM, BOSS_SPECIALS, THEMES, THEME_BLOCK, ACHIEVEMENTS, WEEKEND_EVENTS, HOLIDAYS, PET, PET_SPECS, WEAPON_FROM, ITEM_PRICE, DAILY, CHAMP,
+  PASS, TRAINING, RANKS, STREAK, BONUS, SPITTER_FROM, BAT_FROM, NEW_BOSSES_FROM, BOSS_SPECIALS, THEMES, THEME_BLOCK, ACHIEVEMENTS, WEEKEND_EVENTS, HOLIDAYS, HOSTAGES, VEHICLE, PET, PET_SPECS, WEAPON_FROM, ITEM_PRICE, DAILY, CHAMP,
 } from './config.js';
 
 const WEAPON_TEXT = {
@@ -53,6 +53,8 @@ export function helpSections() {
       { name: 'Barril com número', text: 'O número é a vida do barril. Atire até quebrar para ganhar os soldados ou a arma de cima. Se o esquadrão bater num barril inteiro, perde soldados.' },
       { name: 'Portão azul', text: 'Soma soldados. Atirar nele aumenta o número.' },
       { name: 'Portão vermelho', text: 'Tira soldados. Atirar nele diminui o estrago e pode até virar azul. Ou desvie pelo outro lado.' },
+      { name: 'Reféns', text: `Da Operação ${HOSTAGES.from} em diante, algumas estradas têm uma jaula de reféns guardada por ${HOSTAGES.guards} zumbis parados na frente dela (a placa mostra quantos guardas faltam). Mate todos os guardas antes de chegar na jaula e os reféns entram no batalhão; chegue com algum guarda de pé e eles se perdem. A jaula não leva tiro e não machuca ninguém.` },
+      { name: 'Caminhão', text: `Da Operação ${VEHICLE.from} em diante, algumas estradas têm um barril com um caminhão em cima. Quebrado, aparece o botão CAMINHÃO: toque quando quiser, na estrada, e por ${VEHICLE.seconds} segundos o batalhão atropela todo zumbi no caminho e passa por barris, minas e poças sem perder ninguém, mas ninguém atira. Guarde para a horda mais grossa.` },
       { name: 'Tanque', text: `Da Operação ${TANK.fromLevel} em diante, o último barril de arma traz um tanque aliado que atira bombas (mais fortes quanto mais alta a operação; no chefão, cada bomba tira ${(TANK.bossShare * 100).toLocaleString('pt-BR')}% da vida dele), mas os zumbis ficam mais rápidos enquanto ele existe.` },
     ] },
     { id: 'weapons', title: 'Armas', entries: [...WEAPON_ORDER, 'shotgun'].map((id) => ({ name: WEAPONS[id].label, text: WEAPON_TEXT[id] })) },

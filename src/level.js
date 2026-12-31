@@ -1,6 +1,6 @@
 // Procedural level ("Operação N") generator. Deterministic per level number.
 import { createRng } from './rng.js';
-import { BLUE_GATE_MAX, RED_GATE_MAX, FINAL_GATE_MAX, FINAL_GATE_LATE, WEAPON_BARREL, WEAPON_FROM, ROAD_HALF, WEAPONS, WEAPON_ORDER, ZOMBIES, MAX_SOLDIERS, BOSS_KINDS, TANK, SQUAD_SPEED, BOSS_GAP, BOSS, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL,
+import { HOSTAGES, VEHICLE, BLUE_GATE_MAX, RED_GATE_MAX, FINAL_GATE_MAX, FINAL_GATE_LATE, WEAPON_BARREL, WEAPON_FROM, ROAD_HALF, WEAPONS, WEAPON_ORDER, ZOMBIES, MAX_SOLDIERS, BOSS_KINDS, TANK, SQUAD_SPEED, BOSS_GAP, BOSS, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL,
   MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, CARDS, CARD_FROM_LEVEL, DOG, BONUS, SPITTER_FROM, BAT_FROM, NEW_BOSSES_FROM, ALL_BOSS_KINDS,
   THEME_BLOCK, THEME_CYCLE, THEMES, TUNING, tuningAt, waveOf } from './config.js';
 import { applySurprise } from './surprises.js';
@@ -83,7 +83,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 // The road is still laid out for the operation's own weapons, as with any try's draw.
 // `surprises`: the first ten operations get their own surprise (see surprises.js); the game asks for it, the tests that
 // pin the plain roads do not.
-export function generateLevel(n, attempt = 0, { plain = false, daily = null, tuning = null, surprises = false, waves = false } = {}) {
+export function generateLevel(n, attempt = 0, { plain = false, daily = null, tuning = null, surprises = false, waves = false, hostages = false, vehicles = false } = {}) {
   const D = DIFFICULTY;
   // From operation 50 on: softer barrels and a boss sized to what the squad can beat (lower operations keep their tuning).
   const late = n >= D.lateFrom;
@@ -380,6 +380,46 @@ export function generateLevel(n, attempt = 0, { plain = false, daily = null, tun
 
   // Every operation ends with a blue (bonus) gate right before the boss.
   addGate(Math.min(spaced('gate', length - 16), length - 2), true, true);
+
+  // Hostages (see HOSTAGES): own random stream, added after everything else, so the rest of the road never changes.
+  // Only when the game asks (normal operations); the daily challenge and old replays keep their road.
+  if (hostages && n >= HOSTAGES.from) {
+    const hRng = createRng(n * 4409 + 11 + attempt * 7177);
+    if (hRng.chance(HOSTAGES.chance)) {
+      const busy = [...level.barrels.map((b) => b.z), ...level.gates.map((g) => g.z), ...level.cards.map((c) => c.z), ...level.mines.map((m) => m.z)];
+      for (let tries = 0; tries < 30; tries++) {
+        const z = length * hRng.range(HOSTAGES.at[0], HOSTAGES.at[1]);
+        if (busy.some((b) => Math.abs(b - z) < HOSTAGES.clear)) continue;
+        const S = HOSTAGES.soldiers;
+        const cage = { id: nextId++, x: 0, z, hp: 1, cage: true, hostage: true, reward: { kind: 'soldiers', count: Math.min(S.max, Math.round(S.base + S.perLevel * n)) } };
+        level.barrels.push(cage);
+        // The guards: as tough as the road's average zombie, in two rows in front of the cage.
+        const road = level.zombies.filter((zb) => zb.kind !== 'dog');
+        const hp = road.length ? road.reduce((s, zb) => s + zb.hp / ZOMBIES[zb.kind].hp, 0) / road.length * ZOMBIES.walker.hp : ZOMBIES.walker.hp;
+        for (let k = 0; k < HOSTAGES.guards; k++) {
+          const row = k < HOSTAGES.guards / 2 ? 0 : 1, col = k % (HOSTAGES.guards / 2);
+          level.zombies.push({ id: nextId++, kind: 'walker', hp, x: -2.1 + col * 1.4, z: z - 1.8 - row * 1.2, guard: true, hostage: cage.id });
+        }
+        break;
+      }
+    }
+  }
+
+  // The vehicle barrel (see VEHICLE): own random stream, added last, so the rest of the road never changes.
+  if (vehicles && n >= VEHICLE.from) {
+    const vRng = createRng(n * 5167 + 23 + attempt * 6037);
+    if (vRng.chance(VEHICLE.chance)) {
+      const busy = [...level.barrels.map((b) => b.z), ...level.gates.map((g) => g.z), ...level.cards.map((c) => c.z), ...level.mines.map((m) => m.z)];
+      const plainHp = level.barrels.filter((b) => b.reward.kind === 'soldiers' && !b.cage).map((b) => b.hp).sort((a, b) => a - b);
+      for (let tries = 0; tries < 30; tries++) {
+        const z = length * vRng.range(VEHICLE.at[0], VEHICLE.at[1]);
+        if (busy.some((b) => Math.abs(b - z) < VEHICLE.clear)) continue;
+        const hp = plainHp.length ? plainHp[plainHp.length >> 1] : 10;
+        level.barrels.push({ id: nextId++, x: vRng.pick([-1.6, 0, 1.6]), z, hp, reward: { kind: 'vehicle' } });
+        break;
+      }
+    }
+  }
 
   const kinds = n >= NEW_BOSSES_FROM ? ALL_BOSS_KINDS : BOSS_KINDS;
   level.boss.kind = daily?.boss ?? kinds[Math.floor((n - 1) / 5) % kinds.length];

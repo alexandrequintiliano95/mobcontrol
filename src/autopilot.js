@@ -95,6 +95,9 @@ function bossStep(game) {
 const lastThrow = new WeakMap();
 export function autopilotItem(game) {
   const left = game.itemsLeft ?? {}, { squad, boss } = game;
+  // The truck (vehicle barrel): into the thickest horde.
+  if (game.phase === 'run' && game.vehicles > 0 && !(game.truckUntil > game.time)
+    && game.zombies.filter((z) => z.alive && z.z > squad.z && z.z - squad.z < 20).length >= 10) return 'truck';
   if (game.phase === 'run') return left.speed > 0 && squad.z / game.level.length >= 0.85 && !(game.sprintUntil > game.time) ? 'speed' : null;
   if (game.phase !== 'boss' || !boss.alive || !boss.active) return null;
   if (left.airstrike > 0) return 'airstrike';

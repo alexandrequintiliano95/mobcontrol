@@ -255,6 +255,12 @@ export function createEffects(scene, game = null) {
         fx.shake = Math.max(fx.shake, 0.5);
         break;
       // First operations (SURPRISES): something big shows up.
+      case 'hostagesFreed':
+        burst(e.x, e.z, 50, [0x7dff6b, 0xffffff, 0xffd23f], 1.4, 1.4);
+        break;
+      case 'hostagesLost':
+        burst(e.x, e.z, 30, [0x8a1a1a, 0x3a0a0a, 0x9dff2e], 1.1, 1);
+        break;
       case 'surprise':
         if (e.id === 'wall' || e.id === 'giant') fx.shake = Math.max(fx.shake, 0.5);
         break;

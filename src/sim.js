@@ -1,5 +1,6 @@
 // Game simulation: pure rules, no DOM and no three.js. See docs/superpowers/plans for the data contracts.
 import {
+  VEHICLE,
   ROAD_HALF, SQUAD_SPEED, STEER_SPEED, SOLDIER_RADIUS, SOLDIER_FOLLOW, MAX_SOLDIERS,
   BULLET_SPEED, BULLET_RANGE, KILL_REWARD, BARREL_RADIUS, RECRUIT_SPEED, WEAPONS, bossDps, BOSS_GAP,
   GATE_PER_DAMAGE, GATE_MAX, GATE_FULL_SQUAD, TANK, ZOMBIES, ZOMBIE_ACTIVATE_DIST, ZOMBIE_HOMING, BOSS, BOSS_LATE, BOSS_HIGH, BOSS_LATER, CHARGER_LATE, waveOf,
@@ -89,8 +90,8 @@ export function createGame(level, options = {}) {
   // Upgraded firepower makes barrels, zombies and the boss partly tougher, so upgrades help without making every run a walk.
   game.toughness = (game.perks.damage * game.perks.rate) ** UPGRADE_TOUGHNESS;
   // Barrels already in view at the start keep their number (sizeBarrels only resizes the ones that come into view).
-  game.barrels = level.barrels.map((b) => ({ id: b.id, x: b.x, z: b.z, hp: b.hp * game.toughness, maxHp: b.hp * game.toughness, reward: b.reward, choice: b.choice, alive: true, sized: b.z <= WEAPON_BARREL.sizeAt, ...(b.cage && { cage: true, r: CAGE_RADIUS }), ...(b.lent && { lent: true }) }));
-  game.zombies = level.zombies.map((z) => ({ ...makeZombie(z.id, z.kind, z.x, z.z, z.hp * game.toughness, false), ...(z.wall && { wall: true }) }));
+  game.barrels = level.barrels.map((b) => ({ id: b.id, x: b.x, z: b.z, hp: b.hp * game.toughness, maxHp: b.hp * game.toughness, reward: b.reward, choice: b.choice, alive: true, sized: b.z <= WEAPON_BARREL.sizeAt, ...(b.cage && { cage: true, r: CAGE_RADIUS }), ...(b.lent && { lent: true }), ...(b.hostage && { hostage: true }) }));
+  game.zombies = level.zombies.map((z) => ({ ...makeZombie(z.id, z.kind, z.x, z.z, z.hp * game.toughness, false), ...(z.wall && { wall: true }), ...(z.guard && { guard: true, hostage: z.hostage }) }));
   const ids = [...level.barrels, ...level.gates, ...level.zombies, ...(level.cards ?? [])].map((e) => e.id);
   game.nextId = (ids.length ? Math.max(...ids) : 0) + 1;
   game.squad.weapon = game.perks.startWeapon;
@@ -121,7 +122,17 @@ function tuneCards(game) {
 }
 
 // Uses one item from the run's stock. Returns false when none is left or the run is over.
+// The truck from a vehicle barrel (see VEHICLE): on the road, while it lasts.
+const driving = (game) => game.phase === 'run' && game.time < (game.truckUntil ?? 0);
+
 export function useItem(game, id) {
+  if (id === 'truck') {
+    if (!(game.vehicles > 0) || game.phase !== 'run' || driving(game)) return false;
+    game.vehicles--;
+    game.truckUntil = game.time + VEHICLE.seconds;
+    game.events.push({ type: 'truckOn', x: game.squad.x, z: game.squad.z });
+    return true;
+  }
   const lent = game.lent[id] > 0;
   if (!ITEMS[id] || !(lent || game.itemsLeft[id] > 0) || (game.phase !== 'run' && game.phase !== 'boss')) return false;
   // Speed only works on the road (and is not spent in the boss fight).
@@ -187,6 +198,7 @@ export function stepGame(game, dt, input) {
   game.time += dt;
   moveSquad(game, dt, input);
   runSurprise(game);
+  runHostages(game);
   runStrikes(game);
   sizeBarrels(game);
   moveSoldiers(game, dt);
@@ -217,6 +229,22 @@ function refillFromReserve(game) {
 }
 
 // What the first operations bring during the run (SURPRISES): who joins on the road, what is lent and when it is announced.
+// Hostages (see HOSTAGES): the cage opens by itself once all its guards are down; reach it with a guard standing and
+// the hostages are lost. The cage cannot be shot (bullets go through it) and the squad walks through it harmlessly.
+function runHostages(game) {
+  for (const b of game.barrels) {
+    if (!b.hostage || !b.alive) continue;
+    const guarded = game.zombies.some((z) => z.guard && z.alive && z.hostage === b.id);
+    if (!guarded) {
+      game.events.push({ type: 'hostagesFreed', x: b.x, z: b.z, count: b.reward.count });
+      damageBarrel(game, b, Infinity);
+    } else if (game.squad.z >= b.z - CAGE_RADIUS) {
+      b.alive = false;
+      game.events.push({ type: 'hostagesLost', x: b.x, z: b.z, count: b.reward.count });
+    }
+  }
+}
+
 function runSurprise(game) {
   const S = SURPRISES[game.level.surprise];
   if (!S) return;
@@ -437,6 +465,7 @@ function killSoldier(game, index, cause) {
 // Area damage (explosions, barrel crashes): every soldier inside `hit` dies, but a platoon (10 soldiers spread over
 // more room than one spot) loses at most `cap(soldier)` of them: PLATOON.areaKills by default. Returns the deaths.
 function killInArea(game, hit, cause, cap = () => PLATOON.areaKills) {
+  if (driving(game)) return 0; // the truck shrugs off explosions, spit and barrels
   const n = game.soldiers.length, taken = new Map(), doomed = [];
   game.soldiers.forEach((s, i) => {
     if (!hit(s)) return;
@@ -481,6 +510,7 @@ function nearestSoldier(game, x, z) {
 }
 
 function killNearest(game, x, z, count, cause) {
+  if (driving(game)) return; // nobody gets out of the truck: zombies, dogs, mines and puddles do nothing
   for (let k = 0; k < count && game.soldiers.length; k++) {
     let best = 0, bestD = Infinity;
     game.soldiers.forEach((s, i) => { const d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < bestD) { bestD = d; best = i; } });
@@ -608,6 +638,8 @@ function moveZombies(game, dt) {
       const dz = target.z - zb.z;
       zb.z += clamp(dz, -Math.max(spec.speed, BOSS_MINIONS.speed) * dt, Math.max(spec.speed, BOSS_MINIONS.speed) * dt);
       zb.x += clamp(target.x - zb.x, -1, 1) * BOSS_MINIONS.turn * dt;
+    } else if (zb.guard) {
+      // A hostage guard stands its ground in front of the cage.
     } else {
       zb.z -= spec.speed * (tankUp && !game.tank.lent ? TANK.zombieSpeedup : 1) * dt;
       zb.x += clamp(squad.x - zb.x, -1, 1) * ZOMBIE_HOMING * spec.speed * dt;
@@ -649,6 +681,7 @@ function moveZombies(game, dt) {
     }
     if (game.soldiers.some(touches)) {
       killNearest(game, zb.x, zb.z, spec.kills, 'zombie');
+      if (driving(game)) { killZombie(game, zb, { blast: false }); countKill(game); continue; } // run over
       killZombie(game, zb);
     }
   }
@@ -684,7 +717,7 @@ function stepOnPuddles(game) {
     const reach = p.r + SOLDIER_RADIUS;
     if (Math.abs(p.z - squad.z) > 12 || !game.soldiers.some((s) => Math.hypot(s.x - p.x, s.z - p.z) < reach)) continue;
     p.alive = false;
-    const guarded = guardStops(game, p.mine ? 'mine' : 'puddle', p.x, p.z);
+    const guarded = driving(game) || guardStops(game, p.mine ? 'mine' : 'puddle', p.x, p.z);
     if (p.mine) {
       const blown = guarded ? 0 : Math.min(THEMES.base.mines.kills, game.soldiers.length);
       killNearest(game, p.x, p.z, blown, 'mine');
@@ -707,6 +740,7 @@ function sizeBarrels(game) {
   for (const b of game.barrels) {
     if (b.sized || !b.alive || b.z - game.squad.z > WEAPON_BARREL.sizeAt) continue;
     b.sized = true;
+    if (b.hostage) continue;
     // First operations: the cage and a lent weapon always open in time.
     if (b.cage || b.lent) { b.hp = b.maxHp = Math.max(1, dps * (b.cage ? SURPRISES[game.level.surprise]?.cage?.hold ?? LENT_HOLD : LENT_HOLD)); continue; }
     // A huge squad cannot bring all its guns onto one barrel, so the tank barrel counts at most `tankSquad` soldiers.
@@ -731,6 +765,7 @@ function crashBarrels(game) {
     const reach = (b.r ?? BARREL_RADIUS) + SOLDIER_RADIUS;
     if (!b.alive || Math.abs(b.z - game.squad.z) > 20) continue;
     if (!game.soldiers.some((s) => Math.hypot(s.x - b.x, s.z - b.z) < reach)) continue;
+    if (b.hostage) continue; // see runHostages
     // The cage and a lent weapon just open: nobody dies on them.
     if (b.cage || b.lent) { damageBarrel(game, b, Infinity); continue; }
     b.alive = false;
@@ -965,6 +1000,7 @@ function fixRedGates(game) {
 function fire(game, dt) {
   if (game.boss.downUntil != null) return; // the boss is down: it looks over, so the squad stops shooting
   if (game.squad.turnAt != null) return; // turning around to face the boss
+  if (driving(game)) return; // in the truck nobody shoots
   const dir = game.squad.face ?? 1;
   const w = WEAPONS[game.squad.weapon];
   const dmg = w.damage * fireDamage(game);
@@ -1011,7 +1047,7 @@ function collectTargets(game) {
     const to = laneOf(t.ref.x + t.r);
     for (let l = laneOf(t.ref.x - t.r); l <= to; l++) lanes[l].push(t);
   };
-  for (const b of game.barrels) if (b.alive && b.z > minZ && b.z < maxZ) add({ kind: 'barrel', ref: b, r: b.r ?? BARREL_RADIUS });
+  for (const b of game.barrels) if (b.alive && !b.hostage && b.z > minZ && b.z < maxZ) add({ kind: 'barrel', ref: b, r: b.r ?? BARREL_RADIUS });
   for (const z of game.zombies) if (z.alive && z.active && z.z > minZ && z.z < maxZ) add({ kind: 'zombie', ref: z, r: ZOMBIES[z.kind].radius });
   if (game.boss.active && game.boss.alive) add({ kind: 'boss', ref: game.boss, r: BOSS.radius });
   return lanes;
@@ -1173,6 +1209,10 @@ function damageBarrel(game, barrel, damage) {
       // Out of the cage they run one after another, so the squad is seen growing.
       game.recruits.push({ id: game.nextId++, x: barrel.x + spread * game.rng.range(-0.4, 0.4), z: barrel.z + spread * game.rng.range(-0.3, 0.3), ...(barrel.cage && { wait: i * CAGE_STEP }) });
     }
+  } else if (barrel.reward.kind === 'vehicle') {
+    // Kept for later: the player drives it when they want (useItem 'truck').
+    game.vehicles = (game.vehicles ?? 0) + 1;
+    game.events.push({ type: 'vehicleGot', x: barrel.x, z: barrel.z });
   } else if (barrel.reward.kind === 'tank') {
     if (!game.tank) {
       const hp = TANK.hp * game.perks.tankHp;

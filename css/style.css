@@ -591,3 +591,6 @@ button.big.daily-btn { padding: 6px 12px; }
 .rank-who.gold:has(.storm-name) { overflow: hidden; }
 @keyframes storm-glow { 0%, 100% { box-shadow: 0 0 4px rgba(47, 107, 255, 0.6); } 50% { box-shadow: 0 0 10px rgba(70, 230, 255, 0.95); } }
 .shop-swatch.storm { background: linear-gradient(135deg, #0c0e12 0 40%, #46e6ff 40% 48%, #2f6bff 48% 58%, #0c0e12 58%); box-shadow: 0 0 8px #46e6ff; }
+/* The truck from a vehicle barrel: olive green, beating until it is driven. */
+.item-btn.truck { border-color: #d7e7a0; background: linear-gradient(#6b8a35, #3f5a1d); font-size: clamp(8px, 2.3vw, 10px); animation: lent-beat 0.55s ease-in-out infinite alternate; transform-origin: 100% 50%; }
+.item-btn.truck:disabled { animation: none; opacity: 0.5; }

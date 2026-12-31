@@ -107,6 +107,18 @@ export const ZOMBIES = deepFreeze({
 // Zombie dog: from `fromLevel`, `chance` of one per operation (a second one from `twoFrom`). It waits until the squad
 // is `enterDist` away, then runs in zigzagging (`sideSpeed`, turning every `turnEvery` seconds) and leaves a puddle
 // every `peeEvery` seconds. Stepping on a puddle costs `puddleKills` soldiers (all of them, if fewer) and uses it up.
+// Hostages (the owner asked, 2026-12-30): from operation `from` on, a share (`chance`) of the operations puts a cage of
+// civilians somewhere between `at` of the road, `clear` away from any barrel, gate or card, with `guards` zombies
+// standing still in front of it. Kill every guard before the squad gets to the cage and the hostages join it
+// (`soldiers.base` + `perLevel` per operation, up to `max`); reach the cage with a guard alive and they are lost.
+export const HOSTAGES = deepFreeze({ from: 15, chance: 0.4, at: [0.35, 0.7], clear: 8, guards: 8, soldiers: { base: 6, perLevel: 0.03, max: 30 } });
+
+// Vehicle barrel (the owner asked, 2026-12-30): from operation `from` on, a share (`chance`) of the operations has a barrel
+// between `at` of the road (`clear` away from anything else) that gives a truck. The player drives it when they want
+// (a button, road only): for `seconds` the squad runs over every zombie in its way and crosses barrels, mines and
+// puddles unharmed, but nobody shoots.
+export const VEHICLE = deepFreeze({ from: 20, chance: 0.35, at: [0.2, 0.6], clear: 8, seconds: 8 });
+
 export const DOG = deepFreeze({ fromLevel: 12, chance: 0.5, twoFrom: 60, enterDist: 42, sideSpeed: 5, turnEvery: [0.3, 0.9], peeEvery: 1.2, puddleRadius: 0.8, puddleLife: 60, puddleKills: 30,
   // It only starts peeing once it is `peeFrom` from the squad (inside the guns' reach), the first time `peeEvery` later,
   // so a quick shot can stop it before the first puddle.
