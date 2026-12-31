@@ -19,7 +19,8 @@ function seeded(seed) { let s = seed % 2147483647; if (s <= 0) s += 2147483646; 
 export function drawMap(svg, { level, players = [], avatar = 'icons/map-avatar.jpg' }) {
   const doc = svg.ownerDocument;
   while (svg.firstChild) svg.removeChild(svg.firstChild);
-  const top = mapTop(level), H = TOP_PAD + BOTTOM_PAD + top * MAP_STEP;
+  // Far enough up for the player's next milestone and for whoever is ahead.
+  const top = Math.max(mapTop(level), ...players.map((p) => mapTop(p.op))), H = TOP_PAD + BOTTOM_PAD + top * MAP_STEP;
   svg.setAttribute('viewBox', `0 0 ${WIDTH} ${H}`);
   svg.setAttribute('width', WIDTH);
   svg.setAttribute('height', H);
@@ -142,13 +143,24 @@ export function drawMap(svg, { level, players = [], avatar = 'icons/map-avatar.j
     txt(lx + w / 2, ly + 24, won ? 'CONQUISTADO' : 'BAÚ SORTEADO', { 'text-anchor': 'middle', 'font-size': 8.5, 'font-weight': 800, fill: isNext ? '#f1dcff' : won ? '#fff3c4' : '#cfd3ea' });
   }
 
-  // Other players near enough to be on this stretch: a flag with their name and operation.
+  // Every other player: a flag with their name and operation where they are on the road (close ones step aside).
   const colors = ['#e0473c', '#2f9e5a', '#b33f8a', '#e08a1e', '#2a8fbf'];
-  players.filter((p) => p.op >= 1 && p.op <= top && Math.abs(p.op - level) > 1).forEach((p, i) => {
-    const x = X(p.op), y = Y(p.op), right = x <= WIDTH / 2;
-    el('line', { x1: x, y1: y + 8, x2: x, y2: y - 34, stroke: '#eee', 'stroke-width': 2.5 });
-    el('path', { d: `M${x} ${y - 34} L${x + (right ? 30 : -30)} ${y - 28} L${x} ${y - 21} Z`, fill: colors[i % colors.length], stroke: '#fff', 'stroke-width': 1.5 });
-    txt(x + (right ? 8 : -8), y - 40, `${p.name} · ${p.op}`, { 'text-anchor': right ? 'start' : 'end', 'font-size': 10.5, 'font-weight': 900, fill: '#fff', stroke: '#0b0e1c', 'stroke-width': 3, 'paint-order': 'stroke' });
+  const placed = [];
+  players.forEach((p, i) => {
+    if (!(p.op >= 1 && p.op <= top)) return;
+    const x = X(p.op), y0 = Y(p.op), side = x <= WIDTH / 2 ? 1 : -1;
+    let y = y0;
+    while (placed.some((q) => Math.abs(q - y) < 38) || Math.abs(y - (Y(level) - 46)) < 50) y -= 38;
+    placed.push(y);
+    const cx = x + side * 44, color = colors[i % colors.length];
+    // A pin beside the road with the player's initial, tied to their operation, and a name tag.
+    el('line', { x1: x, y1: y0, x2: cx, y2: y, stroke: '#fff', 'stroke-width': 2.5, 'stroke-dasharray': '3 3' });
+    el('circle', { cx: x, cy: y0, r: 5, fill: color, stroke: '#fff', 'stroke-width': 2 });
+    el('circle', { cx, cy: y, r: 17, fill: color, stroke: '#fff', 'stroke-width': 3, filter: 'url(#mSh)' });
+    txt(cx, y + 6, [...p.name][0]?.toUpperCase() ?? '?', { 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 900, fill: '#fff' });
+    const label = `${p.name} · ${p.op}`, w = Math.min(170, 18 + label.length * 6.4), lx = side > 0 ? cx + 22 : cx - 22 - w;
+    el('rect', { x: lx, y: y - 11, width: w, height: 22, rx: 11, fill: '#0b0e1c', opacity: 0.85, stroke: color, 'stroke-width': 1.5 });
+    txt(lx + w / 2, y + 4, label, { 'text-anchor': 'middle', 'font-size': 10.5, 'font-weight': 900, fill: '#fff' });
   });
 
   // The player: their portrait over the current operation.
@@ -161,5 +173,5 @@ export function drawMap(svg, { level, players = [], avatar = 'icons/map-avatar.j
   el('image', { href: avatar, x: -27, y: -27, width: 54, height: 54, 'clip-path': 'url(#mAv)', preserveAspectRatio: 'xMidYMid slice' }, pg);
   el('rect', { x: -30, y: 30, width: 60, height: 17, rx: 8.5, fill: '#2563eb', stroke: '#fff', 'stroke-width': 1.5 }, pg);
   txt(0, 42, 'VOCÊ', { 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 900, fill: '#fff' }, pg);
-  return { playerY: py, height: H, next };
+  return { playerY: py, height: H, next, yOf: Y };
 }

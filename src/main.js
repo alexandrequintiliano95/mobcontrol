@@ -684,6 +684,7 @@ ui.onAction((action) => {
       }
       const [kind, id] = action.split(':');
       if (kind === 'acc-mode') { ui.accountMode(id); return; }
+      if (kind === 'map-go') { ui.mapGo(Number(id), true); return; }
       if (kind === 'fb') { if (popupKind === 'feedback') { fbChoice = id; ui.feedback(fbChoice, '', save.level <= SURVEY.earlyUntil); } return; }
       if (kind === 'toggle-group') {
         const off = new Set(save.soundsOff ?? []);

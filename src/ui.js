@@ -8,6 +8,7 @@ import { rankEmblem } from './emblem.js';
 import { drawMap, bandOf } from './map.js';
 
 // Campaign map: the name of each scenery band.
+const MAP_COLORS = ['#e0473c', '#2f9e5a', '#b33f8a', '#e08a1e', '#2a8fbf'];
 const BAND_NAMES = { desert: 'DESERTO E CIDADE', snow: 'NEVE', forest: 'FLORESTA', base: 'BASE MILITAR' };
 
 // The two classic scenes have no rule of their own (and no entry in THEMES); the daily card still names them.
@@ -152,6 +153,7 @@ export function createUi(doc) {
   let handler = () => {};
   let surpriseLeft = 0; // seconds the surprise banner still has on the screen
   let accMode = 'login';
+  let lastMap = null;
   const last = {};
 
   doc.addEventListener('click', (e) => {
@@ -602,25 +604,31 @@ export function createUi(doc) {
     accMode() { return accMode; },
     // Campaign map: the drawing (map.js), the header with the way to the next milestone, and the players far away.
     map({ level, players = [] }) {
-      const drawn = drawMap($('map-svg'), { level, players: players.filter((p) => Math.abs(p.op - level) <= 60) });
+      const others = [...players].sort((a, b) => Math.abs(a.op - level) - Math.abs(b.op - level));
+      const drawn = drawMap($('map-svg'), { level, players: others });
+      lastMap = drawn;
       const from = drawn.next - MAP.every, left = drawn.next - level + 1;
       $('map-op').textContent = `OPERAÇÃO ${level}`;
       $('map-biome').textContent = BAND_NAMES[bandOf(level)];
       $('map-biome').className = `map-biome ${bandOf(level)}`;
       $('map-fill').style.width = `${Math.max(3, Math.min(100, ((level - 1 - from) / MAP.every) * 100))}%`;
       $('map-goal').textContent = `Faltam ${left} ${left === 1 ? 'vitória' : 'vitórias'} para o marco ${drawn.next}: baú sorteado`;
-      const far = players.filter((p) => Math.abs(p.op - level) > 60).sort((a, b) => Math.abs(a.op - level) - Math.abs(b.op - level)).slice(0, 2);
-      $('map-players').replaceChildren(...far.map((p, i) => {
-        const chip = doc.createElement('div'); chip.className = 'map-chip';
-        const av = doc.createElement('div'); av.className = 'map-av'; av.style.background = ['#2f7d4a', '#b33f8a'][i]; av.textContent = [...p.name][0]?.toUpperCase() ?? '?';
-        const box = doc.createElement('div'); box.textContent = p.name;
-        const sub = doc.createElement('span'); sub.textContent = `Operação ${p.op} · ${p.op > level ? '⬆' : '⬇'}`;
-        box.append(sub); chip.append(av, box); return chip;
-      }));
-      $('map-players').hidden = !far.length;
-      // Open on the player, a little below the middle of the screen.
+      // Everyone, nearest first (same colours as their flags): a tap scrolls the map to them (and back to you).
+      const chip = (name, op, color, sub) => {
+        const b = doc.createElement('button'); b.className = 'map-chip'; b.dataset.action = `map-go:${op}`;
+        const av = doc.createElement('div'); av.className = 'map-av'; av.style.background = color; av.textContent = [...name][0]?.toUpperCase() ?? '?';
+        const box = doc.createElement('div'); box.textContent = name;
+        const s2 = doc.createElement('span'); s2.textContent = sub;
+        box.append(s2); b.append(av, box); return b;
+      };
+      $('map-players').replaceChildren(chip('Você', level, '#2563eb', `Operação ${level}`), ...others.map((p, i) => chip(p.name, p.op, MAP_COLORS[i % MAP_COLORS.length], `Operação ${p.op} · ${p.op > level ? '⬆' : '⬇'}`)));
+      this.mapGo(null);
+    },
+    // Scroll the map so an operation sits a little below the middle of the screen.
+    mapGo(op, smooth = false) {
+      if (!lastMap) return;
       const sc = $('map-scroll');
-      requestAnimationFrame(() => { const k = $('map-svg').getBoundingClientRect().width / 400; sc.scrollTop = Math.max(0, drawn.playerY * k - sc.clientHeight * 0.55); });
+      requestAnimationFrame(() => { const k = $('map-svg').getBoundingClientRect().width / 400; sc.scrollTo({ top: Math.max(0, (op === null ? lastMap.playerY : lastMap.yOf(op)) * k - sc.clientHeight * 0.55), behavior: smooth ? 'smooth' : 'auto' }); });
     },
     accountForm() { return { username: $('acc-user').value, password: $('acc-pass').value, email: $('acc-email').value }; },
     // How to play: built once from the game tables, starts at the top.

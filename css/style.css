@@ -651,8 +651,9 @@ button.big.daily-btn { padding: 6px 12px; }
 .map-bar { margin-top: 8px; height: 12px; border-radius: 7px; background: #1e2340; overflow: hidden; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6); }
 .map-bar i { display: block; height: 100%; border-radius: 7px; background: linear-gradient(90deg, #f2b705, #ffe066); box-shadow: 0 0 10px #f2b705; }
 .map-goal { margin-top: 5px; font-size: 11px; font-weight: 800; color: #cfd3ea; }
-.map-bottom { position: absolute; bottom: max(10px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: min(calc(100% - 20px), 460px); z-index: 2; display: flex; gap: 8px; }
-.map-chip { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; background: rgba(10, 13, 28, 0.85); border: 1.5px solid rgba(255, 255, 255, 0.15); border-radius: 16px; padding: 7px 9px; font-size: 12px; font-weight: 800; overflow: hidden; }
+.map-bottom { position: absolute; bottom: max(10px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: min(calc(100% - 20px), 460px); z-index: 2; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.map-bottom::-webkit-scrollbar { display: none; }
+.map-chip { flex: none; width: 150px; color: #fff; font-family: inherit; text-align: left; display: flex; align-items: center; gap: 8px; background: rgba(10, 13, 28, 0.85); border: 1.5px solid rgba(255, 255, 255, 0.15); border-radius: 16px; padding: 7px 9px; font-size: 12px; font-weight: 800; overflow: hidden; }
 .map-chip > div:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .map-chip span { display: block; font-size: 10px; color: #aeb4d4; font-weight: 700; }
 .map-av { width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 13px; color: #fff; border: 2px solid #fff; }
