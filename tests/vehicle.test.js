@@ -63,6 +63,8 @@ test('the truck also crosses barrels, mines and puddles unharmed', () => {
   useItem(g, 'truck');
   g.puddles.push({ x: 0, z: g.squad.z + 6, r: 0.8, alive: true, bornAt: g.time, mine: true });
   run(g, VEHICLE.seconds - 0.2, { targetX: 0 });
-  assert.equal(g.soldiers.length, n);
   assert.ok(!g.barrels[1].alive, 'the barrel was smashed');
+  // Smashed open, it gives what it holds (the owner drove through the tank barrel and got no tank).
+  assert.equal(eventsOf(g, 'barrelDestroyed').filter((e) => e.id === 2).length, 1);
+  assert.ok(g.soldiers.length >= n + 5 - 1, `${n} -> ${g.soldiers.length}`);
 });

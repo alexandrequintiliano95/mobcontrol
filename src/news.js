@@ -114,6 +114,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 
 export const UPDATES = Object.freeze([
   ['30/12/2026', [
+    'Passar com o caminhão por cima de um barril agora quebra o barril e dá o que ele tem: soldados, arma ou tanque.',
     'Mapa da campanha: botão MAPA no menu, com a estrada das operações, os cenários, os outros jogadores e um baú sorteado a cada 50 operações.',
     'Tela de login nova: abas Entrar e Criar conta, e o e-mail só é pedido para criar conta.',
     'Pegar uma carta igual a uma que ainda está valendo agora soma também o bônus: duas Dano extra dão o dobro de dano extra enquanto as duas valem (o chip mostra x2).',

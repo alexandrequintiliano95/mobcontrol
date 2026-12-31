@@ -772,6 +772,8 @@ function crashBarrels(game) {
     if (!b.alive || Math.abs(b.z - game.squad.z) > 20) continue;
     if (!game.soldiers.some((s) => Math.hypot(s.x - b.x, s.z - b.z) < reach)) continue;
     if (b.hostage) continue; // see runHostages
+    // The truck smashes a barrel open: it gives what it holds (soldiers, weapon, tank), and nobody dies on it.
+    if (driving(game)) { damageBarrel(game, b, Infinity); continue; }
     // The cage and a lent weapon just open: nobody dies on them.
     if (b.cage || b.lent) { damageBarrel(game, b, Infinity); continue; }
     b.alive = false;
