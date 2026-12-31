@@ -252,16 +252,16 @@ export function createUi(doc) {
         $('won-open').hidden = !data.opened;
         if (data.opened) $('won-title').textContent = 'TREINAMENTO CONCLUÍDO!';
         // Campaign-map milestone (every MAP.every operations): its drawn chest.
-        const mk = $('won-marco');
-        mk.hidden = !data.marco;
+        const marcoBox = $('won-marco');
+        marcoBox.hidden = !data.marco;
         if (data.marco) {
           $('won-marco-title').textContent = data.marco.big ? `MARCO ${data.marcoAt}: PRÊMIO GRANDE!` : `BAÚ DO MARCO ${data.marcoAt}`;
           $('won-marco-prize').textContent = data.marco.coins
             ? `+${data.marco.coins.toLocaleString('pt-BR')} MOEDAS`
             : Object.entries(data.marco.items).map(([id, c]) => `+${c} ${ITEMS[id].label.toUpperCase()}`).join(' · ');
-          mk.classList.remove('open');
-          void mk.offsetWidth;
-          mk.classList.add('open');
+          marcoBox.classList.remove('open');
+          void marcoBox.offsetWidth;
+          marcoBox.classList.add('open');
         }
         // Chest after a 3-star win: what came out of it.
         const chest = $('won-chest');
