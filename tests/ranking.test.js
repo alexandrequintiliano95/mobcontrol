@@ -42,7 +42,7 @@ test('a submitted score shows up on every board, and only ever goes up', async (
   for (const k of [...redis.kv.keys()]) if (k.startsWith('rank:wait')) redis.kv.delete(k);
   await submitScore(score({ token: ana.token, level: 50 }), redis, NOW);
   const top = await readBoard('level', me, redis, NOW);
-  assert.deepEqual(top.rows, [{ rank: 1, name: 'Ana', score: 120, me: true, merit: 0, gold: false, medals: 0, titles: 0, passes: 0, crown: false, phoenix: false, storm: false }, { rank: 2, name: 'Bia', score: 80, me: false, merit: 0, gold: false, medals: 0, titles: 0, passes: 0, crown: false, phoenix: false, storm: false }]);
+  assert.deepEqual(top.rows, [{ rank: 1, name: 'Ana', score: 120, me: true, merit: 0, gold: false, medals: 0, titles: 0, passes: 0, skin: 'blue', crown: false, phoenix: false, storm: false }, { rank: 2, name: 'Bia', score: 80, me: false, merit: 0, gold: false, medals: 0, titles: 0, passes: 0, skin: 'blue', crown: false, phoenix: false, storm: false }]);
   assert.deepEqual(top.mine, { rank: 1, score: 120 });
   const coins = await readBoard('coins', me, redis, NOW);
   assert.equal(coins.rows[0].name, 'Bia');
@@ -321,4 +321,18 @@ test('an account off the boards (the owner\'s Charmander) is on no ranking nor t
   assert.equal((await addDailyWin({ token: c.token, day: dailyDay(now), stars: 3 }, redis, now)).added, 0);
   const [log] = await redis([['HGET', `log:s3:${dailyDay(now)}`, offId]]);
   assert.ok(log, 'still in the owner\'s player log');
+});
+
+test('the uniform a player wears goes with the score and comes back on the boards (for their portrait on the map)', async () => {
+  const redis = fakeRedis();
+  const ana = await signUp({ username: 'Ana', password: 'segredo1', email: 'teste@exemplo.com' }, redis);
+  const bia = await signUp({ username: 'Bia', password: 'segredo2', email: 'teste@exemplo.com' }, redis);
+  const cid = await signUp({ username: 'Cid', password: 'segredo3', email: 'teste@exemplo.com' }, redis);
+  await submitScore(score({ token: ana.token, skin: 'red' }), redis, NOW);
+  await submitScore(score({ token: bia.token, skin: '<script>' }), redis, NOW);
+  await submitScore(score({ token: cid.token, gold: true }), redis, NOW);
+  const { rows } = await readBoard('level', ana.user.id, redis, NOW);
+  const by = Object.fromEntries(rows.map((r) => [r.name, r.skin]));
+  assert.deepEqual(by, { Ana: 'red', Bia: 'blue', Cid: 'gold' });
+  assert.equal(checkScore(score({ skin: 'phoenix' }), NOW, ANA).skin, 'phoenix');
 });

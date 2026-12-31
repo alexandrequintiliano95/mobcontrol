@@ -534,11 +534,13 @@ function setState(next) {
   else if (next === 'help') ui.show('help');
   else if (next === 'map') {
     // The campaign map; the other players (overall board: highest operation won) come in when the server answers.
-    ui.show('map', { level: levelNumber, players: [] });
+    const mySkin = wornSkin(save, dailyDay()) ?? 'blue';
+    ui.show('map', { level: levelNumber, players: [], skin: mySkin });
     loadBoard('level', auth?.user.id).then((d) => {
       if (state !== 'map') return;
-      const players = (d.rows ?? []).filter((r) => !r.me && r.name).map((r) => ({ name: r.name, op: Math.round(r.score) }));
-      if (players.length) ui.map({ level: levelNumber, players });
+      // The uniform each one wears (the champions' ones come from their frames, which the server knows best).
+      const players = (d.rows ?? []).filter((r) => !r.me && r.name).map((r) => ({ name: r.name, op: Math.round(r.score), skin: r.crown ? 'emperor' : r.storm ? 'bolt' : r.phoenix ? 'phoenix' : r.skin ?? (r.gold ? 'gold' : 'blue') }));
+      if (players.length) ui.map({ level: levelNumber, players, skin: mySkin });
     }).catch(() => {});
   }
   else if (next === 'sound') { ui.show('sound'); ui.setToggles(save); }

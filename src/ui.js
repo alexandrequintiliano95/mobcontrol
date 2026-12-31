@@ -8,6 +8,9 @@ import { rankEmblem } from './emblem.js';
 import { drawMap, bandOf } from './map.js';
 
 // Campaign map: the name of each scenery band.
+// A player's portrait on the map: their uniform, as drawn once with the game's models (icons/skins).
+const skinPortrait = (skin) => `icons/skins/${SKIN_PORTRAITS.includes(skin) ? skin : 'blue'}.jpg`;
+const SKIN_PORTRAITS = ['blue', 'camo', 'desert', 'black', 'red', 'gold', 'arctic', 'emperor', 'phoenix', 'bolt'];
 const MAP_COLORS = ['#e0473c', '#2f9e5a', '#b33f8a', '#e08a1e', '#2a8fbf'];
 const BAND_NAMES = { desert: 'DESERTO E CIDADE', snow: 'NEVE', forest: 'FLORESTA', base: 'BASE MILITAR' };
 
@@ -603,9 +606,9 @@ export function createUi(doc) {
     },
     accMode() { return accMode; },
     // Campaign map: the drawing (map.js), the header with the way to the next milestone, and the players far away.
-    map({ level, players = [] }) {
-      const others = [...players].sort((a, b) => Math.abs(a.op - level) - Math.abs(b.op - level));
-      const drawn = drawMap($('map-svg'), { level, players: others });
+    map({ level, players = [], skin = 'blue' }) {
+      const others = [...players].sort((a, b) => Math.abs(a.op - level) - Math.abs(b.op - level)).map((p) => ({ ...p, portrait: skinPortrait(p.skin) }));
+      const drawn = drawMap($('map-svg'), { level, players: others, avatar: skinPortrait(skin) });
       lastMap = drawn;
       const from = drawn.next - MAP.every, left = drawn.next - level + 1;
       $('map-op').textContent = `OPERAÇÃO ${level}`;
@@ -614,14 +617,14 @@ export function createUi(doc) {
       $('map-fill').style.width = `${Math.max(3, Math.min(100, ((level - 1 - from) / MAP.every) * 100))}%`;
       $('map-goal').textContent = `Faltam ${left} ${left === 1 ? 'vitória' : 'vitórias'} para o marco ${drawn.next}: baú sorteado`;
       // Everyone, nearest first (same colours as their flags): a tap scrolls the map to them (and back to you).
-      const chip = (name, op, color, sub) => {
+      const chip = (name, op, color, sub, look) => {
         const b = doc.createElement('button'); b.className = 'map-chip'; b.dataset.action = `map-go:${op}`;
-        const av = doc.createElement('div'); av.className = 'map-av'; av.style.background = color; av.textContent = [...name][0]?.toUpperCase() ?? '?';
+        const av = doc.createElement('img'); av.className = 'map-av'; av.style.borderColor = color; av.src = skinPortrait(look); av.alt = '';
         const box = doc.createElement('div'); box.textContent = name;
         const s2 = doc.createElement('span'); s2.textContent = sub;
         box.append(s2); b.append(av, box); return b;
       };
-      $('map-players').replaceChildren(chip('Você', level, '#2563eb', `Operação ${level}`), ...others.map((p, i) => chip(p.name, p.op, MAP_COLORS[i % MAP_COLORS.length], `Operação ${p.op} · ${p.op > level ? '⬆' : '⬇'}`)));
+      $('map-players').replaceChildren(chip('Você', level, '#2563eb', `Operação ${level}`, skin), ...others.map((p, i) => chip(p.name, p.op, MAP_COLORS[i % MAP_COLORS.length], `Operação ${p.op} · ${p.op > level ? '⬆' : '⬇'}`, p.skin)));
       this.mapGo(null);
     },
     // Scroll the map so an operation sits a little below the middle of the screen.

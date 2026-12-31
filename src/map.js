@@ -152,13 +152,18 @@ export function drawMap(svg, { level, players = [], avatar = 'icons/map-avatar.j
     let y = y0;
     while (placed.some((q) => Math.abs(q - y) < 38) || Math.abs(y - (Y(level) - 46)) < 50) y -= 38;
     placed.push(y);
-    const cx = x + side * 44, color = colors[i % colors.length];
+    const cx = x + side * 46, color = colors[i % colors.length];
     // A pin beside the road with the player's initial, tied to their operation, and a name tag.
     el('line', { x1: x, y1: y0, x2: cx, y2: y, stroke: '#fff', 'stroke-width': 2.5, 'stroke-dasharray': '3 3' });
     el('circle', { cx: x, cy: y0, r: 5, fill: color, stroke: '#fff', 'stroke-width': 2 });
-    el('circle', { cx, cy: y, r: 17, fill: color, stroke: '#fff', 'stroke-width': 3, filter: 'url(#mSh)' });
-    txt(cx, y + 6, [...p.name][0]?.toUpperCase() ?? '?', { 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 900, fill: '#fff' });
-    const label = `${p.name} · ${p.op}`, w = Math.min(170, 18 + label.length * 6.4), lx = side > 0 ? cx + 22 : cx - 22 - w;
+    el('circle', { cx, cy: y, r: 19, fill: color, stroke: '#fff', 'stroke-width': 3, filter: 'url(#mSh)' });
+    if (p.portrait) {
+      const cp = el('clipPath', { id: `mPin${i}` }, defs);
+      el('circle', { cx, cy: y, r: 16 }, cp);
+      el('image', { href: p.portrait, x: cx - 16, y: y - 16, width: 32, height: 32, 'clip-path': `url(#mPin${i})`, preserveAspectRatio: 'xMidYMid slice' });
+    }
+    else txt(cx, y + 6, [...p.name][0]?.toUpperCase() ?? '?', { 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 900, fill: '#fff' });
+    const label = `${p.name} · ${p.op}`, w = Math.min(170, 18 + label.length * 6.4), lx = side > 0 ? cx + 24 : cx - 24 - w;
     el('rect', { x: lx, y: y - 11, width: w, height: 22, rx: 11, fill: '#0b0e1c', opacity: 0.85, stroke: color, 'stroke-width': 1.5 });
     txt(lx + w / 2, y + 4, label, { 'text-anchor': 'middle', 'font-size': 10.5, 'font-weight': 900, fill: '#fff' });
   });

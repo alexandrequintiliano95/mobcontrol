@@ -57,6 +57,8 @@ const TITLES = `rank:s${SEASON}:titles`;
 const champSettledKey = (monday) => `rank:s${SEASON}:champ:settled:${monday}`;
 const shiftDay = (day, k) => new Date(Date.parse(`${day}T12:00:00Z`) + k * 86400000).toISOString().slice(0, 10);
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+// The uniforms a player can be wearing (their portrait on the campaign map): anything else counts as the plain one.
+const WORN = ['blue', 'camo', 'desert', 'black', 'red', 'gold', 'arctic', 'emperor', 'phoenix', 'bolt'];
 const dayOf = (d) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
 // A day near the server's (players are in other time zones, so the day before and after are fine too).
 const dayNear = (day, now) => [-1, 0, 1].some((k) => dayOf(new Date(now.getTime() + k * 86400000)) === day);
@@ -85,7 +87,7 @@ export function checkScore(s, now = new Date(), user = null) {
   // Season passes finished (the badge beside the name); 0 when missing.
   const passes = s.passes ?? 0;
   if (!whole(passes, LIMITS.passes)) return null;
-  return { id: user.id, name, level: s.level, stars, missions: s.missions, coins: s.coins, weekWins: s.week === weekKey(now) ? s.weekWins : 0, merit, gold: s.gold === true, medals, passes };
+  return { id: user.id, name, level: s.level, stars, missions: s.missions, coins: s.coins, weekWins: s.week === weekKey(now) ? s.weekWins : 0, merit, gold: s.gold === true, medals, passes, skin: WORN.includes(s.skin) ? s.skin : s.gold === true ? 'gold' : 'blue' };
 }
 
 // Only a signed-in player (body.token) can send a score, and only for their own account.
@@ -109,7 +111,7 @@ export async function submitScore(body, redis, now = new Date()) {
     }
   } catch { /* a broken record is replaced below */ }
   await redis([['SET', paceKey, JSON.stringify({ level: s.level, at: now.getTime() })]]);
-  const cmds = [['HSET', 'rank:names', s.id, s.name], ['HSET', BADGES, s.id, `${s.merit}|${s.gold ? 1 : 0}|${s.medals ?? 0}|${s.passes ?? 0}`]];
+  const cmds = [['HSET', 'rank:names', s.id, s.name], ['HSET', BADGES, s.id, `${s.merit}|${s.gold ? 1 : 0}|${s.medals ?? 0}|${s.passes ?? 0}|${s.skin ?? (s.gold ? 'gold' : 'blue')}`]];
   // Who this score knocks off a top spot gets a phone notification (after the scores are saved).
   const notices = [];
   // An account off the rankings (OFF_RANKING) only gets its player log below.
@@ -283,8 +285,8 @@ async function people(ids, redis) {
   if (!ids.length) return [];
   const [names, badges, titles] = await redis([['HMGET', 'rank:names', ...ids], ['HMGET', BADGES, ...ids], ['HMGET', TITLES, ...ids]]);
   return ids.map((id, i) => {
-    const [merit, gold, medals, passes] = String(badges[i] ?? '0|0|0|0').split('|');
-    return { name: names[i] ?? '???', merit: Number(merit) || 0, gold: gold === '1', medals: Number(medals) || 0, titles: Number(titles[i] ?? 0), passes: Number(passes) || 0 };
+    const [merit, gold, medals, passes, skin] = String(badges[i] ?? '0|0|0|0').split('|');
+    return { name: names[i] ?? '???', merit: Number(merit) || 0, gold: gold === '1', medals: Number(medals) || 0, titles: Number(titles[i] ?? 0), passes: Number(passes) || 0, skin: WORN.includes(skin) ? skin : gold === '1' ? 'gold' : 'blue' };
   });
 }
 // Yesterday's champion (the emperor of today), or null.
