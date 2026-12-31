@@ -1,5 +1,5 @@
 // Coins and permanent upgrades (the barracks). Pure functions over the save object.
-import { PASS, UPGRADES, COINS, ITEMS, SKINS, MISSION_TYPES, DAILY_MISSIONS, LONG_MISSIONS, MISSION_SERIES, STREAK, TRAINING, RANKS, BONUS, ACHIEVEMENTS, ACHIEVEMENT_STATS, CHEST, WEEKEND_EVENTS, PET, PET_SPECS, ITEM_PRICE, DAILY, ALL_BOSS_KINDS, MODIFIERS, MODIFIER_TWO_FROM } from './config.js';
+import { HOLIDAYS, PASS, UPGRADES, COINS, ITEMS, SKINS, MISSION_TYPES, DAILY_MISSIONS, LONG_MISSIONS, MISSION_SERIES, STREAK, TRAINING, RANKS, BONUS, ACHIEVEMENTS, ACHIEVEMENT_STATS, CHEST, WEEKEND_EVENTS, PET, PET_SPECS, ITEM_PRICE, DAILY, ALL_BOSS_KINDS, MODIFIERS, MODIFIER_TWO_FROM } from './config.js';
 import { createRng } from './rng.js';
 import { cleanPetName } from './storage.js';
 
@@ -364,12 +364,27 @@ export function openChest(save, n, rng = Math.random) {
 // The weekend event of a date (local time): null from Monday to Friday; on Saturday and Sunday one of WEEKEND_EVENTS,
 // taking turns week after week (counted from a fixed Monday, so every player gets the same one).
 export function eventFor(date = new Date()) {
+  const md = `${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  for (const [id, h] of Object.entries(HOLIDAYS)) if (h.days.includes(md)) return id;
   const day = date.getDay();
   if (day !== 0 && day !== 6) return null;
   const monday = new Date(date.getFullYear(), date.getMonth(), date.getDate() - ((day + 6) % 7));
   const weeks = Math.round((monday - new Date(2026, 0, 5)) / (7 * 86400000));
   const ids = Object.keys(WEEKEND_EVENTS);
   return ids[((weeks % ids.length) + ids.length) % ids.length];
+}
+
+// New Year: the first operation won on Jan 1 pays HOLIDAYS.newYear.firstWin once (its id kept in save.prizes, which the
+// devices merge, so it is paid once per account). Returns the coins added.
+export function newYearPrize(save, date = new Date()) {
+  const W = HOLIDAYS.newYear.firstWin;
+  const md = `${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  const id = `newyear:${date.getFullYear()}`;
+  save.prizes ??= {};
+  if (md !== W.day || save.prizes[id]) return 0;
+  save.prizes[id] = W.coins;
+  save.coins = (save.coins ?? 0) + W.coins;
+  return W.coins;
 }
 
 // The war dog: bought once (PET.cost), then it can be taken along or left home.

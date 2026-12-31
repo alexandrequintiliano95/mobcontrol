@@ -31,7 +31,14 @@ export function createEffects(scene, game = null) {
   // On snow an additive glow on the white road vanishes: the explosion flash is drawn solid instead.
   if (game?.level?.theme === 'snow') { blastMesh.material.blending = NormalBlending; blastMesh.material.opacity = 0.55; }
   const blasts = [];
-  const blast = (x, z, size) => { if (blasts.length >= CAP.blasts) blasts.shift(); blasts.push({ x, z: -z, size, life: 0.35 }); };
+  // Holiday party (New Year): every explosion also throws coloured fireworks sparks, and rockets burst in the sky.
+  const PARTY = [0xff3b5c, 0xffd23f, 0x3be8ff, 0x7dff6b, 0xc56bff, 0xffffff, 0xff8a2a];
+  let partyIn = 0.4;
+  const blast = (x, z, size) => {
+    if (blasts.length >= CAP.blasts) blasts.shift();
+    blasts.push({ x, z: -z, size, life: 0.35 });
+    if (game?.party) burst(x, z, 14, PARTY, 1.1, 1.2);
+  };
   for (const m of meshes) scene.add(m);
 
   const particles = [], goo = [], rings = [];
@@ -256,6 +263,21 @@ export function createEffects(scene, game = null) {
   };
 
   fx.update = (dt) => {
+    if (game?.party && game.squad) {
+      partyIn -= dt;
+      if (partyIn <= 0) {
+        partyIn = 0.5 + Math.random() * 0.7;
+        // A firework high over the road ahead: one colour per rocket, sparks in every direction, slowly falling.
+        const c = PARTY[Math.floor(Math.random() * PARTY.length)];
+        const fx0 = (Math.random() - 0.5) * 14, fz = game.squad.z + 14 + Math.random() * 12, fy = 6 + Math.random() * 3;
+        for (let i = 0; i < 46; i++) {
+          if (particles.length >= CAP.particles) particles.shift();
+          const a = Math.random() * Math.PI * 2, u = Math.random() * 2 - 1, s = 5 + Math.random() * 2;
+          const r = Math.sqrt(1 - u * u);
+          particles.push({ x: fx0, y: fy, z: -fz, vx: Math.cos(a) * r * s, vy: u * s + 4, vz: Math.sin(a) * r * s, life: 0.9 + Math.random() * 0.4, max: 1, size: 1.7, color: i % 6 === 0 ? 0xffffff : c });
+        }
+      }
+    }
     fx.rocketBudget = 4;
     fx.shake = Math.max(0, fx.shake - dt * 1.6);
     for (let i = later.length - 1; i >= 0; i--) { later[i].in -= dt; if (later[i].in <= 0) later.splice(i, 1)[0].do(); }

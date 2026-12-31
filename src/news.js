@@ -106,6 +106,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 
 export const UPDATES = Object.freeze([
   ['30/12/2026', [
+    'Evento de Ano Novo em 31/12 e 1/1: moedas em dobro, fogos no céu, zumbis de chapéu de festa e 2.027 moedas na primeira operação vencida em 1º de janeiro.',
     'O chefão não soca mais pelas costas: se o batalhão passar por ele, ele leva um instante para se virar. O batalhão também vira e atira para trás.',
     'O Cão de guerra ficou 50% mais forte: morde zumbis com a força de 12 soldados (eram 8) e tira mais vida do chefão.',
     'Toda operação vencida paga também o preço dos itens de uma partida (3 granadas, ataque aéreo, kit médico e velocidade): vencer sempre cobre os itens gastos.',

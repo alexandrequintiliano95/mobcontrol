@@ -204,7 +204,7 @@ export function createUi(doc) {
           $('btn-daily').replaceChildren(title, sub);
         }
         $('menu-event').hidden = !data.event;
-        $('menu-event').textContent = data.event ? `EVENTO DO FIM DE SEMANA: ${data.event.label.toUpperCase()}. ${data.event.text}` : '';
+        $('menu-event').textContent = data.event ? `${data.event.holiday ? 'EVENTO DE' : 'EVENTO DO FIM DE SEMANA:'} ${data.event.label.toUpperCase()}. ${data.event.text}` : '';
         if (data.rank) $('menu-rank').replaceChildren(emblemEl(doc, data.rank.index), doc.createTextNode(`PATENTE: ${data.rank.label.toUpperCase()}`));
         else $('menu-rank').replaceChildren();
       }

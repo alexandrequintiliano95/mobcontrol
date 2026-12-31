@@ -12,9 +12,9 @@ import { loadAuth, saveAuth, signUp, logIn, logOut, pushSave, pullSave, emailSta
 import { startRecord, recordStep, recordItem, finishRecord } from './recorder.js';
 import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
-import { HIDDEN_ACCOUNTS, WAVE, waveLabel, PASS, WEAPONS, CARDS, THEMES, WEEKEND_EVENTS, ITEMS, PET_SPECS, SURVEY, SURPRISES, DAILY, recordsRuns } from './config.js';
+import { HIDDEN_ACCOUNTS, WAVE, waveLabel, PASS, WEAPONS, CARDS, THEMES, WEEKEND_EVENTS, HOLIDAYS, ITEMS, PET_SPECS, SURVEY, SURPRISES, DAILY, recordsRuns } from './config.js';
 import { winLines } from './surprises.js';
-import { addPassXp, passOf, passReward, passGearOn, togglePassGear, surveyDue, dailyJustOpened, winCoins, operationCoins, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked, dailyDay, dailyPoints, dailyLoadout, petIsGold, namePet, applyPrizes, buyPetSpec, pickPetSpec, petFindReward, splitAt, splitNote, standingLines, grantEmperor, grantWeekCrown, toggleWeekCrown, weekCrownReady, wornSkin, toggleEmperor, grantWeekStorm, toggleWeekStorm, weekStormReady } from './progress.js';
+import { addPassXp, passOf, passReward, passGearOn, togglePassGear, surveyDue, dailyJustOpened, winCoins, operationCoins, newYearPrize, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked, dailyDay, dailyPoints, dailyLoadout, petIsGold, namePet, applyPrizes, buyPetSpec, pickPetSpec, petFindReward, splitAt, splitNote, standingLines, grantEmperor, grantWeekCrown, toggleWeekCrown, weekCrownReady, wornSkin, toggleEmperor, grantWeekStorm, toggleWeekStorm, weekStormReady } from './progress.js';
 import { newsFor, markNewsSeen } from './news.js';
 import { sendScore, loadBoard, sendDailyWin, fetchStanding, fetchHistory, fetchChamp, fetchPrizes, fetchLostLead, ackPrizes } from './ranking.js';
 import { weekKey } from './week.js';
@@ -408,6 +408,8 @@ function newGame() {
   const reserve = !!dailyRun && (dailyRun.day >= DAILY.reserveFrom || (!!auth && HIDDEN_ACCOUNTS.includes(auth.user.id)));
   game = createGame(lvl, { perks, items: carried, pet: petOption, petSeed: dailyRun ? dailyRun.attempt : attempt, eased, ...(reserve && { reserve: true }) });
   if (ev?.soldiers) addSoldiers(game, ev.soldiers);
+  // Holiday look (fireworks, party hats): only drawn, the simulation never reads it.
+  if (ev?.party) game.party = true;
   // Every account but the owner's main one records the run (see RECORD), to replay it exactly and see how they play.
   const extraAdd = Math.max(0, flags.soldiers - 1);
   recording = !DEMO && auth && recordsRuns(auth.user.id) ? startRecord({
@@ -474,7 +476,7 @@ async function checkEmail() {
 }
 function storageOrNull() { try { return localStorage; } catch { return null; } }
 // This weekend's event (none on weekdays, nor in the demo).
-const weekendEvent = () => (DEMO ? null : WEEKEND_EVENTS[eventFor(new Date())] ?? null);
+const weekendEvent = () => { if (DEMO) return null; const id = eventFor(new Date()); return WEEKEND_EVENTS[id] ?? (HOLIDAYS[id] && { ...HOLIDAYS[id], holiday: true }) ?? null; };
 const menuData = () => ({ event: weekendEvent(), daily: DEMO || !dailyUnlocked(save) ? null : { ...dailyFor(dailyDay()), best: save.daily?.day === dailyDay() ? save.daily.best : 0 }, level: levelNumber, coins: save.coins, user: userName(), rank: rankOf(meritOf(save)), bonus: DEMO ? null : bonusFor(save) });
 function menuPopups() {
   if (state !== 'menu' || popupOpen || DEMO || (auth && !cloud.mine())) return;
@@ -851,6 +853,7 @@ function afterSteps(events) {
     if (testRun()) earned = 0;
     save.coins += earned;
     const won = game.phase === 'won';
+    if (won && !testRun() && !dailyRun) earned += newYearPrize(save);
     missionsDone = testRun() ? [] : applyRun(save, {
       won, stars: won ? stars : 0, kills: game.kills, cards: tally.cards, items: game.itemsUsed,
       hadDog: game.level.zombies.some((z) => z.kind === 'dog') || (game.level.boss.dogs ?? 0) > 0, puddleSteps: tally.puddleSteps,

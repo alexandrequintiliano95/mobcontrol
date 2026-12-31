@@ -469,6 +469,13 @@ export const WEEKEND_EVENTS = deepFreeze({
   longCards: { label: 'Cartas turbinadas', text: 'Os bônus das cartas duram o dobro do tempo.', cardTime: 2 },
 });
 
+// Holiday events, on fixed dates (MM-DD, local), over any weekday and ahead of the weekend ones; kept apart from
+// WEEKEND_EVENTS so the weekend rotation does not change. New Year (the owner asked, 2026-12-30): double coins, fireworks
+// in the sky and on every explosion, party hats on the zombies, and the first operation won on Jan 1 pays `firstWin`.
+export const HOLIDAYS = deepFreeze({
+  newYear: { label: 'Ano Novo', text: 'Moedas em dobro, fogos no céu e zumbis de chapéu de festa. A primeira operação vencida em 1º de janeiro vale 2.027 moedas a mais.', days: ['12-31', '01-01'], coins: 2, party: true, firstWin: { day: '01-01', coins: 2027 } },
+});
+
 // Chest opened after every operation won with 3 stars: half the time coins (one to two times a 1-star win of that
 // operation), otherwise one item at random (sometimes two).
 export const CHEST = deepFreeze({ coinsChance: 0.5, coins: [1, 2], twoItems: 0.3 });

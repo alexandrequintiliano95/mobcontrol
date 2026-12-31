@@ -142,6 +142,10 @@ export function createActors(scene, skin = 'blue', renderer = null, pet = {}) {
   // Radioactive puddles: a glowing green disc that pulses.
   const puddles = instanced(new CircleGeometry(1, 18).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: 0x9dff2e, transparent: true, opacity: 0.55, blending: AdditiveBlending, depthWrite: false }), 80);
   const shields = instanced(new BoxGeometry(0.7, 0.85, 0.08), new MeshLambertMaterial({ color: 0x9fb4c7 }), CAP.zombies);
+  // Holiday party (New Year): a striped party hat on every zombie's head, one colour each.
+  const hats = instanced(new ConeGeometry(0.11, 0.3, 8).translate(0, 0.15, 0), new MeshLambertMaterial(), CAP.zombies);
+  const HAT_TINTS = [0xff3b5c, 0xffd23f, 0x3be8ff, 0x7dff6b, 0xc56bff].map((c) => new Color(c));
+  let hn = 0;
   const bullets = instanced(new BoxGeometry(0.09, 0.09, 0.9), new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, blending: AdditiveBlending, depthWrite: false }), CAP.bullets);
   // Per-bullet colors: the yellow tracer, fire for the flamethrower, cyan for the laser.
   const TRACER_TINT = new Color(0xffe27a), DARK_TINT = new Color(0x141414), LASER_TINT = new Color(0x38e8ff), FLAME_TINT = [new Color(0xa8300a), new Color(0xb85a0c)];
@@ -175,7 +179,8 @@ export function createActors(scene, skin = 'blue', renderer = null, pet = {}) {
   barBack.renderOrder = barFill.renderOrder = 5;
   soldierBodies.setColorAt(0, WHITE);
   zombieBodies.setColorAt(0, WHITE);
-  const all = [dogs, dogHalo, dogAura, puddles, soldierBodies, soldierLegs, zombieBodies, zombieLegs, shields, bullets, trails, trailHeads, rockets, smoke, shells, flashes, shadows, barBack, barFill];
+  hats.setColorAt(0, WHITE);
+  const all = [dogs, dogHalo, dogAura, puddles, soldierBodies, soldierLegs, zombieBodies, zombieLegs, shields, hats, bullets, trails, trailHeads, rockets, smoke, shells, flashes, shadows, barBack, barFill];
   if (gold) all.push(goldGlow, sparkles);
   all.push(buoys, fish, sharks, bats, wingsR, wingsL, globs, globMarks, mines, mineLights, mineRings, sniffRings, sniffFlags);
   scene.add(buoys, fish, sharks, bats, wingsR, wingsL, globs, globMarks, mines, mineLights, mineRings);
@@ -416,6 +421,15 @@ export function createActors(scene, skin = 'blue', renderer = null, pet = {}) {
       } else {
         putFigure(zombieBodies, zombieLegs, z, zb.x, zb.z, look.scale, time * 7 + zb.id * 1.7, speed, Math.PI, 0.38);
         zombieBodies.setColorAt(z, tint);
+        if (game.party && hn < CAP.zombies) {
+          const k = look.scale, bob = Math.abs(Math.sin(time * 7 + zb.id * 1.7)) * 0.06 * speed;
+          d.position.set(zb.x - 0.02 * k, (1.04 + bob) * k, -zb.z + 0.09 * k);
+          d.rotation.set(0, 0, 0.25);
+          d.scale.set(k, k, k);
+          d.updateMatrix();
+          hats.setMatrixAt(hn, d.matrix);
+          hats.setColorAt(hn++, HAT_TINTS[zb.id % HAT_TINTS.length]);
+        }
       }
       if (zb.shield > 0 && !river) {
         d.position.set(zb.x, 0.62 * look.scale, -zb.z + 0.38);
@@ -499,6 +513,9 @@ export function createActors(scene, skin = 'blue', renderer = null, pet = {}) {
     d.scale.setScalar(1);
     globs.count = globMarks.count = gn;
     shields.count = sz;
+    hats.count = hn;
+    hn = 0;
+    if (hats.instanceColor) hats.instanceColor.needsUpdate = true;
     barBack.count = barFill.count = b;
 
     let n = 0, sn = 0, tn = 0, rn = 0;
