@@ -75,3 +75,12 @@ test('the river stage has no boss at all (not even standing at the end of the ro
   assert.equal(g.boss.alive, false);
 });
 
+
+test('holding the squad against the side does not beat the current: the wave still carries it toward the other side', () => {
+  const g = createGame(emptyLevel({ length: 1000, bonus: true, current: { ...BONUS.current } }));
+  addSoldiers(g, 40);
+  let lo = Infinity, hi = -Infinity;
+  for (let t = 0; t < BONUS.current.period * 2 * 60; t++) { run(g, 1 / 60, { targetX: 9 }); if (t > 60) { lo = Math.min(lo, g.squad.x); hi = Math.max(hi, g.squad.x); } }
+  assert.ok(hi - lo >= BONUS.current.push * 0.8, `swing ${(hi - lo).toFixed(2)}`);
+  assert.ok(BONUS.current.push >= 3, 'strong enough to cross most of the river');
+});

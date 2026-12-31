@@ -844,7 +844,10 @@ function moveSquad(game, dt, input) {
   }
   // On snow the squad turns slower (ice).
   const steer = STEER_SPEED * (game.level.steer ?? THEMES[game.level.theme]?.steer ?? 1);
-  const step = clamp((input?.targetX ?? 0) + (game.drift ?? 0) - squad.x, -steer * dt, steer * dt);
+  // The current moves the aim inside the road: holding the finger past the side no longer cancels it (the owner, 2026-12-30:
+  // pushed against the bank, the squad went straight to the end), so even against the bank the wave carries it back out.
+  const aim = clamp(input?.targetX ?? 0, -limit, limit) + (game.drift ?? 0);
+  const step = clamp(aim - squad.x, -steer * dt, steer * dt);
   squad.x = clamp(squad.x + step, -limit, limit);
 }
 

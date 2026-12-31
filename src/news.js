@@ -114,6 +114,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 
 export const UPDATES = Object.freeze([
   ['30/12/2026', [
+    'Rio: a correnteza ficou mais forte e agora puxa o batalhão mesmo quando ele está encostado num lado.',
     'Passar com o caminhão por cima de um barril agora quebra o barril e dá o que ele tem: soldados, arma ou tanque.',
     'Mapa da campanha: botão MAPA no menu, com a estrada das operações, os cenários, os outros jogadores e um baú sorteado a cada 50 operações.',
     'Tela de login nova: abas Entrar e Criar conta, e o e-mail só é pedido para criar conta.',
