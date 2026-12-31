@@ -308,3 +308,26 @@ test('an operation won pays, on top of the usual, what one run of items costs th
   }
   assert.equal(kitCoins(775), 1575);
 });
+
+test('winning a milestone operation (every MAP.every) opens a drawn chest once: coins, a big coin prize, or items', async () => {
+  const { marcoReward, winCoins } = await import('../src/progress.js');
+  const { MAP, ITEMS } = await import('../src/config.js');
+  const fresh = () => ({ coins: 0, items: {}, prizes: {} });
+  assert.equal(marcoReward(fresh(), MAP.every + 1, () => 0.5), null, 'not a milestone');
+  const big = fresh();
+  const r1 = marcoReward(big, 850, () => 0.01);
+  assert.equal(r1.big, true);
+  assert.equal(r1.coins, winCoins(850, 3) * MAP.bigWins);
+  assert.equal(big.coins, r1.coins);
+  assert.equal(marcoReward(big, 850, () => 0.01), null, 'paid once');
+  assert.ok(big.prizes['marco:850']);
+  const coins = fresh();
+  const r2 = marcoReward(coins, 850, () => 0.3);
+  assert.ok(!r2.big && r2.coins >= winCoins(850, 3) * MAP.coins[0] && r2.coins <= winCoins(850, 3) * MAP.coins[1]);
+  const items = fresh();
+  const r3 = marcoReward(items, 850, () => 0.9);
+  const got = Object.values(r3.items).reduce((a, b) => a + b, 0);
+  assert.equal(got, MAP.items);
+  assert.ok(Object.keys(r3.items).every((id) => ITEMS[id]));
+  assert.equal(Object.values(items.items).reduce((a, b) => a + b, 0), MAP.items);
+});

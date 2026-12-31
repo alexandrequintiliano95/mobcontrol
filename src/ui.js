@@ -1,10 +1,14 @@
 // DOM interface: HUD, menus and toasts. Buttons carry data-action attributes.
-import { PASS, WEAPONS, UPGRADES, MODIFIERS, CARDS, COINS, ITEMS, SKINS, STREAK, BOSS_NAMES, ACHIEVEMENTS, PET, PET_SPECS, DAILY, SURVEY } from './config.js';
+import { MAP, PASS, WEAPONS, UPGRADES, MODIFIERS, CARDS, COINS, ITEMS, SKINS, STREAK, BOSS_NAMES, ACHIEVEMENTS, PET, PET_SPECS, DAILY, SURVEY } from './config.js';
 import { itemCost, upgradeCost, missionText, missionPay, upgradeLocked, streakPay, trainCost, canTrain, meritOf, rankOf, dailyDay, wornSkin, emperorReady, weekCrownReady, weekStormReady } from './progress.js';
 import { helpSections } from './help.js';
 import { SOUND_GROUPS } from './audio.js';
 import { UPDATES } from './news.js';
 import { rankEmblem } from './emblem.js';
+import { drawMap, bandOf } from './map.js';
+
+// Campaign map: the name of each scenery band.
+const BAND_NAMES = { desert: 'DESERTO E CIDADE', snow: 'NEVE', forest: 'FLORESTA', base: 'BASE MILITAR' };
 
 // The two classic scenes have no rule of their own (and no entry in THEMES); the daily card still names them.
 const DAILY_SCENES = { desert: 'Deserto', city: 'Cidade em ruínas' };
@@ -140,7 +144,7 @@ export function specIcon(doc, id, gold = false) {
 
 export function createUi(doc) {
   const $ = (id) => doc.getElementById(id);
-  const screens = { menu: $('screen-menu'), pause: $('screen-pause'), won: $('screen-won'), lost: $('screen-lost'), shop: $('screen-shop'), help: $('screen-help'), rank: $('screen-rank'), account: $('screen-account'), sound: $('screen-sound'), pass: $('screen-pass') };
+  const screens = { menu: $('screen-menu'), pause: $('screen-pause'), won: $('screen-won'), lost: $('screen-lost'), shop: $('screen-shop'), help: $('screen-help'), rank: $('screen-rank'), account: $('screen-account'), sound: $('screen-sound'), pass: $('screen-pass'), map: $('screen-map') };
   const hud = $('hud');
   const toastEl = $('hud-toast');
   let toastTimer = 0, splitTimer = 0;
@@ -188,9 +192,10 @@ export function createUi(doc) {
     },
     show(screen, data = {}) {
       for (const [name, el] of Object.entries(screens)) el.hidden = name !== screen;
-      hud.hidden = screen === 'menu' || screen === 'shop' || screen === 'help' || screen === 'rank' || screen === 'account' || screen === 'sound' || screen === 'pass';
+      hud.hidden = screen === 'menu' || screen === 'shop' || screen === 'help' || screen === 'rank' || screen === 'account' || screen === 'sound' || screen === 'pass' || screen === 'map';
       if (screen === 'help') this.help();
       if (screen === 'pass') this.pass(data);
+      if (screen === 'map') this.map(data);
       if (screen === 'menu') {
         $('menu-level').textContent = `Operação ${data.level ?? 1}`;
         $('menu-coins').textContent = String(data.coins ?? 0);
@@ -241,6 +246,18 @@ export function createUi(doc) {
         for (const [id, text] of [['won-coming', data.opened ? null : data.coming], ['won-own', data.own]]) { $(id).hidden = !text; $(id).textContent = text ?? ''; }
         $('won-open').hidden = !data.opened;
         if (data.opened) $('won-title').textContent = 'TREINAMENTO CONCLUÍDO!';
+        // Campaign-map milestone (every MAP.every operations): its drawn chest.
+        const mk = $('won-marco');
+        mk.hidden = !data.marco;
+        if (data.marco) {
+          $('won-marco-title').textContent = data.marco.big ? `MARCO ${data.marcoAt}: PRÊMIO GRANDE!` : `BAÚ DO MARCO ${data.marcoAt}`;
+          $('won-marco-prize').textContent = data.marco.coins
+            ? `+${data.marco.coins.toLocaleString('pt-BR')} MOEDAS`
+            : Object.entries(data.marco.items).map(([id, c]) => `+${c} ${ITEMS[id].label.toUpperCase()}`).join(' · ');
+          mk.classList.remove('open');
+          void mk.offsetWidth;
+          mk.classList.add('open');
+        }
         // Chest after a 3-star win: what came out of it.
         const chest = $('won-chest');
         chest.hidden = !data.chest;
@@ -583,6 +600,28 @@ export function createUi(doc) {
       $('acc-msg').textContent = '';
     },
     accMode() { return accMode; },
+    // Campaign map: the drawing (map.js), the header with the way to the next milestone, and the players far away.
+    map({ level, players = [] }) {
+      const drawn = drawMap($('map-svg'), { level, players: players.filter((p) => Math.abs(p.op - level) <= 60) });
+      const from = drawn.next - MAP.every, left = drawn.next - level + 1;
+      $('map-op').textContent = `OPERAÇÃO ${level}`;
+      $('map-biome').textContent = BAND_NAMES[bandOf(level)];
+      $('map-biome').className = `map-biome ${bandOf(level)}`;
+      $('map-fill').style.width = `${Math.max(3, Math.min(100, ((level - 1 - from) / MAP.every) * 100))}%`;
+      $('map-goal').textContent = `Faltam ${left} ${left === 1 ? 'vitória' : 'vitórias'} para o marco ${drawn.next}: baú sorteado`;
+      const far = players.filter((p) => Math.abs(p.op - level) > 60).sort((a, b) => Math.abs(a.op - level) - Math.abs(b.op - level)).slice(0, 2);
+      $('map-players').replaceChildren(...far.map((p, i) => {
+        const chip = doc.createElement('div'); chip.className = 'map-chip';
+        const av = doc.createElement('div'); av.className = 'map-av'; av.style.background = ['#2f7d4a', '#b33f8a'][i]; av.textContent = [...p.name][0]?.toUpperCase() ?? '?';
+        const box = doc.createElement('div'); box.textContent = p.name;
+        const sub = doc.createElement('span'); sub.textContent = `Operação ${p.op} · ${p.op > level ? '⬆' : '⬇'}`;
+        box.append(sub); chip.append(av, box); return chip;
+      }));
+      $('map-players').hidden = !far.length;
+      // Open on the player, a little below the middle of the screen.
+      const sc = $('map-scroll');
+      requestAnimationFrame(() => { const k = $('map-svg').getBoundingClientRect().width / 400; sc.scrollTop = Math.max(0, drawn.playerY * k - sc.clientHeight * 0.55); });
+    },
     accountForm() { return { username: $('acc-user').value, password: $('acc-pass').value, email: $('acc-email').value }; },
     // How to play: built once from the game tables, starts at the top.
     help() {

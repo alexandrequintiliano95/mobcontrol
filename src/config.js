@@ -119,6 +119,11 @@ export const HOSTAGES = deepFreeze({ from: 15, chance: 0.4, at: [0.35, 0.7], cle
 // puddles unharmed, but nobody shoots.
 export const VEHICLE = deepFreeze({ from: 20, chance: 0.35, at: [0.2, 0.6], clear: 8, seconds: 8 });
 
+// Campaign map (the owner asked, 2026-12-30): a milestone every `every` operations. Winning one opens its chest, drawn:
+// `big` of the time `bigWins` three-star wins of that operation in coins, half of the rest `coins` (a range) of those
+// wins, otherwise `items` items at random.
+export const MAP = deepFreeze({ every: 50, big: 0.1, bigWins: 10, coins: [3, 6], items: 3 });
+
 export const DOG = deepFreeze({ fromLevel: 12, chance: 0.5, twoFrom: 60, enterDist: 42, sideSpeed: 5, turnEvery: [0.3, 0.9], peeEvery: 1.2, puddleRadius: 0.8, puddleLife: 60, puddleKills: 30,
   // It only starts peeing once it is `peeFrom` from the squad (inside the guns' reach), the first time `peeEvery` later,
   // so a quick shot can stop it before the first puddle.

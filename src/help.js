@@ -2,7 +2,7 @@
 import {
   WEAPONS, WEAPON_ORDER, ZOMBIES, CARDS, CARD_FROM_LEVEL, MODIFIERS, MODIFIER_FROM_LEVEL, MODIFIER_TWO_FROM, ITEMS, UPGRADES,
   DOG, TANK, SHOTGUN_FROM_LEVEL, SNIPER_FROM_LEVEL, BOSS_MINIONS, KILL_REWARD, PLATOON, BOSS_KINDS, COINS, DAILY_MISSIONS, LONG_MISSIONS,
-  PASS, TRAINING, RANKS, STREAK, BONUS, SPITTER_FROM, BAT_FROM, NEW_BOSSES_FROM, BOSS_SPECIALS, THEMES, THEME_BLOCK, ACHIEVEMENTS, WEEKEND_EVENTS, HOLIDAYS, HOSTAGES, VEHICLE, PET, PET_SPECS, WEAPON_FROM, ITEM_PRICE, DAILY, CHAMP,
+  PASS, TRAINING, RANKS, STREAK, BONUS, SPITTER_FROM, BAT_FROM, NEW_BOSSES_FROM, BOSS_SPECIALS, THEMES, THEME_BLOCK, ACHIEVEMENTS, WEEKEND_EVENTS, HOLIDAYS, HOSTAGES, VEHICLE, MAP, PET, PET_SPECS, WEAPON_FROM, ITEM_PRICE, DAILY, CHAMP,
 } from './config.js';
 
 const WEAPON_TEXT = {
@@ -43,6 +43,7 @@ export function helpSections() {
     { id: 'basics', title: 'O básico', entries: [
       { name: 'Mover', text: 'Arraste o dedo para os lados. O esquadrão corre e atira sozinho.' },
       { name: 'Objetivo', text: 'Chegue ao fim da estrada com o maior esquadrão possível e derrote o chefão.' },
+      { name: 'Mapa da campanha', text: `O botão MAPA do menu mostra a estrada das operações passando pelos cenários, onde você está e onde estão os outros jogadores. A cada ${MAP.every} operações há um marco: vencer a operação do marco abre um baú sorteado, que pode dar moedas, um prêmio grande de moedas ou ${MAP.items} itens.` },
       { name: 'Fase bônus no rio', text: `Depois das Operações ${BONUS.first}, ${BONUS.first + BONUS.every}, ${BONUS.first + 2 * BONUS.every} e assim por diante, a próxima fase é uma fase extra no rio (vem direto, ao tocar em JOGAR ou PRÓXIMA OPERAÇÃO), antes da operação seguinte. Não tem chefão: chegou ao fim, venceu. Uma correnteza balança o esquadrão de um lado para o outro, então mire um pouco contra ela. Lá os zumbis são peixes zumbis (os grandes viram tubarões), mais fracos, e a vitória paga ${BONUS.pay} vezes o que a operação pagaria. É uma tentativa só.` },
       { name: 'As dez primeiras operações', text: 'Cada uma traz uma novidade, e algumas emprestam só naquela estrada o que vem de vez mais para a frente: um ataque aéreo na 1, o Laser na 3 e na 10, o Cão de guerra na 4 e na 10, o Lança-chamas na 6, o tanque na 7 e na 10. O que é emprestado não gasta o seu estoque. Na 5, o chefão cai e levanta furioso: arraste para baixo e recue, porque o batalhão continua atirando enquanto anda para trás.' },
       { name: 'Estrelas', text: 'Comparam os soldados que chegam vivos ao fim com o maior esquadrão que você teve na fase: 70% ou mais dá 3 estrelas, 35% ou mais dá 2, menos que isso dá 1. Mais estrelas, mais moedas.' },

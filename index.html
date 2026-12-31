@@ -66,6 +66,7 @@
       <button class="big" data-action="play">JOGAR</button>
       <button class="big daily-btn" data-action="daily" id="btn-daily" hidden>DESAFIO DO DIA</button>
       <button class="ghost" data-action="shop">QUARTEL</button>
+      <button class="ghost map-btn" data-action="map">MAPA</button>
       <button class="ghost pass-btn" data-action="pass" id="btn-pass">PASSE</button>
       <button class="ghost" data-action="rank">RANKING</button>
       <button class="ghost" data-action="help">COMO JOGAR</button>
@@ -95,6 +96,7 @@
       <p id="won-pot" class="won-pot" hidden></p>
       <div id="won-daily" class="won-daily" hidden><div id="won-daily-score" class="won-daily-score"></div><div id="won-daily-rows" class="won-daily-rows"></div><div id="won-daily-rank" class="won-daily-rank"></div></div>
       <div class="missions-done" id="won-missions"></div>
+      <div id="won-marco" class="chest marco" hidden><div class="chest-box" aria-hidden="true"><span class="chest-lid"></span></div><div><div class="chest-title" id="won-marco-title">BAÚ DO MARCO</div><div id="won-marco-prize" class="chest-prize"></div></div></div>
       <div id="won-chest" class="chest" hidden><div class="chest-box" aria-hidden="true"><span class="chest-lid"></span></div><div><div class="chest-title">BAÚ DAS 3 ESTRELAS</div><div id="won-chest-prize" class="chest-prize"></div></div></div>
       <div id="won-invite" class="invite" hidden>
         <p>Crie seu login para não perder o progresso e entrar no ranking.</p>
@@ -191,6 +193,17 @@
         <p id="acc-msg" class="acc-msg"></p>
       </div>
       <button class="ghost back" data-action="menu" id="acc-back">‹ VOLTAR</button>
+    </section>
+
+    <section id="screen-map" class="screen" hidden>
+      <div class="map-scroll" id="map-scroll"><svg id="map-svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
+      <div class="map-top">
+        <div class="map-row"><div class="map-title">MAPA DA CAMPANHA</div><button class="map-back" data-action="menu">VOLTAR</button></div>
+        <div class="map-row"><div class="map-op" id="map-op"></div><div class="map-biome" id="map-biome"></div></div>
+        <div class="map-bar"><i id="map-fill"></i></div>
+        <div class="map-goal" id="map-goal"></div>
+      </div>
+      <div class="map-bottom" id="map-players"></div>
     </section>
 
     <section id="screen-pass" class="screen" hidden>

@@ -14,7 +14,7 @@ import { newPickupAhead } from './discovery.js';
 import { advanceClock } from './clock.js';
 import { HIDDEN_ACCOUNTS, WAVE, waveLabel, PASS, WEAPONS, CARDS, THEMES, WEEKEND_EVENTS, HOLIDAYS, ITEMS, PET_SPECS, SURVEY, SURPRISES, DAILY, recordsRuns } from './config.js';
 import { winLines } from './surprises.js';
-import { addPassXp, passOf, passReward, passGearOn, togglePassGear, surveyDue, dailyJustOpened, winCoins, operationCoins, newYearPrize, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked, dailyDay, dailyPoints, dailyLoadout, petIsGold, namePet, applyPrizes, buyPetSpec, pickPetSpec, petFindReward, splitAt, splitNote, standingLines, grantEmperor, grantWeekCrown, toggleWeekCrown, weekCrownReady, wornSkin, toggleEmperor, grantWeekStorm, toggleWeekStorm, weekStormReady } from './progress.js';
+import { addPassXp, passOf, passReward, passGearOn, togglePassGear, surveyDue, dailyJustOpened, winCoins, operationCoins, newYearPrize, marcoReward, lossCoins, starsFor, buyUpgrade, perksFrom, buyItem, buySkin, pickSkin, runItems, applyRun, refreshMissions, recordRun, rankingScore, claimStreak, buyTraining, meritOf, rankOf, bonusFor, bonusCoins, checkAchievements, openChest, eventFor, buyPet, togglePet, dailyFor, dailyResult, dailyUnlocked, dailyDay, dailyPoints, dailyLoadout, petIsGold, namePet, applyPrizes, buyPetSpec, pickPetSpec, petFindReward, splitAt, splitNote, standingLines, grantEmperor, grantWeekCrown, toggleWeekCrown, weekCrownReady, wornSkin, toggleEmperor, grantWeekStorm, toggleWeekStorm, weekStormReady } from './progress.js';
 import { newsFor, markNewsSeen } from './news.js';
 import { sendScore, loadBoard, sendDailyWin, fetchStanding, fetchHistory, fetchChamp, fetchPrizes, fetchLostLead, ackPrizes } from './ranking.js';
 import { weekKey } from './week.js';
@@ -170,6 +170,7 @@ let medalsDone = []; // achievements the run that just ended unlocked
 let passNote = null; // season pass points and levels of the run that just ended (see addPassXp)
 let shopMedals = []; // achievements a purchase just unlocked (shown once on the barracks)
 let chest = null; // what the chest gave after a 3-star win ({ coins } or { item, count })
+let marco = null; // the campaign-map milestone chest of this win (see MAP), or null
 let closeCall = null; // boss life left (0..1) when a run was lost close to beating it
 let shopTab = 'upgrades';
 let helpFrom = 'menu';
@@ -531,6 +532,15 @@ function setState(next) {
   else if (next === 'shop') { refreshMissions(save, today()); persist(); ui.show('shop', { save, tab: shopTab }); }
   else if (next === 'account') { leaveAnyway = false; gate = mustLogIn(); ui.show('account'); ui.account({ name: userName(), gate }); }
   else if (next === 'help') ui.show('help');
+  else if (next === 'map') {
+    // The campaign map; the other players (overall board: highest operation won) come in when the server answers.
+    ui.show('map', { level: levelNumber, players: [] });
+    loadBoard('level', auth?.user.id).then((d) => {
+      if (state !== 'map') return;
+      const players = (d.rows ?? []).filter((r) => !r.me && r.name).map((r) => ({ name: r.name, op: Math.round(r.score) }));
+      if (players.length) ui.map({ level: levelNumber, players });
+    }).catch(() => {});
+  }
   else if (next === 'sound') { ui.show('sound'); ui.setToggles(save); }
   else if (next === 'pass') {
     // The season pass: this month's track (or the first one, before it begins) and the days left in the month.
@@ -542,7 +552,7 @@ function setState(next) {
   else if (next === 'rank') showRank();
   else if (next === 'playing') ui.show(null);
   else if (next === 'paused') ui.show('pause');
-  else if (next === 'won') ui.show('won', { level: game.level.number, soldiers: game.soldiers.length + (game.reserve ?? 0), stars, coins: earned, missions: missionsDone, medals: medalsDone, pass: passNote, chest, invite: !bonusOp && !dailyRun && inviteLogin(game.level.number), bonus: bonusOp, daily: dailyRun && { best: save.daily?.best ?? 0, potNote, standLines, ...dailyScore }, nextBonus: bonusOp || DEMO ? null : bonusFor(save), ...firstOpsLines() });
+  else if (next === 'won') ui.show('won', { level: game.level.number, soldiers: game.soldiers.length + (game.reserve ?? 0), stars, coins: earned, missions: missionsDone, medals: medalsDone, pass: passNote, chest, marco, marcoAt: game.level.number, invite: !bonusOp && !dailyRun && inviteLogin(game.level.number), bonus: bonusOp, daily: dailyRun && { best: save.daily?.best ?? 0, potNote, standLines, ...dailyScore }, nextBonus: bonusOp || DEMO ? null : bonusFor(save), ...firstOpsLines() });
   else if (next === 'lost') ui.show('lost', { level: game.level.number, coins: earned, missions: missionsDone, medals: medalsDone, pass: passNote, closeCall, bonus: bonusOp, daily: !!dailyRun, progress: game.squad.z / game.level.length,
     tip: game.boss.furious ? 'Quando ele levantar, arraste para baixo: o batalhão recua e continua atirando.' : null });
   if (next === 'won' || next === 'lost' || next === 'menu') { ui.showModCard(false); ui.surprise(null); }
@@ -585,6 +595,7 @@ ui.onAction((action) => {
     case 'menu': levelNumber = save.level; bonusOp = null; dailyRun = null; newGame(); setState('menu'); break;
     case 'shop': setState('shop'); break;
     case 'pass': setState('pass'); break;
+    case 'map': setState('map'); break;
     // Opened from the menu or from the pause screen; "voltar" goes back to where it came from.
     case 'help': helpFrom = state; setState('help'); break;
     case 'sound': setState('sound'); break;
@@ -808,6 +819,7 @@ function afterSteps(events) {
       lost: game.casualties ?? 0, items: game.itemsUsed ?? 0, peak, seconds: game.time, ...extra,
     }));
     chest = null;
+    marco = null;
     // "Faltou pouco": the run was lost against the boss with a tenth of its life or less left.
     closeCall = game.phase === 'lost' && !bonusOp && !(game.level.boss.rises && !game.boss.furious) && game.boss.maxHp && game.boss.hp > 0 && game.boss.hp / game.boss.maxHp <= 0.1
       ? game.boss.hp / game.boss.maxHp : null;
@@ -863,6 +875,7 @@ function afterSteps(events) {
     save.coins += earned;
     const won = game.phase === 'won';
     if (won && !testRun() && !dailyRun) earned += newYearPrize(save);
+    marco = won && !testRun() && !dailyRun && !bonusOp ? marcoReward(save, n) : null;
     missionsDone = testRun() ? [] : applyRun(save, {
       won, stars: won ? stars : 0, kills: game.kills, cards: tally.cards, items: game.itemsUsed,
       hadDog: game.level.zombies.some((z) => z.kind === 'dog') || (game.level.boss.dogs ?? 0) > 0, puddleSteps: tally.puddleSteps,

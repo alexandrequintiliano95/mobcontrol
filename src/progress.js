@@ -1,5 +1,5 @@
 // Coins and permanent upgrades (the barracks). Pure functions over the save object.
-import { HOLIDAYS, PASS, UPGRADES, COINS, ITEMS, SKINS, MISSION_TYPES, DAILY_MISSIONS, LONG_MISSIONS, MISSION_SERIES, STREAK, TRAINING, RANKS, BONUS, ACHIEVEMENTS, ACHIEVEMENT_STATS, CHEST, WEEKEND_EVENTS, PET, PET_SPECS, ITEM_PRICE, DAILY, ALL_BOSS_KINDS, MODIFIERS, MODIFIER_TWO_FROM } from './config.js';
+import { MAP, HOLIDAYS, PASS, UPGRADES, COINS, ITEMS, SKINS, MISSION_TYPES, DAILY_MISSIONS, LONG_MISSIONS, MISSION_SERIES, STREAK, TRAINING, RANKS, BONUS, ACHIEVEMENTS, ACHIEVEMENT_STATS, CHEST, WEEKEND_EVENTS, PET, PET_SPECS, ITEM_PRICE, DAILY, ALL_BOSS_KINDS, MODIFIERS, MODIFIER_TWO_FROM } from './config.js';
 import { createRng } from './rng.js';
 import { cleanPetName } from './storage.js';
 
@@ -359,6 +359,29 @@ export function openChest(save, n, rng = Math.random) {
   const count = k % 1 < CHEST.twoItems ? 2 : 1;
   save.items[item] = (save.items[item] ?? 0) + count;
   return { item, count };
+}
+
+// The chest of a campaign-map milestone (see MAP), opened once when the milestone operation is won (kept in save.prizes,
+// which the devices merge). Returns { coins, big } or { items: { id: count } }, or null.
+export function marcoReward(save, n, rng = Math.random) {
+  const id = `marco:${n}`;
+  save.prizes ??= {};
+  if (n % MAP.every !== 0 || id in save.prizes) return null;
+  const win = winCoins(n, 3), r = rng();
+  let out;
+  if (r < MAP.big) out = { coins: win * MAP.bigWins, big: true };
+  else if (r < MAP.big + (1 - MAP.big) / 2) {
+    const k = (r - MAP.big) / ((1 - MAP.big) / 2);
+    out = { coins: Math.round(win * (MAP.coins[0] + (MAP.coins[1] - MAP.coins[0]) * k)) };
+  } else {
+    const ids = Object.keys(ITEMS), items = {};
+    for (let i = 0; i < MAP.items; i++) { const it = ids[Math.floor(rng() * ids.length) % ids.length]; items[it] = (items[it] ?? 0) + 1; }
+    out = { items };
+  }
+  if (out.coins) save.coins = (save.coins ?? 0) + out.coins;
+  else for (const [it, c] of Object.entries(out.items)) save.items[it] = (save.items[it] ?? 0) + c;
+  save.prizes[id] = out.coins ?? 0; // the coins come along if another device's save wins (mergePrizes)
+  return out;
 }
 
 // The weekend event of a date (local time): null from Monday to Friday; on Saturday and Sunday one of WEEKEND_EVENTS,

@@ -3,6 +3,10 @@
 // they saw (the owner asked: those who saw the earlier ones should see only the new), under the newest batch's title.
 const batch = (id, title, items) => Object.freeze({ id, title, items: Object.freeze(items.map((it) => Object.freeze(it))) });
 export const NEWS_BATCHES = Object.freeze([
+  batch('2026-12-30c', 'MAPA DA CAMPANHA!', [
+    ['Mapa', 'Toque em MAPA no menu para ver a estrada das operações, os cenários pelo caminho, onde você está e onde estão os outros jogadores.'],
+    ['Marcos', 'A cada 50 operações há um marco: vencer a operação do marco abre um baú sorteado, com moedas, um prêmio grande ou itens.'],
+  ]),
   batch('2026-12-30b', 'REFÉNS E CAMINHÃO!', [
     ['Reféns', 'Da Operação 15 em diante, algumas estradas têm uma jaula de reféns guardada por zumbis parados. Mate todos os guardas antes de chegar nela e os reféns entram no batalhão. Chegou com guarda de pé, eles se perdem.'],
     ['Caminhão', 'Da Operação 20 em diante, um barril pode trazer um caminhão. Quebrou, aparece o botão CAMINHÃO: toque na hora certa e por 8 segundos o batalhão atropela todo zumbi no caminho sem perder ninguém. Só não dá para atirar.'],
@@ -110,6 +114,7 @@ export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id
 
 export const UPDATES = Object.freeze([
   ['30/12/2026', [
+    'Mapa da campanha: botão MAPA no menu, com a estrada das operações, os cenários, os outros jogadores e um baú sorteado a cada 50 operações.',
     'Tela de login nova: abas Entrar e Criar conta, e o e-mail só é pedido para criar conta.',
     'Pegar uma carta igual a uma que ainda está valendo agora soma também o bônus: duas Dano extra dão o dobro de dano extra enquanto as duas valem (o chip mostra x2).',
     'Reféns: da Operação 15 em diante, algumas estradas têm uma jaula guardada por zumbis. Mate todos os guardas antes de chegar e os reféns entram no batalhão.',
