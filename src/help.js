@@ -13,7 +13,7 @@ const WEAPON_TEXT = {
   ak47: 'Rajada pesada que atravessa 2 zumbis. Aparece a partir da Operação 20.',
   minigun: 'Chuva de balas sem parar. Aparece a partir da Operação 25.',
   flame: `Jato de fogo de alcance curto que queima até ${WEAPONS.flame.pierce} zumbis de uma vez. Aparece a partir da Operação ${WEAPON_FROM.flame}.`,
-  laser: `Raio que atravessa a horda inteira, de longe; um pouco mais fraco que a minigun num alvo só. Aparece a partir da Operação ${WEAPON_FROM.laser}.`,
+  laser: `Raio que atravessa a horda inteira, de longe, e num alvo só bate um pouco mais que a minigun. Aparece a partir da Operação ${WEAPON_FROM.laser}.`,
   shotgun: `Seis chumbos em leque, o maior dano por tiro, mas só de perto. Da Operação ${SHOTGUN_FROM_LEVEL} em diante, nas fases pares, aparece ao lado de outra arma: quebrou uma, a outra some.`,
 };
 const ZOMBIE_TEXT = {

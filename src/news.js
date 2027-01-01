@@ -113,6 +113,9 @@ export function newsFor(storage, isNewPlayer) {
 export function markNewsSeen(storage) { try { storage?.setItem(NEWS_KEY, NEWS.id); } catch { /* ignore */ } }
 
 export const UPDATES = Object.freeze([
+  ['01/01/2027', [
+    'Laser mais forte: 50% a mais de dano.',
+  ]],
   ['30/12/2026', [
     'Da Operação 500 em diante o chefão ficou mais resistente: 45% a mais de vida.',
     'Rio: a correnteza ficou mais forte e agora puxa o batalhão mesmo quando ele está encostado num lado.',
